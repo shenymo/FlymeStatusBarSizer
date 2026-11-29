@@ -1068,12 +1068,12 @@ public final class NotificationArchivePageController {
             List<NotificationArchive.Row> rows = new ArrayList<>();
             List<String> packages = new ArrayList<>();
             try {
-                total = NotificationArchive.count(
-                        appContext, queryPackages, queryDay, queryKeyword, queryEventTypes);
-                rows = NotificationArchive.query(
+                NotificationArchive.Page page = NotificationArchive.queryPage(
                         appContext, queryPackages, queryDay, queryKeyword,
-                        QUERY_LIMIT, 0, queryEventTypes);
-                packages = NotificationArchive.packages(appContext);
+                        QUERY_LIMIT, queryEventTypes);
+                total = page.total;
+                rows = page.rows;
+                packages = page.packages;
             } catch (Throwable ignored) {
             }
             final long finalTotal = total;

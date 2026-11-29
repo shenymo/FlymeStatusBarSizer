@@ -13,7 +13,11 @@ import org.json.JSONObject;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import java.util.ArrayList;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
 import java.util.Collection;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -140,6 +144,17 @@ public final class NotificationArchive {
                 limit, offset, eventTypes);
     }
 
+    public static Page queryPage(Context context, Collection<String> packageNames, String day,
+                                 String keyword, int limit, Set<String> eventTypes) {
+        initialize(context);
+        List<String> allPackages = store.packages();
+        Set<String> filteredPackages = store.filteredPackages(
+                context, packageNames, new HashSet<>(allPackages));
+        long total = store.count(filteredPackages, day, keyword, eventTypes);
+        List<Row> rows = store.query(filteredPackages, day, keyword, limit, 0, eventTypes);
+        return new Page(total, rows, allPackages);
+    }
+
     public static List<String> packages(Context context) {
         initialize(context);
         return store.packages();
@@ -217,6 +232,18 @@ public final class NotificationArchive {
             this.key = key;
             this.reason = reason;
             this.payload = payload;
+        }
+    }
+
+    public static final class Page {
+        public final long total;
+        public final List<Row> rows;
+        public final List<String> packages;
+
+        Page(long total, List<Row> rows, List<String> packages) {
+            this.total = total;
+            this.rows = rows;
+            this.packages = packages;
         }
     }
 
@@ -387,7 +414,13 @@ public final class NotificationArchive {
                 if (index == 0) return new ArrayList<>();
                 sql.append(')');
             }
-            if (day != null && !day.isEmpty()) { sql.append(" AND date(event_time/1000,'unixepoch','localtime')=?"); args.add(day); }
+            if (day != null && !day.isEmpty()) {
+                long[] bounds = dayBounds(day);
+                if (bounds == null) return new ArrayList<>();
+                sql.append(" AND event_time>=? AND event_time<?");
+                args.add(String.valueOf(bounds[0]));
+                args.add(String.valueOf(bounds[1]));
+            }
             if (keyword != null && !keyword.isEmpty()) {
                 sql.append(" AND _id IN (SELECT docid FROM events_fts WHERE events_fts MATCH ?)");
                 args.add("\"" + keyword.replace("\"", "\"\"") + "\"");
@@ -422,8 +455,11 @@ public final class NotificationArchive {
                 sql.append(')');
             }
             if (day != null && !day.isEmpty()) {
-                sql.append(" AND date(event_time/1000,'unixepoch','localtime')=?");
-                args.add(day);
+                long[] bounds = dayBounds(day);
+                if (bounds == null) return 0;
+                sql.append(" AND event_time>=? AND event_time<?");
+                args.add(String.valueOf(bounds[0]));
+                args.add(String.valueOf(bounds[1]));
             }
             if (keyword != null && !keyword.isEmpty()) {
                 sql.append(" AND _id IN (SELECT docid FROM events_fts WHERE events_fts MATCH ?)");
@@ -462,6 +498,11 @@ public final class NotificationArchive {
         }
 
         Set<String> filteredPackages(Context context, Collection<String> requestedPackages) {
+            return filteredPackages(context, requestedPackages, new HashSet<>(packages()));
+        }
+
+        Set<String> filteredPackages(Context context, Collection<String> requestedPackages,
+                                     Set<String> availablePackages) {
             android.content.SharedPreferences prefs = SettingsStore.prefs(context);
             boolean enabled = prefs.getBoolean(PREF_APP_FILTER_ENABLED, false);
             Set<String> selected = new HashSet<>();
@@ -474,15 +515,15 @@ public final class NotificationArchive {
                 }
             } else if (!prefs.contains(PREF_APP_FILTER_ENABLED)) {
                 Set<String> whitelist = parsePackages(prefs.getString(PREF_WHITELIST, ""));
-                Set<String> allowed = new HashSet<>(packages());
+                Set<String> allowed = new HashSet<>(availablePackages);
                 if (!whitelist.isEmpty()) allowed.retainAll(whitelist);
                 else allowed.removeAll(parsePackages(prefs.getString(PREF_BLACKLIST, "")));
                 return intersectPackages(allowed, requestedPackages);
             } else {
-                return intersectPackages(new HashSet<>(packages()), requestedPackages);
+                return intersectPackages(new HashSet<>(availablePackages), requestedPackages);
             }
 
-            Set<String> allowed = new HashSet<>(packages());
+            Set<String> allowed = new HashSet<>(availablePackages);
             if (prefs.getInt(PREF_APP_FILTER_MODE, FILTER_MODE_BLACKLIST)
                     == FILTER_MODE_WHITELIST) {
                 allowed.retainAll(selected);
@@ -495,6 +536,19 @@ public final class NotificationArchive {
         private Set<String> intersectPackages(Set<String> allowed, Collection<String> requested) {
             if (requested != null) allowed.retainAll(requested);
             return allowed;
+        }
+
+        private long[] dayBounds(String day) {
+            SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            format.setLenient(false);
+            ParsePosition position = new ParsePosition(0);
+            Date date = format.parse(day, position);
+            if (date == null || position.getIndex() != day.length()) return null;
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime(date);
+            long start = calendar.getTimeInMillis();
+            calendar.add(Calendar.DAY_OF_MONTH, 1);
+            return new long[]{start, calendar.getTimeInMillis()};
         }
 
         private Set<String> parsePackages(String value) {

@@ -95,6 +95,7 @@ public final class NotificationArchiveExportPageController {
     private TextView statusFilter;
     private TextView count;
     private TextView exportButton;
+    private TextView loadMoreButton;
     private LinearLayout resultList;
     private EditText keywordInput;
     private TextView selectionCount;
@@ -298,6 +299,7 @@ public final class NotificationArchiveExportPageController {
 
     private void renderRows() {
         resultList.removeAllViews();
+        loadMoreButton = null;
         if (rows.isEmpty()) {
             TextView empty = text("没有符合条件的通知", 14, activity.subtextColor());
             empty.setGravity(Gravity.CENTER);
@@ -305,8 +307,12 @@ public final class NotificationArchiveExportPageController {
             resultList.addView(empty, PageViewUtils.matchWrap());
             return;
         }
+        appendRows(0);
+    }
+
+    private void appendRows(int startIndex) {
         SimpleDateFormat timeFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
-        for (int i = 0; i < rows.size(); i++) {
+        for (int i = startIndex; i < rows.size(); i++) {
             NotificationArchive.Row row = rows.get(i);
             if (i > 0) {
                 resultList.addView(new MaterialDivider(activity), PageViewUtils.matchWrap());
@@ -348,6 +354,7 @@ public final class NotificationArchiveExportPageController {
             TextView more = chip("加载更多");
             more.setGravity(Gravity.CENTER);
             activity.setTapClickListener(more, v -> loadMore());
+            loadMoreButton = more;
             resultList.addView(more, PageViewUtils.matchWrapWithTop(activity, 8));
         }
     }
@@ -374,10 +381,15 @@ public final class NotificationArchiveExportPageController {
                 if (requestGeneration != generation || activity.isDestroyed() || activity.isFinishing()) {
                     return;
                 }
+                int startIndex = rows.size();
                 rows.addAll(next);
                 offset = rows.size();
                 hasMore = next.size() >= QUERY_LIMIT;
-                renderRows();
+                if (loadMoreButton != null) {
+                    resultList.removeView(loadMoreButton);
+                    loadMoreButton = null;
+                }
+                appendRows(startIndex);
                 updateCount();
             });
         });
