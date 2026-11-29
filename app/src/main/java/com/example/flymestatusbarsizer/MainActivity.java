@@ -3262,8 +3262,8 @@ public class MainActivity extends AppCompatActivity {
         TextView negative = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
         TextView neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
         if (positive != null) {
-            positive.setTextColor(Color.WHITE);
-            positive.setBackground(roundRect(colorPrimary, 8));
+            positive.setTextColor(colorPrimary);
+            positive.setBackgroundColor(Color.TRANSPARENT);
             positive.setMinHeight(dp(48));
         }
         if (negative != null) {
@@ -3285,8 +3285,8 @@ public class MainActivity extends AppCompatActivity {
         TextView negative = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
         TextView neutral = dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
         if (positive != null) {
-            positive.setTextColor(Color.WHITE);
-            positive.setBackground(roundRect(colorPrimary, 8));
+            positive.setTextColor(colorPrimary);
+            positive.setBackgroundColor(Color.TRANSPARENT);
             positive.setMinHeight(dp(48));
         }
         if (negative != null) {
