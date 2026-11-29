@@ -69,10 +69,11 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 public final class NotificationArchivePageController {
-    private static final int QUERY_LIMIT = 200;
+    private static final int QUERY_LIMIT = 50;
     private static final long SEARCH_DEBOUNCE_MS = 220L;
     private static final int MIN_RETENTION_DAYS = 1;
     private static final int MAX_RETENTION_DAYS = 3650;
+    private static final Typeface MEDIUM_TYPEFACE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     private static final String PREF_APP_FILTER_ENABLED = NotificationArchive.PREF_APP_FILTER_ENABLED;
     private static final String PREF_APP_FILTER_MODE = NotificationArchive.PREF_APP_FILTER_MODE;
@@ -108,7 +109,7 @@ public final class NotificationArchivePageController {
             new EventTypeFilterItem(NotificationArchive.EVENT_UPDATE, "更新", EVENT_COLOR_UPDATE),
             new EventTypeFilterItem(NotificationArchive.EVENT_REMOVE, "移除", EVENT_COLOR_REMOVE)
     };
-    private final List<NotificationArchive.Row> displayedRows = new ArrayList<>();
+    private final List<DisplayRow> displayedRows = new ArrayList<>();
 
     private EditText keywordInput;
     private TextView clearKeywordButton;
@@ -122,6 +123,7 @@ public final class NotificationArchivePageController {
     private ImageView settingsButton;
     private LinearLayout listContent;
     private MaterialSwitch enabledSwitch;
+    private TextView loadMoreButton;
 
     private String selectedDay;
     private boolean allPackagesSelected = true;
@@ -129,6 +131,7 @@ public final class NotificationArchivePageController {
     private int queryGeneration;
     private long totalCount;
     private boolean hasMoreRows;
+    private boolean loadingMore;
 
     private final Runnable debouncedReload = this::reload;
 
@@ -1013,6 +1016,8 @@ public final class NotificationArchivePageController {
         final int generation = ++queryGeneration;
         displayedRows.clear();
         hasMoreRows = false;
+        loadingMore = false;
+        setLoadMoreButtonLoading(false);
         final String queryDay = TextUtils.isEmpty(selectedDay) ? null : selectedDay;
         final String queryKeyword = TextUtils.isEmpty(keyword) ? null : keyword;
         final boolean queryAllPackages = allPackagesSelected;
@@ -1036,23 +1041,23 @@ public final class NotificationArchivePageController {
             } catch (Throwable ignored) {
             }
             final long finalTotal = total;
-            final List<NotificationArchive.Row> finalRows = rows;
+            final List<DisplayRow> finalDisplayRows = prepareDisplayRows(appContext, rows);
             final List<String> finalPackages = packages;
-            final boolean finalHasMore = finalRows.size() >= QUERY_LIMIT;
+            final boolean finalHasMore = finalDisplayRows.size() >= QUERY_LIMIT;
             activity.runOnUiThread(() -> {
                 if (generation != queryGeneration || activity.isDestroyed() || activity.isFinishing()) {
                     return;
                 }
-                for (NotificationArchive.Row row : finalRows) {
-                    if (!TextUtils.isEmpty(row.packageName)) {
-                        knownPackages.add(row.packageName);
+                for (DisplayRow item : finalDisplayRows) {
+                    if (!TextUtils.isEmpty(item.row.packageName)) {
+                        knownPackages.add(item.row.packageName);
                     }
                 }
                 knownPackages.addAll(finalPackages);
                 if (allPackagesSelected) {
                     selectedPackages.addAll(knownPackages);
                 }
-                displayedRows.addAll(finalRows);
+                displayedRows.addAll(finalDisplayRows);
                 totalCount = finalTotal;
                 hasMoreRows = finalHasMore;
                 renderResults(displayedRows, finalTotal, hasMoreRows,
@@ -1063,13 +1068,17 @@ public final class NotificationArchivePageController {
     }
 
     private void loadMore() {
+        if (loadingMore || !hasMoreRows) {
+            return;
+        }
+        loadingMore = true;
+        setLoadMoreButtonLoading(true);
         final int generation = queryGeneration;
         final String queryDay = TextUtils.isEmpty(selectedDay) ? null : selectedDay;
         final String queryKeyword = TextUtils.isEmpty(keyword) ? null : keyword;
         final Set<String> queryPackages = allPackagesSelected
                 ? null : new LinkedHashSet<>(selectedPackages);
         final Set<String> queryEventTypes = snapshotQueryEventTypes();
-        final boolean queryEventFiltered = isEventTypeFiltered();
         final int offset = displayedRows.size();
         final Context appContext = activity.getApplicationContext();
         QUERY_EXECUTOR.execute(() -> {
@@ -1081,31 +1090,47 @@ public final class NotificationArchivePageController {
             } catch (Throwable ignored) {
                 rows = new ArrayList<>();
             }
-            final List<NotificationArchive.Row> nextRows = rows;
-            final boolean finalHasMore = nextRows.size() >= QUERY_LIMIT;
+            final List<DisplayRow> nextDisplayRows = prepareDisplayRows(appContext, rows);
+            final boolean finalHasMore = nextDisplayRows.size() >= QUERY_LIMIT;
             activity.runOnUiThread(() -> {
                 if (generation != queryGeneration || activity.isDestroyed() || activity.isFinishing()) {
                     return;
                 }
-                displayedRows.addAll(nextRows);
+                loadingMore = false;
+                boolean hadExistingRows = !displayedRows.isEmpty();
+                displayedRows.addAll(nextDisplayRows);
                 hasMoreRows = finalHasMore;
-                boolean filtered = !allPackagesSelected
-                        || !TextUtils.isEmpty(selectedDay)
-                        || !TextUtils.isEmpty(keyword)
-                        || queryEventFiltered;
-                renderResults(displayedRows, totalCount, hasMoreRows, filtered);
+                appendMoreResults(nextDisplayRows, hadExistingRows, totalCount, hasMoreRows);
             });
         });
     }
 
+    private List<DisplayRow> prepareDisplayRows(
+            Context context,
+            List<NotificationArchive.Row> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        SimpleDateFormat rowTimeFormat = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
+        List<DisplayRow> prepared = new ArrayList<>(rows.size());
+        for (NotificationArchive.Row row : rows) {
+            String appLabel = TextUtils.isEmpty(row.packageName)
+                    ? "未知"
+                    : resolveAppLabel(context, row.packageName);
+            String formattedTime = rowTimeFormat.format(new Date(row.time));
+            String summary = extractSummary(row);
+            prepared.add(new DisplayRow(row, appLabel, formattedTime, summary));
+        }
+        return prepared;
+    }
+
     private void renderResults(
-            List<NotificationArchive.Row> rows,
+            List<DisplayRow> rows,
             long totalCount,
             boolean hasMore,
             boolean filtered) {
-        countView.setText(rows.size() < totalCount
-                ? rows.size() + " / " + totalCount
-                : String.valueOf(totalCount));
+        updateCountView(rows.size(), totalCount);
+        loadMoreButton = null;
         listContent.removeAllViews();
         if (rows.isEmpty()) {
             LinearLayout emptyBox = new LinearLayout(activity);
@@ -1146,31 +1171,81 @@ public final class NotificationArchivePageController {
             return;
         }
 
-        SimpleDateFormat rowTimeFormat = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
-        for (int i = 0; i < rows.size(); i++) {
-            if (i > 0) {
-                MaterialDivider divider = new MaterialDivider(activity);
-                divider.setDividerColor(activity.surfaceStrongColor());
-                divider.setDividerInsetStart(activity.dp(16));
-                divider.setDividerInsetEnd(activity.dp(16));
-                divider.setDividerThickness(activity.dp(1));
-                listContent.addView(divider, PageViewUtils.matchWrap());
-            }
-            listContent.addView(buildRowView(rows.get(i), rowTimeFormat), PageViewUtils.matchWrap());
-        }
+        appendRowBatch(rows, false);
         if (hasMore && rows.size() < totalCount) {
-            TextView more = new TextView(activity);
-            more.setText("加载更多");
-            more.setTextSize(13);
-            more.setTextColor(activity.primaryDeepColor());
-            more.setGravity(Gravity.CENTER);
-            more.setMinHeight(activity.dp(44));
-            activity.setTapClickListener(more, v -> loadMore());
-            listContent.addView(more, PageViewUtils.matchWrap());
+            attachLoadMoreButton();
         }
     }
 
-    private View buildRowView(NotificationArchive.Row row, SimpleDateFormat timeFormat) {
+    private void appendMoreResults(
+            List<DisplayRow> nextRows,
+            boolean hadExistingRows,
+            long totalCount,
+            boolean hasMore) {
+        updateCountView(displayedRows.size(), totalCount);
+        if (loadMoreButton != null) {
+            listContent.removeView(loadMoreButton);
+            loadMoreButton = null;
+        }
+        appendRowBatch(nextRows, hadExistingRows);
+        if (hasMore && displayedRows.size() < totalCount) {
+            attachLoadMoreButton();
+        }
+    }
+
+    private void appendRowBatch(List<DisplayRow> rows, boolean hasLeadingDivider) {
+        for (int i = 0; i < rows.size(); i++) {
+            if (hasLeadingDivider || i > 0) {
+                listContent.addView(buildRowDivider(), buildRowDividerLayoutParams());
+            }
+            listContent.addView(buildRowView(rows.get(i)), PageViewUtils.matchWrap());
+        }
+    }
+
+    private void updateCountView(int shownCount, long totalCount) {
+        countView.setText(shownCount < totalCount
+                ? shownCount + " / " + totalCount
+                : String.valueOf(totalCount));
+    }
+
+    private void attachLoadMoreButton() {
+        TextView more = new TextView(activity);
+        more.setTextSize(13);
+        more.setTextColor(activity.primaryDeepColor());
+        more.setGravity(Gravity.CENTER);
+        more.setMinHeight(activity.dp(44));
+        activity.setTapClickListener(more, v -> loadMore());
+        loadMoreButton = more;
+        setLoadMoreButtonLoading(false);
+        listContent.addView(more, PageViewUtils.matchWrap());
+    }
+
+    private void setLoadMoreButtonLoading(boolean loading) {
+        if (loadMoreButton == null) {
+            return;
+        }
+        loadMoreButton.setEnabled(!loading);
+        loadMoreButton.setAlpha(loading ? 0.6f : 1f);
+        loadMoreButton.setText(loading ? "加载中…" : "加载更多");
+    }
+
+    private View buildRowDivider() {
+        View divider = new View(activity);
+        divider.setBackgroundColor(activity.surfaceStrongColor());
+        return divider;
+    }
+
+    private LinearLayout.LayoutParams buildRowDividerLayoutParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(1));
+        int inset = activity.dp(16);
+        lp.leftMargin = inset;
+        lp.rightMargin = inset;
+        return lp;
+    }
+
+    private View buildRowView(DisplayRow item) {
+        NotificationArchive.Row row = item.row;
         LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
         container.setMinimumHeight(activity.dp(56));
@@ -1181,11 +1256,10 @@ public final class NotificationArchivePageController {
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
-        String displayApp = TextUtils.isEmpty(row.packageName) ? "未知" : resolveAppLabel(row.packageName);
         TextView appView = new TextView(activity);
-        appView.setText(displayApp);
+        appView.setText(item.appLabel);
         appView.setTextSize(15);
-        appView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        appView.setTypeface(MEDIUM_TYPEFACE);
         appView.setTextColor(activity.textColor());
         appView.setMaxLines(1);
         appView.setEllipsize(TextUtils.TruncateAt.END);
@@ -1201,7 +1275,7 @@ public final class NotificationArchivePageController {
         top.addView(badge, badgeLp);
 
         TextView timeView = new TextView(activity);
-        timeView.setText(timeFormat.format(new Date(row.time)));
+        timeView.setText(item.formattedTime);
         timeView.setTextSize(12);
         timeView.setTextColor(activity.subtextColor());
         LinearLayout.LayoutParams timeLp = PageViewUtils.wrapWrap();
@@ -1210,10 +1284,9 @@ public final class NotificationArchivePageController {
 
         container.addView(top, PageViewUtils.matchWrap());
 
-        String summary = extractSummary(row);
-        if (!TextUtils.isEmpty(summary)) {
+        if (!TextUtils.isEmpty(item.summary)) {
             TextView summaryView = new TextView(activity);
-            summaryView.setText(summary);
+            summaryView.setText(item.summary);
             summaryView.setTextSize(13);
             summaryView.setTextColor(activity.subtextColor());
             summaryView.setMaxLines(2);
@@ -1240,7 +1313,7 @@ public final class NotificationArchivePageController {
             badge.setText(NotificationArchive.EVENT_LOST.equals(eventType)
                     ? "丢失" : TextUtils.isEmpty(eventType) ? "-" : eventType);
             badge.setTextSize(11);
-            badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            badge.setTypeface(MEDIUM_TYPEFACE);
             badge.setTextColor(NotificationArchive.EVENT_LOST.equals(eventType)
                     ? activity.getColor(R.color.flyme_error) : activity.subtextColor());
             badge.setBackground(activity.roundRect(NotificationArchive.EVENT_LOST.equals(eventType)
@@ -1911,6 +1984,10 @@ public final class NotificationArchivePageController {
     }
 
     private String resolveAppLabel(String packageName) {
+        return resolveAppLabel(activity, packageName);
+    }
+
+    private String resolveAppLabel(Context context, String packageName) {
         if (TextUtils.isEmpty(packageName)) {
             return "";
         }
@@ -1922,7 +1999,7 @@ public final class NotificationArchivePageController {
         }
         String resolved = packageName;
         try {
-            PackageManager pm = activity.getPackageManager();
+            PackageManager pm = context.getPackageManager();
             ApplicationInfo info = pm.getApplicationInfo(packageName, 0);
             CharSequence label = pm.getApplicationLabel(info);
             if (!TextUtils.isEmpty(label)) {
@@ -2293,6 +2370,24 @@ public final class NotificationArchivePageController {
         InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
         if (imm != null) {
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
+    private static final class DisplayRow {
+        final NotificationArchive.Row row;
+        final String appLabel;
+        final String formattedTime;
+        final String summary;
+
+        DisplayRow(
+                NotificationArchive.Row row,
+                String appLabel,
+                String formattedTime,
+                String summary) {
+            this.row = row;
+            this.appLabel = appLabel;
+            this.formattedTime = formattedTime;
+            this.summary = summary;
         }
     }
 
