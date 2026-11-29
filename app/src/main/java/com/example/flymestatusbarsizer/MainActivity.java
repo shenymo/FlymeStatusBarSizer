@@ -121,6 +121,8 @@ import java.util.regex.Pattern;
 public class MainActivity extends AppCompatActivity {
     private static final String PREF_LONG_PRESS_HELP_HINT_SHOWN =
             "ui_long_press_help_hint_shown";
+    private static final String STATE_CURRENT_PAGE = "state_current_page";
+    private static final String STATE_NAVIGATION_STACK = "state_navigation_stack";
     private static final Pattern SEARCH_TEXT_PATTERN = Pattern.compile("[^\\p{L}\\p{N}]");
     private static final int REQUEST_EXPORT_CONFIG = 1001;
     private static final int REQUEST_IMPORT_CONFIG = 1002;
@@ -253,6 +255,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Page restoredPage = restorePage(savedInstanceState);
+        restoreNavigationStack(savedInstanceState);
         prefs = SettingsStore.prefs(this);
         SettingsStore.prepareRemoteSync(this);
         initPalette();
@@ -263,8 +267,52 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         bindHostViews();
         bindPages();
-        showPage(Page.HOME);
+        showPage(restoredPage);
         checkForUpdates(false);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putString(STATE_CURRENT_PAGE, currentPage.name());
+        ArrayList<String> stack = new ArrayList<>(navigationStack.size());
+        for (Page page : navigationStack) {
+            stack.add(page.name());
+        }
+        outState.putStringArrayList(STATE_NAVIGATION_STACK, stack);
+        super.onSaveInstanceState(outState);
+    }
+
+    private Page restorePage(Bundle savedInstanceState) {
+        if (savedInstanceState == null) {
+            return Page.HOME;
+        }
+        String name = savedInstanceState.getString(STATE_CURRENT_PAGE);
+        if (name == null) {
+            return Page.HOME;
+        }
+        try {
+            return Page.valueOf(name);
+        } catch (IllegalArgumentException ignored) {
+            return Page.HOME;
+        }
+    }
+
+    private void restoreNavigationStack(Bundle savedInstanceState) {
+        navigationStack.clear();
+        if (savedInstanceState == null) {
+            return;
+        }
+        ArrayList<String> stack = savedInstanceState.getStringArrayList(STATE_NAVIGATION_STACK);
+        if (stack == null) {
+            return;
+        }
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            try {
+                navigationStack.push(Page.valueOf(stack.get(i)));
+            } catch (IllegalArgumentException ignored) {
+                // Ignore pages removed by a newer module version.
+            }
+        }
     }
 
     @Override
