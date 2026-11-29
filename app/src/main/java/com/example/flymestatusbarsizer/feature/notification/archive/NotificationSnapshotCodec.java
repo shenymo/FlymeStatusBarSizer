@@ -184,23 +184,35 @@ final class NotificationSnapshotCodec {
         if (storedSearchText != null) return storedSearchText;
         Notification notification = event.getParcelable("notification");
         if (notification == null) return event.getString(NotificationArchive.EXTRA_REASON, "");
-        StringBuilder text = new StringBuilder(summary(event));
+        StringBuilder text = new StringBuilder();
+        appendSearchValue(text, notification.tickerText);
         if (notification.extras != null) {
-            String[] keys = {"android.bigText", "android.subText", "android.summaryText",
-                    "android.conversationTitle", "android.originalPackageName", "extra_special_title"};
+            String[] keys = {"android.title", "android.title.big", "android.text",
+                    "android.bigText", "android.subText", "android.summaryText",
+                    "android.conversationTitle", "android.textLines", "android.originalPackageName",
+                    "extra_special_title"};
             for (String key : keys) {
-                CharSequence value = notification.extras.getCharSequence(key);
-                if (value != null) text.append(' ').append(value);
+                appendSearchValue(text, notification.extras.get(key));
             }
         }
         return text.length() > 32768 ? text.substring(0, 32768) : text.toString();
+    }
+
+    private static void appendSearchValue(StringBuilder text, Object value) {
+        if (value == null) return;
+        if (value instanceof CharSequence[]) {
+            for (CharSequence item : (CharSequence[]) value) appendSearchValue(text, item);
+            return;
+        }
+        String string = String.valueOf(value);
+        if (!string.isEmpty()) text.append(' ').append(string);
     }
 
     static boolean matchesAnyKeyword(Bundle event, String keywords) {
         if (keywords == null || keywords.trim().isEmpty()) return false;
         String text = searchText(event).toLowerCase(java.util.Locale.ROOT);
         for (String keyword : keywords.split("[,\\n]")) {
-            String term = keyword.trim();
+            String term = keyword.trim().toLowerCase(java.util.Locale.ROOT);
             if (!term.isEmpty() && text.contains(term)) return true;
         }
         return false;

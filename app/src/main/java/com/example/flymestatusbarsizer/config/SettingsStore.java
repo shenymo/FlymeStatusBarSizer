@@ -7,6 +7,7 @@ import com.example.flymestatusbarsizer.feature.clock.ClockDetailActionCodec;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibility;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.feature.ime.ImeToolbarSpec;
+import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -1088,7 +1089,12 @@ public final class SettingsStore {
             SIDE_GESTURE_FAN_ACTION_KEYS[1][6], SIDE_GESTURE_FAN_ACTION_KEYS[1][7],
             SIDE_GESTURE_FAN_ACTION_KEYS[1][8], SIDE_GESTURE_FAN_ACTION_KEYS[1][9],
             SIDE_GESTURE_FAN_ACTION_KEYS[2][0], SIDE_GESTURE_FAN_ACTION_KEYS[2][1],
-            SIDE_GESTURE_FAN_ACTION_KEYS[2][2], SIDE_GESTURE_FAN_ACTION_KEYS[2][3]
+            SIDE_GESTURE_FAN_ACTION_KEYS[2][2], SIDE_GESTURE_FAN_ACTION_KEYS[2][3],
+            NotificationArchive.PREF_APP_FILTER_MODE,
+            NotificationArchive.PREF_KEYWORD_MODE,
+            NotificationArchive.PREF_KEYWORD_FILTER_MODE,
+            NotificationArchive.PREF_CHANNEL_FILTER_MODE,
+            NotificationArchive.PREF_RETENTION_DAYS
     };
 
     public static final String[] BOOLEAN_KEYS = StatusBarIconVisibility.appendPreferenceKeys(new String[]{
@@ -1181,7 +1187,11 @@ public final class SettingsStore {
             KEY_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED,
             KEY_PACKAGE_INSTALLER_SAFETY_BYPASS_ENABLED,
             KEY_PACKAGE_INSTALLER_DETAILS_ENABLED,
-            KEY_ONEMIND_LOGCAT_ENABLED
+            KEY_ONEMIND_LOGCAT_ENABLED,
+            NotificationArchive.PREF_ENABLED,
+            NotificationArchive.PREF_APP_FILTER_ENABLED,
+            NotificationArchive.PREF_KEYWORD_FILTER_ENABLED,
+            NotificationArchive.PREF_CHANNEL_FILTER_ENABLED
     });
 
     public static final String[] STRING_KEYS = {
@@ -1224,7 +1234,15 @@ public final class SettingsStore {
             KEY_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR,
             KEY_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR,
             KEY_IME_CONTROL_BAR_BUTTON_SLOTS,
-            KEY_IME_CONTROL_BAR_TEXT_SLOTS
+            KEY_IME_CONTROL_BAR_TEXT_SLOTS,
+            NotificationArchive.PREF_WHITELIST,
+            NotificationArchive.PREF_BLACKLIST,
+            NotificationArchive.PREF_KEYWORDS,
+            NotificationArchive.PREF_CHANNEL_FILTER_CHANNELS
+    };
+
+    public static final String[] SET_KEYS = {
+            NotificationArchive.PREF_APP_FILTER_PACKAGES
     };
 
     public static final String[] LAUNCHER_STACK_PARAMETER_KEYS = {

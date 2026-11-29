@@ -93,6 +93,7 @@ public final class RemoteSettingsSync {
             editor = syncKnownKeys(remote, editor, values, remoteValues, SettingsStore.BOOLEAN_KEYS);
             editor = syncKnownKeys(remote, editor, values, remoteValues, SettingsStore.INT_KEYS);
             editor = syncKnownKeys(remote, editor, values, remoteValues, SettingsStore.STRING_KEYS);
+            editor = syncKnownKeys(remote, editor, values, remoteValues, SettingsStore.SET_KEYS);
             if (editor != null) {
                 editor.apply();
             }
@@ -169,7 +170,8 @@ public final class RemoteSettingsSync {
             if (readRemoteSchemaVersion(remoteValues) != REMOTE_SYNC_SCHEMA_VERSION
                     || hasKnownKeyDifferences(localValues, remoteValues, SettingsStore.BOOLEAN_KEYS)
                     || hasKnownKeyDifferences(localValues, remoteValues, SettingsStore.INT_KEYS)
-                    || hasKnownKeyDifferences(localValues, remoteValues, SettingsStore.STRING_KEYS)) {
+                    || hasKnownKeyDifferences(localValues, remoteValues, SettingsStore.STRING_KEYS)
+                    || hasKnownKeyDifferences(localValues, remoteValues, SettingsStore.SET_KEYS)) {
                 syncFromLocal(normalized);
             }
         } catch (Throwable t) {
@@ -224,6 +226,12 @@ public final class RemoteSettingsSync {
             editor.putFloat(key, (Float) value);
         } else if (value instanceof String) {
             editor.putString(key, (String) value);
+        } else if (value instanceof Set) {
+            Set<String> strings = new HashSet<>();
+            for (Object item : (Set<?>) value) {
+                if (item instanceof String) strings.add((String) item);
+            }
+            editor.putStringSet(key, strings);
         } else if (value != null) {
             editor.putString(key, String.valueOf(value));
         } else {

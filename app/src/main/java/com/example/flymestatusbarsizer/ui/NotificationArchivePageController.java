@@ -40,6 +40,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -194,6 +195,7 @@ public final class NotificationArchivePageController {
                 activity.performTapHaptic(button);
             }
             activity.prefs().edit().putBoolean(NotificationArchive.PREF_ENABLED, checked).apply();
+            SettingsStore.notifyChanged(activity);
             activity.showToast("已保存，重启后生效");
         });
         topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,
@@ -644,6 +646,7 @@ public final class NotificationArchivePageController {
                             .putString(PREF_CHANNEL_FILTER_CHANNELS, channelsText)
                             .putInt(NotificationArchive.PREF_RETENTION_DAYS, retentionDays)
                             .apply();
+                    SettingsStore.notifyChanged(activity);
                     if (activity.prefs().getBoolean(
                             NotificationArchive.PREF_ENABLED, NotificationArchive.DEFAULT_ENABLED)) {
                         final Context appContext = activity.getApplicationContext();
