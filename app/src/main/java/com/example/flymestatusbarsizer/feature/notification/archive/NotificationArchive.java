@@ -5,13 +5,11 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
-import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 
 import org.json.JSONObject;
 
-import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import java.util.ArrayList;
@@ -25,12 +23,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class NotificationArchive {
-    public static final String AUTHORITY = BuildConfig.APPLICATION_ID + ".notification.archive";
-    public static final Uri URI = Uri.parse("content://" + AUTHORITY);
-    public static final String METHOD_EVENT = "event";
-    public static final String METHOD_CHANNEL = "event_channel";
-    public static final String BINDER_DESCRIPTOR = "com.example.flymestatusbarsizer.notification.archive";
-    public static final int TRANSACTION_EVENT = android.os.IBinder.FIRST_CALL_TRANSACTION;
     public static final String EXTRA_EVENT_TYPE = "event_type";
     public static final String EXTRA_REASON = "reason";
     public static final String EXTRA_PAYLOAD = "payload";
@@ -77,11 +69,47 @@ public final class NotificationArchive {
     static void offer(Context context, Bundle event) {
         if (!SettingsStore.prefs(context)
                 .getBoolean(PREF_ENABLED, DEFAULT_ENABLED)) return;
+        if (!acceptPackage(context, event)) return;
         initialize(context);
         Store current = store;
         if (!current.queue.offer(new Bundle(event))) {
             current.recordLoss(event.getString("package_name"), event.getString("notification_key"));
         }
+    }
+
+    private static boolean acceptPackage(Context context, Bundle event) {
+        if (EVENT_LOST.equals(event.getString(EXTRA_EVENT_TYPE))) return true;
+        android.app.Notification notification = event.getParcelable("notification");
+        String originalPackage = NotificationSnapshotCodec.originalPackageName(notification);
+        if (originalPackage != null) event.putString("package_name", originalPackage);
+        String packageName = event.getString("package_name", "");
+        android.content.SharedPreferences prefs = SettingsStore.prefs(context);
+        if (prefs.getBoolean(PREF_APP_FILTER_ENABLED, false)) {
+            Set<String> packages;
+            try {
+                packages = prefs.getStringSet(PREF_APP_FILTER_PACKAGES,
+                        java.util.Collections.emptySet());
+            } catch (ClassCastException ignored) {
+                packages = parsePackages(prefs.getString(PREF_APP_FILTER_PACKAGES, ""));
+            }
+            boolean selected = packages.contains(packageName);
+            return prefs.getInt(PREF_APP_FILTER_MODE, FILTER_MODE_BLACKLIST)
+                    == FILTER_MODE_WHITELIST ? selected : !selected;
+        }
+        if (prefs.contains(PREF_APP_FILTER_ENABLED)) return true;
+        Set<String> whitelist = parsePackages(prefs.getString(PREF_WHITELIST, ""));
+        if (!whitelist.isEmpty()) return whitelist.contains(packageName);
+        return !parsePackages(prefs.getString(PREF_BLACKLIST, "")).contains(packageName);
+    }
+
+    private static Set<String> parsePackages(String value) {
+        Set<String> result = new HashSet<>();
+        if (value == null) return result;
+        for (String item : value.split("[,\\n]")) {
+            String packageName = item.trim();
+            if (!packageName.isEmpty()) result.add(packageName);
+        }
+        return result;
     }
 
     public static List<Row> query(Context context, String packageName, String day,
@@ -144,6 +172,18 @@ public final class NotificationArchive {
         String path = database.getPath();
         return fileSize(database) + fileSize(new java.io.File(path + "-wal"))
                 + fileSize(new java.io.File(path + "-shm"));
+    }
+
+    public static boolean isListenerAccessGranted(Context context) {
+        String enabled = android.provider.Settings.Secure.getString(
+                context.getContentResolver(), "enabled_notification_listeners");
+        if (enabled == null) return false;
+        String expected = new android.content.ComponentName(
+                context, NotificationArchiveListenerService.class).flattenToString();
+        for (String component : enabled.split(":")) {
+            if (expected.equals(component)) return true;
+        }
+        return false;
     }
 
     public static void pruneExpired(Context context) {

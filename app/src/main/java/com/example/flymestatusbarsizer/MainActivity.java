@@ -323,6 +323,9 @@ public class MainActivity extends AppCompatActivity {
         scopeRefreshActive = true;
         RemoteSettingsSync.addServiceListener(scopeServiceListener);
         refreshRestartScope();
+        if (currentPage == Page.NOTIFICATION_ARCHIVE) {
+            NotificationArchivePageController.refresh(pageViews.get(Page.NOTIFICATION_ARCHIVE));
+        }
     }
 
     @Override

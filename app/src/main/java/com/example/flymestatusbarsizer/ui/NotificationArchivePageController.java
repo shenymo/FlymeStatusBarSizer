@@ -14,6 +14,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
+import android.content.Intent;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -124,6 +126,7 @@ public final class NotificationArchivePageController {
     private ImageView settingsButton;
     private LinearLayout listContent;
     private MaterialSwitch enabledSwitch;
+    private TextView listenerAccessButton;
     private TextView loadMoreButton;
 
     private String selectedDay;
@@ -155,7 +158,23 @@ public final class NotificationArchivePageController {
         if (controller != null) {
             controller.updateFilterChips();
             controller.updateRuleButtonState();
+            controller.updateListenerAccessButton();
             controller.reload();
+        }
+    }
+
+    private void updateListenerAccessButton() {
+        if (listenerAccessButton == null) return;
+        boolean granted = NotificationArchive.isListenerAccessGranted(activity);
+        listenerAccessButton.setText(granted ? "已授权" : "去授权");
+        listenerAccessButton.setAlpha(granted ? 0.7f : 1f);
+    }
+
+    private void openListenerAccessSettings() {
+        try {
+            activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        } catch (Throwable ignored) {
+            activity.showToast("无法打开通知访问设置");
         }
     }
 
@@ -196,10 +215,24 @@ public final class NotificationArchivePageController {
             }
             activity.prefs().edit().putBoolean(NotificationArchive.PREF_ENABLED, checked).apply();
             SettingsStore.notifyChanged(activity);
-            activity.showToast("已保存，重启后生效");
+            if (checked && !NotificationArchive.isListenerAccessGranted(activity)) {
+                openListenerAccessSettings();
+                activity.showToast("请授予通知访问权限");
+            } else {
+                activity.showToast(checked ? "通知归档已开启" : "通知归档已关闭");
+            }
         });
         topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        listenerAccessButton = buildChip("");
+        listenerAccessButton.setBackground(activity.roundRect(activity.surfaceStrongColor(), 16));
+        listenerAccessButton.setTextColor(activity.textColor());
+        listenerAccessButton.setContentDescription("通知访问权限");
+        activity.setTapClickListener(listenerAccessButton, v -> openListenerAccessSettings());
+        LinearLayout.LayoutParams accessLp = PageViewUtils.wrapWrap();
+        accessLp.leftMargin = activity.dp(8);
+        topRow.addView(listenerAccessButton, accessLp);
+        updateListenerAccessButton();
         TextView exportButton = buildChip("导出");
         exportButton.setMaxLines(1);
         exportButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));

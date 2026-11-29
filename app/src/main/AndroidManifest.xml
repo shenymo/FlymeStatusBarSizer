@@ -114,11 +114,15 @@
             android:authorities="${applicationId}.organizer"
             android:exported="true" />
 
-        <provider
-            android:name=".feature.notification.archive.NotificationArchiveProvider"
-            android:authorities="${applicationId}.notification.archive"
-            android:directBootAware="true"
-            android:exported="true" />
+        <service
+            android:name=".feature.notification.archive.NotificationArchiveListenerService"
+            android:label="通知归档"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"
