@@ -218,8 +218,16 @@ public final class NotificationArchivePageController {
             if (checked && !NotificationArchive.isListenerAccessGranted(activity)) {
                 openListenerAccessSettings();
                 activity.showToast("请授予通知访问权限");
+            } else if (!checked) {
+                final Context appContext = activity.getApplicationContext();
+                QUERY_EXECUTOR.execute(() -> {
+                    boolean revoked = NotificationArchive.revokeListenerAccess(appContext);
+                    activity.runOnUiThread(() -> activity.showToast(revoked
+                            ? "通知归档已关闭，通知读取权限已撤销"
+                            : "通知归档已关闭，通知读取权限撤销失败（未获取root权限）"));
+                });
             } else {
-                activity.showToast(checked ? "通知归档已开启" : "通知归档已关闭");
+                activity.showToast("通知归档已开启");
             }
         });
         topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,

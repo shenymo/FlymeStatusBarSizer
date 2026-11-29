@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.notification.archive;
 
 import android.content.ContentValues;
+import android.content.ComponentName;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 public final class NotificationArchive {
@@ -199,6 +201,28 @@ public final class NotificationArchive {
             if (expected.equals(component)) return true;
         }
         return false;
+    }
+
+    public static boolean revokeListenerAccess(Context context) {
+        if (context == null) return false;
+        Process process = null;
+        try {
+            ComponentName component = new ComponentName(context,
+                    NotificationArchiveListenerService.class);
+            process = new ProcessBuilder("su", "-c",
+                    "cmd notification disallow_listener " + component.flattenToString())
+                    .redirectErrorStream(true)
+                    .start();
+            process.getOutputStream().close();
+            if (!process.waitFor(5, TimeUnit.SECONDS)) return false;
+            byte[] buffer = new byte[1024];
+            while (process.getInputStream().read(buffer) != -1) { }
+            return process.exitValue() == 0;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (process != null) process.destroyForcibly();
+        }
     }
 
     static boolean isEnabled(Context context) {
