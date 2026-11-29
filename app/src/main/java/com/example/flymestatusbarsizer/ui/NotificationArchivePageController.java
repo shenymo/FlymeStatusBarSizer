@@ -76,8 +76,14 @@ public final class NotificationArchivePageController {
     private static final String PREF_APP_FILTER_PACKAGES = NotificationArchive.PREF_APP_FILTER_PACKAGES;
     private static final String PREF_KEYWORD_FILTER_ENABLED = NotificationArchive.PREF_KEYWORD_FILTER_ENABLED;
     private static final String PREF_KEYWORD_FILTER_MODE = NotificationArchive.PREF_KEYWORD_FILTER_MODE;
+    private static final String PREF_CHANNEL_FILTER_ENABLED = NotificationArchive.PREF_CHANNEL_FILTER_ENABLED;
+    private static final String PREF_CHANNEL_FILTER_MODE = NotificationArchive.PREF_CHANNEL_FILTER_MODE;
+    private static final String PREF_CHANNEL_FILTER_CHANNELS = NotificationArchive.PREF_CHANNEL_FILTER_CHANNELS;
     private static final int FILTER_MODE_BLACKLIST = NotificationArchive.FILTER_MODE_BLACKLIST;
     private static final int FILTER_MODE_WHITELIST = NotificationArchive.FILTER_MODE_WHITELIST;
+    private static final int EVENT_COLOR_POST = Color.rgb(46, 160, 67);
+    private static final int EVENT_COLOR_UPDATE = Color.rgb(232, 170, 35);
+    private static final int EVENT_COLOR_REMOVE = Color.rgb(220, 53, 69);
 
     private static final WeakHashMap<LinearLayout, NotificationArchivePageController> CONTROLLERS =
             new WeakHashMap<>();
@@ -93,6 +99,12 @@ public final class NotificationArchivePageController {
     private final Map<String, Drawable.ConstantState> appIconCache = new HashMap<>();
     private final Set<String> knownPackages = new LinkedHashSet<>();
     private final Set<String> selectedPackages = new LinkedHashSet<>();
+    private final Set<String> selectedEventTypes = new LinkedHashSet<>();
+    private final EventTypeFilterItem[] eventTypeFilters = {
+            new EventTypeFilterItem(NotificationArchive.EVENT_POST, "新增", EVENT_COLOR_POST),
+            new EventTypeFilterItem(NotificationArchive.EVENT_UPDATE, "更新", EVENT_COLOR_UPDATE),
+            new EventTypeFilterItem(NotificationArchive.EVENT_REMOVE, "移除", EVENT_COLOR_REMOVE)
+    };
     private final List<NotificationArchive.Row> displayedRows = new ArrayList<>();
 
     private EditText keywordInput;
@@ -122,6 +134,9 @@ public final class NotificationArchivePageController {
     private NotificationArchivePageController(MainActivity activity, LinearLayout root) {
         this.activity = activity;
         this.selectedDay = todayDayString();
+        for (EventTypeFilterItem item : eventTypeFilters) {
+            this.selectedEventTypes.add(item.eventType);
+        }
         buildUi(root);
         reload();
     }
@@ -305,6 +320,27 @@ public final class NotificationArchivePageController {
 
         container.addView(dateRow, PageViewUtils.matchWrap());
 
+        LinearLayout statusRow = new LinearLayout(activity);
+        statusRow.setOrientation(LinearLayout.HORIZONTAL);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView statusLabel = new TextView(activity);
+        statusLabel.setText("状态更新");
+        statusLabel.setTextSize(12);
+        statusLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        statusLabel.setTextColor(activity.subtextColor());
+        statusRow.addView(statusLabel, PageViewUtils.wrapWrap());
+
+        for (int i = 0; i < eventTypeFilters.length; i++) {
+            EventTypeFilterItem item = eventTypeFilters[i];
+            buildEventTypeChip(item);
+            LinearLayout.LayoutParams chipLp = PageViewUtils.wrapWrap();
+            chipLp.leftMargin = activity.dp(i == 0 ? 8 : 6);
+            statusRow.addView(item.chip, chipLp);
+        }
+
+        container.addView(statusRow, PageViewUtils.matchWrapWithTop(activity, 8));
+
         LinearLayout appRow = new LinearLayout(activity);
         appRow.setOrientation(LinearLayout.HORIZONTAL);
         appRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -352,7 +388,8 @@ public final class NotificationArchivePageController {
         }
         boolean appEnabled = activity.prefs().getBoolean(PREF_APP_FILTER_ENABLED, false);
         boolean keywordEnabled = activity.prefs().getBoolean(PREF_KEYWORD_FILTER_ENABLED, false);
-        boolean active = appEnabled || keywordEnabled;
+        boolean channelEnabled = activity.prefs().getBoolean(PREF_CHANNEL_FILTER_ENABLED, false);
+        boolean active = appEnabled || keywordEnabled || channelEnabled;
         settingsButton.setColorFilter(active ? activity.primaryDeepColor() : activity.subtextColor());
         settingsButton.setBackground(activity.roundRect(
                 active ? activity.primaryContainerColor() : Color.TRANSPARENT, 18));
@@ -369,6 +406,10 @@ public final class NotificationArchivePageController {
         int initialKeywordMode = readFilterMode(PREF_KEYWORD_FILTER_MODE);
         String savedKeywords = activity.prefs().getString(NotificationArchive.PREF_KEYWORDS, "");
 
+        boolean initialChannelEnabled = activity.prefs().getBoolean(PREF_CHANNEL_FILTER_ENABLED, false);
+        int initialChannelMode = readFilterMode(PREF_CHANNEL_FILTER_MODE);
+        String savedChannels = activity.prefs().getString(PREF_CHANNEL_FILTER_CHANNELS, "");
+
         ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -376,18 +417,8 @@ public final class NotificationArchivePageController {
         scroll.addView(body, PageViewUtils.matchWrap());
 
         // App filter section
-        LinearLayout appCard = new LinearLayout(activity);
-        appCard.setOrientation(LinearLayout.VERTICAL);
-        appCard.setBackground(activity.roundRect(activity.surfaceColor(), 16));
-        appCard.setPadding(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(14));
-
-        MaterialSwitch appFilterSwitch = new MaterialSwitch(activity);
-        activity.styleSwitch(appFilterSwitch);
-        appFilterSwitch.setText("应用过滤");
-        appFilterSwitch.setTextSize(15);
-        appFilterSwitch.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        appFilterSwitch.setTextColor(activity.textColor());
-        appFilterSwitch.setChecked(initialAppEnabled);
+        LinearLayout appCard = buildRuleSectionCard();
+        MaterialSwitch appFilterSwitch = buildRuleSectionSwitch("应用过滤", initialAppEnabled);
         appCard.addView(appFilterSwitch, PageViewUtils.matchWrap());
 
         LinearLayout appFilterBody = new LinearLayout(activity);
@@ -444,34 +475,12 @@ public final class NotificationArchivePageController {
             });
         });
         appFilterBody.addView(appSelectorRow, PageViewUtils.matchWrapWithTop(activity, 10));
-
-        Runnable syncAppEnabled = () -> {
-            boolean enabled = appFilterSwitch.isChecked();
-            activity.setEnabledRecursively(appFilterBody, enabled);
-            appFilterBody.setAlpha(enabled ? 1f : 0.45f);
-        };
-        syncAppEnabled.run();
-        appFilterSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed()) {
-                activity.performTapHaptic(button);
-            }
-            syncAppEnabled.run();
-        });
+        bindRuleFilterSwitch(appFilterSwitch, appFilterBody);
         body.addView(appCard, PageViewUtils.matchWrap());
 
         // Keyword filter section
-        LinearLayout keywordCard = new LinearLayout(activity);
-        keywordCard.setOrientation(LinearLayout.VERTICAL);
-        keywordCard.setBackground(activity.roundRect(activity.surfaceColor(), 16));
-        keywordCard.setPadding(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(14));
-
-        MaterialSwitch keywordFilterSwitch = new MaterialSwitch(activity);
-        activity.styleSwitch(keywordFilterSwitch);
-        keywordFilterSwitch.setText("关键词过滤");
-        keywordFilterSwitch.setTextSize(15);
-        keywordFilterSwitch.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        keywordFilterSwitch.setTextColor(activity.textColor());
-        keywordFilterSwitch.setChecked(initialKeywordEnabled);
+        LinearLayout keywordCard = buildRuleSectionCard();
+        MaterialSwitch keywordFilterSwitch = buildRuleSectionSwitch("关键词过滤", initialKeywordEnabled);
         keywordCard.addView(keywordFilterSwitch, PageViewUtils.matchWrap());
 
         LinearLayout keywordFilterBody = new LinearLayout(activity);
@@ -486,33 +495,32 @@ public final class NotificationArchivePageController {
                 mode -> draftKeywordMode[0] = mode),
                 PageViewUtils.matchWrap());
 
-        EditText keywordsInput = new EditText(activity);
-        keywordsInput.setHint("关键词，用逗号或换行分隔");
-        keywordsInput.setTextSize(13);
-        keywordsInput.setTextColor(activity.textColor());
-        keywordsInput.setHintTextColor(activity.subtextColor());
-        keywordsInput.setSingleLine(false);
-        keywordsInput.setMinLines(2);
-        keywordsInput.setMaxLines(4);
-        keywordsInput.setGravity(Gravity.TOP | Gravity.START);
-        keywordsInput.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
-        keywordsInput.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
-        keywordsInput.setText(savedKeywords);
+        EditText keywordsInput = buildRuleMultilineInput("关键词，用逗号或换行分隔", savedKeywords);
         keywordFilterBody.addView(keywordsInput, PageViewUtils.matchWrapWithTop(activity, 10));
-
-        Runnable syncKeywordEnabled = () -> {
-            boolean enabled = keywordFilterSwitch.isChecked();
-            activity.setEnabledRecursively(keywordFilterBody, enabled);
-            keywordFilterBody.setAlpha(enabled ? 1f : 0.45f);
-        };
-        syncKeywordEnabled.run();
-        keywordFilterSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (button.isPressed()) {
-                activity.performTapHaptic(button);
-            }
-            syncKeywordEnabled.run();
-        });
+        bindRuleFilterSwitch(keywordFilterSwitch, keywordFilterBody);
         body.addView(keywordCard, PageViewUtils.matchWrapWithTop(activity, 12));
+
+        // Channel filter section
+        LinearLayout channelCard = buildRuleSectionCard();
+        MaterialSwitch channelFilterSwitch = buildRuleSectionSwitch("频道过滤", initialChannelEnabled);
+        channelCard.addView(channelFilterSwitch, PageViewUtils.matchWrap());
+
+        LinearLayout channelFilterBody = new LinearLayout(activity);
+        channelFilterBody.setOrientation(LinearLayout.VERTICAL);
+        channelCard.addView(channelFilterBody, PageViewUtils.matchWrapWithTop(activity, 6));
+
+        int[] draftChannelMode = {initialChannelMode};
+        channelFilterBody.addView(buildModeSegmentedControl(
+                "黑名单（排除命中）",
+                "白名单（仅留命中）",
+                initialChannelMode,
+                mode -> draftChannelMode[0] = mode),
+                PageViewUtils.matchWrap());
+
+        EditText channelsInput = buildRuleMultilineInput("频道 ID，用逗号或换行分隔", savedChannels);
+        channelFilterBody.addView(channelsInput, PageViewUtils.matchWrapWithTop(activity, 10));
+        bindRuleFilterSwitch(channelFilterSwitch, channelFilterBody);
+        body.addView(channelCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle("归档名单")
@@ -521,6 +529,8 @@ public final class NotificationArchivePageController {
                 .setPositiveButton("保存", (d, w) -> {
                     String keywordsText = keywordsInput.getText() == null
                             ? "" : keywordsInput.getText().toString().trim();
+                    String channelsText = channelsInput.getText() == null
+                            ? "" : channelsInput.getText().toString().trim();
                     activity.prefs().edit()
                             .putBoolean(PREF_APP_FILTER_ENABLED, appFilterSwitch.isChecked())
                             .putInt(PREF_APP_FILTER_MODE, draftAppMode[0])
@@ -528,6 +538,9 @@ public final class NotificationArchivePageController {
                             .putBoolean(PREF_KEYWORD_FILTER_ENABLED, keywordFilterSwitch.isChecked())
                             .putInt(PREF_KEYWORD_FILTER_MODE, draftKeywordMode[0])
                             .putString(NotificationArchive.PREF_KEYWORDS, keywordsText)
+                            .putBoolean(PREF_CHANNEL_FILTER_ENABLED, channelFilterSwitch.isChecked())
+                            .putInt(PREF_CHANNEL_FILTER_MODE, draftChannelMode[0])
+                            .putString(PREF_CHANNEL_FILTER_CHANNELS, channelsText)
                             .apply();
                     updateRuleButtonState();
                     reload();
@@ -539,6 +552,56 @@ public final class NotificationArchivePageController {
         }
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private LinearLayout buildRuleSectionCard() {
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(activity.roundRect(activity.surfaceColor(), 16));
+        card.setPadding(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(14));
+        return card;
+    }
+
+    private MaterialSwitch buildRuleSectionSwitch(String title, boolean checked) {
+        MaterialSwitch filterSwitch = new MaterialSwitch(activity);
+        activity.styleSwitch(filterSwitch);
+        filterSwitch.setText(title);
+        filterSwitch.setTextSize(15);
+        filterSwitch.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        filterSwitch.setTextColor(activity.textColor());
+        filterSwitch.setChecked(checked);
+        return filterSwitch;
+    }
+
+    private EditText buildRuleMultilineInput(String hint, String initialText) {
+        EditText input = new EditText(activity);
+        input.setHint(hint);
+        input.setTextSize(13);
+        input.setTextColor(activity.textColor());
+        input.setHintTextColor(activity.subtextColor());
+        input.setSingleLine(false);
+        input.setMinLines(2);
+        input.setMaxLines(4);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+        input.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
+        input.setText(initialText);
+        return input;
+    }
+
+    private void bindRuleFilterSwitch(MaterialSwitch filterSwitch, View filterBody) {
+        Runnable syncEnabled = () -> {
+            boolean enabled = filterSwitch.isChecked();
+            activity.setEnabledRecursively(filterBody, enabled);
+            filterBody.setAlpha(enabled ? 1f : 0.45f);
+        };
+        syncEnabled.run();
+        filterSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (button.isPressed()) {
+                activity.performTapHaptic(button);
+            }
+            syncEnabled.run();
+        });
     }
 
     private View buildModeSegmentedControl(
@@ -720,6 +783,69 @@ public final class NotificationArchivePageController {
             packageChipLabel.setText(first + " 等" + selectedPackages.size() + "个");
         }
         styleDropdownChip(packageChip, packageChipLabel, packageChipArrow, pkgFiltered);
+
+        for (EventTypeFilterItem item : eventTypeFilters) {
+            if (item.chip == null) {
+                continue;
+            }
+            boolean active = selectedEventTypes.contains(item.eventType);
+            item.chip.setSelected(active);
+            item.chip.setContentDescription(item.label + (active ? "，已开启" : "，已关闭"));
+            item.chip.setBackground(activity.roundRect(
+                    active ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 16));
+            item.labelView.setTextColor(active ? activity.primaryDeepColor() : activity.subtextColor());
+            item.dot.setAlpha(active ? 1f : 0.35f);
+        }
+    }
+
+    private void buildEventTypeChip(EventTypeFilterItem item) {
+        LinearLayout chip = new LinearLayout(activity);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setMinimumHeight(activity.dp(34));
+        chip.setPadding(activity.dp(10), activity.dp(6), activity.dp(10), activity.dp(6));
+
+        View dot = new View(activity);
+        GradientDrawable dotDrawable = new GradientDrawable();
+        dotDrawable.setShape(GradientDrawable.OVAL);
+        dotDrawable.setColor(item.dotColor);
+        dot.setBackground(dotDrawable);
+        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
+                activity.dp(8), activity.dp(8));
+        dotLp.rightMargin = activity.dp(6);
+        chip.addView(dot, dotLp);
+
+        TextView label = new TextView(activity);
+        label.setText(item.label);
+        label.setTextSize(13);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setMaxLines(1);
+        chip.addView(label, PageViewUtils.wrapWrap());
+
+        activity.setTapClickListener(chip, v -> {
+            if (selectedEventTypes.contains(item.eventType)) {
+                selectedEventTypes.remove(item.eventType);
+            } else {
+                selectedEventTypes.add(item.eventType);
+            }
+            updateFilterChips();
+            reload();
+        });
+
+        item.chip = chip;
+        item.dot = dot;
+        item.labelView = label;
+    }
+
+    private boolean isEventTypeFiltered() {
+        return selectedEventTypes.size() < eventTypeFilters.length;
+    }
+
+    private Set<String> snapshotQueryEventTypes() {
+        Set<String> types = new LinkedHashSet<>(selectedEventTypes);
+        types.add(NotificationArchive.EVENT_LOST);
+        return types;
     }
 
     private void styleChip(TextView chip, boolean active) {
@@ -749,6 +875,8 @@ public final class NotificationArchivePageController {
         final boolean queryAllPackages = allPackagesSelected;
         final Set<String> queryPackages = queryAllPackages
                 ? null : new LinkedHashSet<>(selectedPackages);
+        final Set<String> queryEventTypes = snapshotQueryEventTypes();
+        final boolean queryEventFiltered = isEventTypeFiltered();
         final Context appContext = activity.getApplicationContext();
 
         QUERY_EXECUTOR.execute(() -> {
@@ -756,9 +884,11 @@ public final class NotificationArchivePageController {
             List<NotificationArchive.Row> rows = new ArrayList<>();
             List<String> packages = new ArrayList<>();
             try {
-                total = NotificationArchive.count(appContext, queryPackages, queryDay, queryKeyword);
+                total = NotificationArchive.count(
+                        appContext, queryPackages, queryDay, queryKeyword, queryEventTypes);
                 rows = NotificationArchive.query(
-                        appContext, queryPackages, queryDay, queryKeyword, QUERY_LIMIT, 0);
+                        appContext, queryPackages, queryDay, queryKeyword,
+                        QUERY_LIMIT, 0, queryEventTypes);
                 packages = NotificationArchive.packages(appContext);
             } catch (Throwable ignored) {
             }
@@ -783,7 +913,8 @@ public final class NotificationArchivePageController {
                 totalCount = finalTotal;
                 hasMoreRows = finalHasMore;
                 renderResults(displayedRows, finalTotal, hasMoreRows,
-                        !allPackagesSelected || queryDay != null || queryKeyword != null);
+                        !allPackagesSelected || queryDay != null
+                                || queryKeyword != null || queryEventFiltered);
             });
         });
     }
@@ -794,13 +925,16 @@ public final class NotificationArchivePageController {
         final String queryKeyword = TextUtils.isEmpty(keyword) ? null : keyword;
         final Set<String> queryPackages = allPackagesSelected
                 ? null : new LinkedHashSet<>(selectedPackages);
+        final Set<String> queryEventTypes = snapshotQueryEventTypes();
+        final boolean queryEventFiltered = isEventTypeFiltered();
         final int offset = displayedRows.size();
         final Context appContext = activity.getApplicationContext();
         QUERY_EXECUTOR.execute(() -> {
             List<NotificationArchive.Row> rows;
             try {
                 rows = NotificationArchive.query(
-                        appContext, queryPackages, queryDay, queryKeyword, QUERY_LIMIT, offset);
+                        appContext, queryPackages, queryDay, queryKeyword,
+                        QUERY_LIMIT, offset, queryEventTypes);
             } catch (Throwable ignored) {
                 rows = new ArrayList<>();
             }
@@ -814,7 +948,8 @@ public final class NotificationArchivePageController {
                 hasMoreRows = finalHasMore;
                 boolean filtered = !allPackagesSelected
                         || !TextUtils.isEmpty(selectedDay)
-                        || !TextUtils.isEmpty(keyword);
+                        || !TextUtils.isEmpty(keyword)
+                        || queryEventFiltered;
                 renderResults(displayedRows, totalCount, hasMoreRows, filtered);
             });
         });
@@ -836,7 +971,16 @@ public final class NotificationArchivePageController {
             emptyBox.setPadding(activity.dp(16), activity.dp(32), activity.dp(16), activity.dp(32));
 
             TextView empty = new TextView(activity);
-            empty.setText(todayDayString().equals(selectedDay) ? "今天暂无记录" : "暂无记录");
+            boolean hasNonDayFilter = !allPackagesSelected
+                    || !TextUtils.isEmpty(keyword)
+                    || isEventTypeFiltered();
+            if (hasNonDayFilter) {
+                empty.setText("暂无符合筛选条件的记录");
+            } else if (filtered && todayDayString().equals(selectedDay)) {
+                empty.setText("今天暂无记录");
+            } else {
+                empty.setText("暂无记录");
+            }
             empty.setTextSize(14);
             empty.setTextColor(activity.subtextColor());
             empty.setGravity(Gravity.CENTER);
@@ -941,13 +1085,13 @@ public final class NotificationArchivePageController {
         int color;
         if (NotificationArchive.EVENT_POST.equals(eventType)) {
             label = "新增";
-            color = Color.rgb(46, 160, 67);
+            color = EVENT_COLOR_POST;
         } else if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
             label = "更新";
-            color = Color.rgb(232, 170, 35);
+            color = EVENT_COLOR_UPDATE;
         } else if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
             label = "移除";
-            color = Color.rgb(220, 53, 69);
+            color = EVENT_COLOR_REMOVE;
         } else {
             TextView badge = new TextView(activity);
             badge.setText(NotificationArchive.EVENT_LOST.equals(eventType)
@@ -2062,6 +2206,21 @@ public final class NotificationArchivePageController {
             this.label = label;
             this.pkg = pkg;
             this.check = check;
+        }
+    }
+
+    private static final class EventTypeFilterItem {
+        final String eventType;
+        final String label;
+        final int dotColor;
+        LinearLayout chip;
+        View dot;
+        TextView labelView;
+
+        EventTypeFilterItem(String eventType, String label, int dotColor) {
+            this.eventType = eventType;
+            this.label = label;
+            this.dotColor = dotColor;
         }
     }
 }

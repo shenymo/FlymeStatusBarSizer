@@ -48,6 +48,9 @@ public final class NotificationArchive {
     public static final String PREF_APP_FILTER_PACKAGES = "notification_archive_app_filter_packages";
     public static final String PREF_KEYWORD_FILTER_ENABLED = "notification_archive_keyword_filter_enabled";
     public static final String PREF_KEYWORD_FILTER_MODE = "notification_archive_keyword_filter_mode";
+    public static final String PREF_CHANNEL_FILTER_ENABLED = "notification_archive_channel_filter_enabled";
+    public static final String PREF_CHANNEL_FILTER_MODE = "notification_archive_channel_filter_mode";
+    public static final String PREF_CHANNEL_FILTER_CHANNELS = "notification_archive_channel_filter_channels";
     public static final int FILTER_MODE_BLACKLIST = 0;
     public static final int FILTER_MODE_WHITELIST = 1;
     public static final int KEYWORD_MODE_QUERY = 0;
@@ -95,8 +98,14 @@ public final class NotificationArchive {
 
     public static List<Row> query(Context context, Collection<String> packageNames, String day,
                                   String keyword, int limit, int offset) {
+        return query(context, packageNames, day, keyword, limit, offset, null);
+    }
+
+    public static List<Row> query(Context context, Collection<String> packageNames, String day,
+                                  String keyword, int limit, int offset, Set<String> eventTypes) {
         initialize(context);
-        return store.query(store.filteredPackages(context, packageNames), day, keyword, limit, offset);
+        return store.query(store.filteredPackages(context, packageNames), day, keyword,
+                limit, offset, eventTypes);
     }
 
     public static List<String> packages(Context context) {
@@ -117,8 +126,13 @@ public final class NotificationArchive {
 
     public static long count(Context context, Collection<String> packageNames, String day,
                              String keyword) {
+        return count(context, packageNames, day, keyword, null);
+    }
+
+    public static long count(Context context, Collection<String> packageNames, String day,
+                             String keyword, Set<String> eventTypes) {
         initialize(context);
-        return store.count(store.filteredPackages(context, packageNames), day, keyword);
+        return store.count(store.filteredPackages(context, packageNames), day, keyword, eventTypes);
     }
 
     public static final class Row {
@@ -197,6 +211,12 @@ public final class NotificationArchive {
         boolean shouldRecord(Bundle event) {
             if (EVENT_LOST.equals(event.getString(EXTRA_EVENT_TYPE))) return true;
             android.content.SharedPreferences prefs = SettingsStore.prefs(context);
+            if (prefs.getBoolean(PREF_CHANNEL_FILTER_ENABLED, false)) {
+                String channels = prefs.getString(PREF_CHANNEL_FILTER_CHANNELS, "");
+                boolean matched = NotificationSnapshotCodec.matchesAnyChannel(event, channels);
+                int mode = prefs.getInt(PREF_CHANNEL_FILTER_MODE, FILTER_MODE_BLACKLIST);
+                if (mode == FILTER_MODE_WHITELIST ? !matched : matched) return false;
+            }
             boolean filterEnabled = prefs.getBoolean(PREF_KEYWORD_FILTER_ENABLED, false);
             if (!filterEnabled && !prefs.contains(PREF_KEYWORD_FILTER_ENABLED)) {
                 if (prefs.getInt(PREF_KEYWORD_MODE, KEYWORD_MODE_QUERY) != KEYWORD_MODE_RECORD) {
@@ -262,7 +282,8 @@ public final class NotificationArchive {
             insert(loss);
         }
 
-        List<Row> query(Collection<String> packageNames, String day, String keyword, int limit, int offset) {
+        List<Row> query(Collection<String> packageNames, String day, String keyword,
+                        int limit, int offset, Set<String> eventTypes) {
             StringBuilder sql = new StringBuilder("SELECT _id,event_type,event_time,package_name,notification_key,reason,summary FROM events WHERE 1=1");
             ArrayList<String> args = new ArrayList<>();
             if (packageNames != null) {
@@ -283,6 +304,7 @@ public final class NotificationArchive {
                 sql.append(" AND _id IN (SELECT docid FROM events_fts WHERE events_fts MATCH ?)");
                 args.add("\"" + keyword.replace("\"", "\"\"") + "\"");
             }
+            appendEventTypeFilter(sql, args, eventTypes);
             sql.append(" ORDER BY event_time DESC LIMIT ").append(Math.max(1, Math.min(limit, 200)))
                     .append(" OFFSET ").append(Math.max(0, offset));
             Cursor cursor = db().rawQuery(sql.toString(), args.toArray(new String[0]));
@@ -294,7 +316,8 @@ public final class NotificationArchive {
             return rows;
         }
 
-        long count(Collection<String> packageNames, String day, String keyword) {
+        long count(Collection<String> packageNames, String day, String keyword,
+                   Set<String> eventTypes) {
             StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM events WHERE 1=1");
             ArrayList<String> args = new ArrayList<>();
             if (packageNames != null) {
@@ -318,9 +341,28 @@ public final class NotificationArchive {
                 sql.append(" AND _id IN (SELECT docid FROM events_fts WHERE events_fts MATCH ?)");
                 args.add("\"" + keyword.replace("\"", "\"\"") + "\"");
             }
+            appendEventTypeFilter(sql, args, eventTypes);
             Cursor cursor = db().rawQuery(sql.toString(), args.toArray(new String[0]));
             try { return cursor.moveToFirst() ? cursor.getLong(0) : 0; }
             finally { cursor.close(); }
+        }
+
+        private void appendEventTypeFilter(
+                StringBuilder sql, List<String> args, Set<String> eventTypes) {
+            if (eventTypes == null || (eventTypes.contains(EVENT_POST)
+                    && eventTypes.contains(EVENT_UPDATE) && eventTypes.contains(EVENT_REMOVE))) {
+                return;
+            }
+            sql.append(" AND (event_type=?");
+            args.add(EVENT_LOST);
+            for (String eventType : eventTypes) {
+                if (EVENT_POST.equals(eventType) || EVENT_UPDATE.equals(eventType)
+                        || EVENT_REMOVE.equals(eventType)) {
+                    sql.append(" OR event_type=?");
+                    args.add(eventType);
+                }
+            }
+            sql.append(')');
         }
 
         List<String> packages() {

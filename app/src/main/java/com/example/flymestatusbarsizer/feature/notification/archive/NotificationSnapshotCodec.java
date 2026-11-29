@@ -206,6 +206,18 @@ final class NotificationSnapshotCodec {
         return false;
     }
 
+    static boolean matchesAnyChannel(Bundle event, String channels) {
+        if (channels == null || channels.trim().isEmpty()) return false;
+        Notification notification = event.getParcelable("notification");
+        if (notification == null) return false;
+        String channel = notification.getChannelId();
+        if (channel == null || channel.isEmpty()) return false;
+        for (String value : channels.split("[,\\n]")) {
+            if (channel.equals(value.trim())) return true;
+        }
+        return false;
+    }
+
     private static JSONObject notification(Notification n, Bundle pendingTemplates) throws Exception {
         JSONObject out = new JSONObject();
         out.put("when", n.when);
