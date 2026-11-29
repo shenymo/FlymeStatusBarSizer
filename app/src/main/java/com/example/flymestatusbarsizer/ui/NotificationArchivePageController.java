@@ -1501,7 +1501,7 @@ public final class NotificationArchivePageController {
         addDetailLine(body, "频道", info.channel);
         addDetailLine(body, "时间", formattedTime);
         addDetailLine(body, "事件类型", formatEventType(info.eventType));
-        addDetailLine(body, "事件原因", info.reason);
+        addDetailLine(body, "事件原因", formatEventReason(info.eventType, info.reason));
         if (info.droppedCount > 0) {
             addDetailLine(body, "丢弃数量", String.valueOf(info.droppedCount));
         }
@@ -1597,7 +1597,7 @@ public final class NotificationArchivePageController {
         appendCopyLine(sb, "频道", info.channel);
         appendCopyLine(sb, "时间", formattedTime);
         appendCopyLine(sb, "事件类型", formatEventType(info.eventType));
-        appendCopyLine(sb, "事件原因", info.reason);
+        appendCopyLine(sb, "事件原因", formatEventReason(info.eventType, info.reason));
         if (info.droppedCount > 0) {
             appendCopyLine(sb, "丢弃数量", String.valueOf(info.droppedCount));
         }
@@ -1716,7 +1716,7 @@ public final class NotificationArchivePageController {
             }
         }
         if (!TextUtils.isEmpty(row.reason)) {
-            return row.reason;
+            return formatEventReason(row.eventType, row.reason);
         }
         return row.payload == null ? "" : row.payload.trim();
     }
@@ -1856,6 +1856,47 @@ public final class NotificationArchivePageController {
             return "丢失 (lost)";
         }
         return eventType == null ? "" : eventType;
+    }
+
+    private static String formatEventReason(String eventType, String reason) {
+        if (!NotificationArchive.EVENT_REMOVE.equals(eventType) || TextUtils.isEmpty(reason)) {
+            return reason == null ? "" : reason;
+        }
+        final int code;
+        try {
+            code = Integer.parseInt(reason.trim());
+        } catch (NumberFormatException ignored) {
+            return reason;
+        }
+        String description = switch (code) {
+            case 1 -> "用户点击通知";
+            case 2 -> "用户移除单条通知";
+            case 3 -> "用户清除全部通知";
+            case 4 -> "通知处理发生错误";
+            case 5 -> "应用包发生变更";
+            case 6 -> "用户已停止";
+            case 7 -> "应用通知被禁用";
+            case 8 -> "应用取消单条通知";
+            case 9 -> "应用取消全部通知";
+            case 10 -> "通知监听器取消单条通知";
+            case 11 -> "通知监听器取消全部通知";
+            case 12 -> "群组摘要通知被取消";
+            case 13 -> "系统进行通知群组优化";
+            case 14 -> "应用已暂停";
+            case 15 -> "用户配置文件已关闭";
+            case 16 -> "通知自动分组已解除";
+            case 17 -> "通知渠道被禁用";
+            case 18 -> "通知已延后";
+            case 19 -> "通知超时";
+            case 20 -> "通知渠道已删除";
+            case 21 -> "应用数据已清除";
+            case 22 -> "通知助手取消通知";
+            case 23 -> "设备进入锁定模式";
+            case 24 -> "Live 通知转为保留时长处理";
+            case 25 -> "Live 通知转为额外通知操作";
+            default -> code == 0 ? "未知移除原因" : "未识别的移除原因";
+        };
+        return description + "（原因码 " + code + "）";
     }
 
     private static long firstPositiveLong(JSONObject primary, JSONObject secondary, String... keys) {
