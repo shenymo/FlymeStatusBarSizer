@@ -54,7 +54,7 @@ public final class NotificationArchive {
     private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
     private static final String TAG = "FSS-NotificationArchive";
     private static final int DB_VERSION = 4;
-    private static final int QUEUE_LIMIT = 256;
+    private static final int QUEUE_LIMIT = 64;
     private static volatile Store store;
 
     private NotificationArchive() {}
@@ -184,6 +184,10 @@ public final class NotificationArchive {
             if (expected.equals(component)) return true;
         }
         return false;
+    }
+
+    static boolean isEnabled(Context context) {
+        return SettingsStore.prefs(context).getBoolean(PREF_ENABLED, DEFAULT_ENABLED);
     }
 
     public static void pruneExpired(Context context) {

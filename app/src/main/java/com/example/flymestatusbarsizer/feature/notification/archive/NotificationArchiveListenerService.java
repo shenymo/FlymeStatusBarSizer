@@ -7,14 +7,15 @@ import android.os.Bundle;
 
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
+import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 public final class NotificationArchiveListenerService extends NotificationListenerService {
-    private final Set<String> activeKeys = ConcurrentHashMap.newKeySet();
+    private final Set<String> activeKeys = new HashSet<>();
 
     @Override public void onListenerConnected() {
         activeKeys.clear();
+        if (!NotificationArchive.isEnabled(this)) return;
         StatusBarNotification[] active = getActiveNotifications();
         if (active == null) return;
         for (StatusBarNotification item : active) {
@@ -23,6 +24,11 @@ public final class NotificationArchiveListenerService extends NotificationListen
     }
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
+        if (!NotificationArchive.isEnabled(this)) {
+            activeKeys.clear();
+            return;
+        }
+        if (sbn == null) return;
         record(sbn, activeKeys.add(sbn.getKey())
                 ? NotificationArchive.EVENT_POST : NotificationArchive.EVENT_UPDATE, null);
     }
@@ -30,7 +36,18 @@ public final class NotificationArchiveListenerService extends NotificationListen
     @Override public void onNotificationRemoved(StatusBarNotification sbn,
             NotificationListenerService.RankingMap rankingMap, int reason) {
         if (sbn != null) activeKeys.remove(sbn.getKey());
+        if (!NotificationArchive.isEnabled(this)) return;
         record(sbn, NotificationArchive.EVENT_REMOVE, String.valueOf(reason));
+    }
+
+    @Override public void onListenerDisconnected() {
+        activeKeys.clear();
+        super.onListenerDisconnected();
+    }
+
+    @Override public void onDestroy() {
+        activeKeys.clear();
+        super.onDestroy();
     }
 
     private void record(StatusBarNotification sbn, String eventType, String reason) {
