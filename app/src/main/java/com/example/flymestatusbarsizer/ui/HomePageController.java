@@ -77,6 +77,8 @@ public final class HomePageController {
                 R.drawable.ic_settings_interaction, MainActivity.Page.SYSTEM_INTERACTION);
 
         LinearLayout tools = addGroup(activity, content, "工具与支持");
+        addEntry(activity, tools, "通知归档", "按日期、包名与关键词浏览通知记录",
+                R.drawable.ic_settings_archive, MainActivity.Page.NOTIFICATION_ARCHIVE);
         addEntry(activity, tools, "工具与调试", "配置备份与恢复、性能日志与调试工具",
                 R.drawable.ic_settings_tune, MainActivity.Page.ADVANCED_DEBUG);
         addEntry(activity, tools, "关于与支持", "版本信息、开源地址、适用范围与交流",

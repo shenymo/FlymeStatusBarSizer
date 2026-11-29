@@ -1,0 +1,1747 @@
+package com.example.flymestatusbarsizer.ui;
+
+import android.app.DatePickerDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.BaseAdapter;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+
+import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.divider.MaterialDivider;
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.Collator;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+
+public final class NotificationArchivePageController {
+    private static final int QUERY_LIMIT = 200;
+    private static final long SEARCH_DEBOUNCE_MS = 220L;
+
+    private static final String PREF_APP_FILTER_ENABLED = NotificationArchive.PREF_APP_FILTER_ENABLED;
+    private static final String PREF_APP_FILTER_MODE = NotificationArchive.PREF_APP_FILTER_MODE;
+    private static final String PREF_APP_FILTER_PACKAGES = NotificationArchive.PREF_APP_FILTER_PACKAGES;
+    private static final String PREF_KEYWORD_FILTER_ENABLED = NotificationArchive.PREF_KEYWORD_FILTER_ENABLED;
+    private static final String PREF_KEYWORD_FILTER_MODE = NotificationArchive.PREF_KEYWORD_FILTER_MODE;
+    private static final int FILTER_MODE_BLACKLIST = NotificationArchive.FILTER_MODE_BLACKLIST;
+    private static final int FILTER_MODE_WHITELIST = NotificationArchive.FILTER_MODE_WHITELIST;
+
+    private static final WeakHashMap<LinearLayout, NotificationArchivePageController> CONTROLLERS =
+            new WeakHashMap<>();
+    private static final ExecutorService QUERY_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "notification-archive-ui");
+        thread.setPriority(Thread.NORM_PRIORITY);
+        return thread;
+    });
+
+    private final MainActivity activity;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Map<String, String> appLabelCache = new HashMap<>();
+    private final Map<String, Drawable.ConstantState> appIconCache = new HashMap<>();
+    private final Set<String> knownPackages = new LinkedHashSet<>();
+    private final Set<String> selectedPackages = new LinkedHashSet<>();
+    private final List<NotificationArchive.Row> displayedRows = new ArrayList<>();
+
+    private EditText keywordInput;
+    private TextView clearKeywordButton;
+    private TextView todayChip;
+    private TextView allDaysChip;
+    private LinearLayout customDayChip;
+    private TextView customDayChipLabel;
+    private ImageView customDayChipArrow;
+    private LinearLayout packageChip;
+    private TextView packageChipLabel;
+    private ImageView packageChipArrow;
+    private TextView countView;
+    private ImageView settingsButton;
+    private LinearLayout listContent;
+    private MaterialSwitch enabledSwitch;
+
+    private String selectedDay;
+    private boolean allPackagesSelected = true;
+    private String keyword = "";
+    private int queryGeneration;
+    private long totalCount;
+    private boolean hasMoreRows;
+
+    private final Runnable debouncedReload = this::reload;
+
+    private NotificationArchivePageController(MainActivity activity, LinearLayout root) {
+        this.activity = activity;
+        this.selectedDay = todayDayString();
+        buildUi(root);
+        reload();
+    }
+
+    public static void bind(MainActivity activity, LinearLayout root) {
+        CONTROLLERS.put(root, new NotificationArchivePageController(activity, root));
+    }
+
+    public static void refresh(View pageView) {
+        NotificationArchivePageController controller = findController(pageView);
+        if (controller != null) {
+            controller.updateFilterChips();
+            controller.updateRuleButtonState();
+            controller.reload();
+        }
+    }
+
+    public static void enterFromHome(View pageView) {
+        NotificationArchivePageController controller = findController(pageView);
+        if (controller != null) {
+            controller.selectedDay = todayDayString();
+            controller.updateFilterChips();
+            controller.updateRuleButtonState();
+            controller.reload();
+        }
+    }
+
+    private static NotificationArchivePageController findController(View pageView) {
+        if (pageView == null) {
+            return null;
+        }
+        LinearLayout content = pageView.findViewById(R.id.page_content);
+        return content == null ? null : CONTROLLERS.get(content);
+    }
+
+    private void buildUi(LinearLayout root) {
+        enabledSwitch = new MaterialSwitch(activity);
+        activity.styleSwitch(enabledSwitch);
+        enabledSwitch.setText("记录通知归档");
+        enabledSwitch.setTextSize(15);
+        enabledSwitch.setTextColor(activity.textColor());
+        enabledSwitch.setChecked(activity.prefs().getBoolean(NotificationArchive.PREF_ENABLED,
+                NotificationArchive.DEFAULT_ENABLED));
+        enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (button.isPressed()) {
+                activity.performTapHaptic(button);
+            }
+            activity.prefs().edit().putBoolean(NotificationArchive.PREF_ENABLED, checked).apply();
+        });
+        root.addView(enabledSwitch, PageViewUtils.matchWrap());
+        root.addView(buildSearchBar(), PageViewUtils.matchWrapWithTop(activity, 4));
+        root.addView(buildFilterBar(), PageViewUtils.matchWrapWithTop(activity, 8));
+
+        MaterialCardView listCard = new MaterialCardView(activity);
+        listCard.setCardElevation(0f);
+        listCard.setStrokeWidth(0);
+        listCard.setRadius(activity.dp(20));
+        listCard.setCardBackgroundColor(activity.surfaceSoftColor());
+        listCard.setContentPadding(0, 0, 0, 0);
+
+        listContent = new LinearLayout(activity);
+        listContent.setOrientation(LinearLayout.VERTICAL);
+        listCard.addView(listContent, PageViewUtils.matchWrap());
+        root.addView(listCard, PageViewUtils.matchWrapWithTop(activity, 10));
+        updateFilterChips();
+        updateRuleButtonState();
+    }
+
+    private View buildSearchBar() {
+        MaterialCardView card = new MaterialCardView(activity);
+        card.setCardElevation(0f);
+        card.setStrokeWidth(0);
+        card.setRadius(activity.dp(24));
+        card.setCardBackgroundColor(activity.surfaceStrongColor());
+        card.setContentPadding(activity.dp(14), 0, activity.dp(8), 0);
+
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(activity.dp(48));
+        card.addView(bar, PageViewUtils.matchWrap());
+
+        ImageView searchIcon = new ImageView(activity);
+        searchIcon.setImageResource(R.drawable.ic_feature_search);
+        searchIcon.setColorFilter(activity.subtextColor());
+        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bar.addView(searchIcon, new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)));
+
+        keywordInput = new EditText(activity);
+        keywordInput.setHint("关键词");
+        keywordInput.setContentDescription("关键词过滤");
+        keywordInput.setTextSize(14);
+        keywordInput.setTextColor(activity.textColor());
+        keywordInput.setHintTextColor(activity.subtextColor());
+        keywordInput.setSingleLine(true);
+        keywordInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        keywordInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        keywordInput.setBackground(null);
+        keywordInput.setPadding(activity.dp(10), activity.dp(8), activity.dp(6), activity.dp(8));
+        keywordInput.setMinHeight(activity.dp(44));
+        keywordInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        bar.addView(keywordInput, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        clearKeywordButton = new TextView(activity);
+        clearKeywordButton.setText("✕");
+        clearKeywordButton.setTextSize(15);
+        clearKeywordButton.setTextColor(activity.subtextColor());
+        clearKeywordButton.setGravity(Gravity.CENTER);
+        clearKeywordButton.setContentDescription("清除关键词");
+        clearKeywordButton.setVisibility(View.GONE);
+        activity.setTapClickListener(clearKeywordButton, v -> {
+            keywordInput.setText("");
+            mainHandler.removeCallbacks(debouncedReload);
+            reload();
+        });
+        bar.addView(clearKeywordButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+
+        keywordInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                clearKeywordButton.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
+                keyword = s.toString().trim();
+                mainHandler.removeCallbacks(debouncedReload);
+                mainHandler.postDelayed(debouncedReload, SEARCH_DEBOUNCE_MS);
+            }
+
+            @Override public void afterTextChanged(Editable s) { }
+        });
+        keywordInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH) {
+                return false;
+            }
+            hideKeyboard(keywordInput);
+            mainHandler.removeCallbacks(debouncedReload);
+            reload();
+            return true;
+        });
+        return card;
+    }
+
+    private View buildFilterBar() {
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout dateRow = new LinearLayout(activity);
+        dateRow.setOrientation(LinearLayout.HORIZONTAL);
+        dateRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        todayChip = buildChip("今天");
+        activity.setTapClickListener(todayChip, v -> {
+            String today = todayDayString();
+            if (!today.equals(selectedDay)) {
+                selectedDay = today;
+                updateFilterChips();
+                reload();
+            }
+        });
+        dateRow.addView(todayChip, PageViewUtils.wrapWrap());
+
+        allDaysChip = buildChip("全部日期");
+        activity.setTapClickListener(allDaysChip, v -> {
+            if (selectedDay != null) {
+                selectedDay = null;
+                updateFilterChips();
+                reload();
+            }
+        });
+        LinearLayout.LayoutParams allDaysLp = PageViewUtils.wrapWrap();
+        allDaysLp.leftMargin = activity.dp(8);
+        dateRow.addView(allDaysChip, allDaysLp);
+
+        customDayChip = buildDropdownChip("指定日期");
+        customDayChipLabel = (TextView) customDayChip.getChildAt(0);
+        customDayChipArrow = (ImageView) customDayChip.getChildAt(1);
+        activity.setTapClickListener(customDayChip, v -> showDayPicker());
+        LinearLayout.LayoutParams customDayLp = PageViewUtils.wrapWrap();
+        customDayLp.leftMargin = activity.dp(8);
+        dateRow.addView(customDayChip, customDayLp);
+
+        container.addView(dateRow, PageViewUtils.matchWrap());
+
+        LinearLayout appRow = new LinearLayout(activity);
+        appRow.setOrientation(LinearLayout.HORIZONTAL);
+        appRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        packageChip = buildDropdownChip("全部应用");
+        packageChipLabel = (TextView) packageChip.getChildAt(0);
+        packageChipArrow = (ImageView) packageChip.getChildAt(1);
+        packageChipLabel.setMaxWidth(activity.dp(180));
+        activity.setTapClickListener(packageChip, v -> showQueryPackagePicker());
+        appRow.addView(packageChip, PageViewUtils.wrapWrap());
+
+        View spacer = new View(activity);
+        appRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+
+        countView = new TextView(activity);
+        countView.setTextSize(12);
+        countView.setTextColor(activity.subtextColor());
+        countView.setPadding(activity.dp(4), 0, activity.dp(4), 0);
+        appRow.addView(countView, PageViewUtils.wrapWrap());
+
+        ImageView refreshButton = new ImageView(activity);
+        refreshButton.setImageResource(R.drawable.ic_refresh_24px);
+        refreshButton.setColorFilter(activity.subtextColor());
+        refreshButton.setContentDescription("刷新");
+        refreshButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
+        refreshButton.setBackground(activity.roundRect(Color.TRANSPARENT, 18));
+        activity.setTapClickListener(refreshButton, v -> reload());
+        appRow.addView(refreshButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+
+        settingsButton = new ImageView(activity);
+        settingsButton.setImageResource(R.drawable.ic_settings_tune);
+        settingsButton.setColorFilter(activity.subtextColor());
+        settingsButton.setContentDescription("归档名单");
+        settingsButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
+        activity.setTapClickListener(settingsButton, v -> showArchiveRules());
+        appRow.addView(settingsButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+
+        container.addView(appRow, PageViewUtils.matchWrapWithTop(activity, 8));
+        return container;
+    }
+
+    private void updateRuleButtonState() {
+        if (settingsButton == null) {
+            return;
+        }
+        boolean appEnabled = activity.prefs().getBoolean(PREF_APP_FILTER_ENABLED, false);
+        boolean keywordEnabled = activity.prefs().getBoolean(PREF_KEYWORD_FILTER_ENABLED, false);
+        boolean active = appEnabled || keywordEnabled;
+        settingsButton.setColorFilter(active ? activity.primaryDeepColor() : activity.subtextColor());
+        settingsButton.setBackground(activity.roundRect(
+                active ? activity.primaryContainerColor() : Color.TRANSPARENT, 18));
+    }
+
+    private void showArchiveRules() {
+        boolean initialAppEnabled = activity.prefs().getBoolean(PREF_APP_FILTER_ENABLED, false);
+        int initialAppMode = readFilterMode(PREF_APP_FILTER_MODE);
+        Set<String> savedAppPackages = activity.prefs().getStringSet(PREF_APP_FILTER_PACKAGES, null);
+        Set<String> draftAppPackages = savedAppPackages == null
+                ? new LinkedHashSet<>() : new LinkedHashSet<>(savedAppPackages);
+
+        boolean initialKeywordEnabled = activity.prefs().getBoolean(PREF_KEYWORD_FILTER_ENABLED, false);
+        int initialKeywordMode = readFilterMode(PREF_KEYWORD_FILTER_MODE);
+        String savedKeywords = activity.prefs().getString(NotificationArchive.PREF_KEYWORDS, "");
+
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), activity.dp(8));
+        scroll.addView(body, PageViewUtils.matchWrap());
+
+        // App filter section
+        LinearLayout appCard = new LinearLayout(activity);
+        appCard.setOrientation(LinearLayout.VERTICAL);
+        appCard.setBackground(activity.roundRect(activity.surfaceColor(), 16));
+        appCard.setPadding(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(14));
+
+        MaterialSwitch appFilterSwitch = new MaterialSwitch(activity);
+        activity.styleSwitch(appFilterSwitch);
+        appFilterSwitch.setText("应用过滤");
+        appFilterSwitch.setTextSize(15);
+        appFilterSwitch.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        appFilterSwitch.setTextColor(activity.textColor());
+        appFilterSwitch.setChecked(initialAppEnabled);
+        appCard.addView(appFilterSwitch, PageViewUtils.matchWrap());
+
+        LinearLayout appFilterBody = new LinearLayout(activity);
+        appFilterBody.setOrientation(LinearLayout.VERTICAL);
+        appCard.addView(appFilterBody, PageViewUtils.matchWrapWithTop(activity, 6));
+
+        int[] draftAppMode = {initialAppMode};
+        appFilterBody.addView(buildModeSegmentedControl(
+                "黑名单（排除所选）",
+                "白名单（仅所选）",
+                initialAppMode,
+                mode -> draftAppMode[0] = mode),
+                PageViewUtils.matchWrap());
+
+        LinearLayout appSelectorRow = new LinearLayout(activity);
+        appSelectorRow.setOrientation(LinearLayout.HORIZONTAL);
+        appSelectorRow.setGravity(Gravity.CENTER_VERTICAL);
+        appSelectorRow.setMinimumHeight(activity.dp(46));
+        appSelectorRow.setPadding(activity.dp(12), activity.dp(8), activity.dp(10), activity.dp(8));
+        appSelectorRow.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+
+        LinearLayout appIconStrip = new LinearLayout(activity);
+        appIconStrip.setOrientation(LinearLayout.HORIZONTAL);
+        appIconStrip.setGravity(Gravity.CENTER_VERTICAL);
+        appSelectorRow.addView(appIconStrip, PageViewUtils.wrapWrap());
+
+        TextView appSelectionSummary = new TextView(activity);
+        appSelectionSummary.setTextSize(13);
+        appSelectionSummary.setMaxLines(1);
+        appSelectionSummary.setEllipsize(TextUtils.TruncateAt.END);
+        appSelectorRow.addView(appSelectionSummary, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView appSelectorArrow = new ImageView(activity);
+        appSelectorArrow.setImageResource(R.drawable.ic_section_expand);
+        appSelectorArrow.setColorFilter(activity.subtextColor());
+        appSelectorArrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18));
+        arrowLp.leftMargin = activity.dp(6);
+        appSelectorRow.addView(appSelectorArrow, arrowLp);
+
+        Runnable refreshAppSelectionRow = () -> updateRuleAppSelectorRow(
+                appIconStrip, appSelectionSummary, draftAppPackages);
+        refreshAppSelectionRow.run();
+
+        activity.setTapClickListener(appSelectorRow, v -> {
+            if (!appFilterSwitch.isChecked()) {
+                return;
+            }
+            showAppMultiSelectDialog("选择过滤应用", true, draftAppPackages, picked -> {
+                draftAppPackages.clear();
+                draftAppPackages.addAll(picked);
+                refreshAppSelectionRow.run();
+            });
+        });
+        appFilterBody.addView(appSelectorRow, PageViewUtils.matchWrapWithTop(activity, 10));
+
+        Runnable syncAppEnabled = () -> {
+            boolean enabled = appFilterSwitch.isChecked();
+            activity.setEnabledRecursively(appFilterBody, enabled);
+            appFilterBody.setAlpha(enabled ? 1f : 0.45f);
+        };
+        syncAppEnabled.run();
+        appFilterSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (button.isPressed()) {
+                activity.performTapHaptic(button);
+            }
+            syncAppEnabled.run();
+        });
+        body.addView(appCard, PageViewUtils.matchWrap());
+
+        // Keyword filter section
+        LinearLayout keywordCard = new LinearLayout(activity);
+        keywordCard.setOrientation(LinearLayout.VERTICAL);
+        keywordCard.setBackground(activity.roundRect(activity.surfaceColor(), 16));
+        keywordCard.setPadding(activity.dp(14), activity.dp(6), activity.dp(14), activity.dp(14));
+
+        MaterialSwitch keywordFilterSwitch = new MaterialSwitch(activity);
+        activity.styleSwitch(keywordFilterSwitch);
+        keywordFilterSwitch.setText("关键词过滤");
+        keywordFilterSwitch.setTextSize(15);
+        keywordFilterSwitch.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        keywordFilterSwitch.setTextColor(activity.textColor());
+        keywordFilterSwitch.setChecked(initialKeywordEnabled);
+        keywordCard.addView(keywordFilterSwitch, PageViewUtils.matchWrap());
+
+        LinearLayout keywordFilterBody = new LinearLayout(activity);
+        keywordFilterBody.setOrientation(LinearLayout.VERTICAL);
+        keywordCard.addView(keywordFilterBody, PageViewUtils.matchWrapWithTop(activity, 6));
+
+        int[] draftKeywordMode = {initialKeywordMode};
+        keywordFilterBody.addView(buildModeSegmentedControl(
+                "黑名单（排除命中）",
+                "白名单（仅留命中）",
+                initialKeywordMode,
+                mode -> draftKeywordMode[0] = mode),
+                PageViewUtils.matchWrap());
+
+        EditText keywordsInput = new EditText(activity);
+        keywordsInput.setHint("关键词，用逗号或换行分隔");
+        keywordsInput.setTextSize(13);
+        keywordsInput.setTextColor(activity.textColor());
+        keywordsInput.setHintTextColor(activity.subtextColor());
+        keywordsInput.setSingleLine(false);
+        keywordsInput.setMinLines(2);
+        keywordsInput.setMaxLines(4);
+        keywordsInput.setGravity(Gravity.TOP | Gravity.START);
+        keywordsInput.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+        keywordsInput.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
+        keywordsInput.setText(savedKeywords);
+        keywordFilterBody.addView(keywordsInput, PageViewUtils.matchWrapWithTop(activity, 10));
+
+        Runnable syncKeywordEnabled = () -> {
+            boolean enabled = keywordFilterSwitch.isChecked();
+            activity.setEnabledRecursively(keywordFilterBody, enabled);
+            keywordFilterBody.setAlpha(enabled ? 1f : 0.45f);
+        };
+        syncKeywordEnabled.run();
+        keywordFilterSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (button.isPressed()) {
+                activity.performTapHaptic(button);
+            }
+            syncKeywordEnabled.run();
+        });
+        body.addView(keywordCard, PageViewUtils.matchWrapWithTop(activity, 12));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle("归档名单")
+                .setView(scroll)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存", (d, w) -> {
+                    String keywordsText = keywordsInput.getText() == null
+                            ? "" : keywordsInput.getText().toString().trim();
+                    activity.prefs().edit()
+                            .putBoolean(PREF_APP_FILTER_ENABLED, appFilterSwitch.isChecked())
+                            .putInt(PREF_APP_FILTER_MODE, draftAppMode[0])
+                            .putStringSet(PREF_APP_FILTER_PACKAGES, new HashSet<>(draftAppPackages))
+                            .putBoolean(PREF_KEYWORD_FILTER_ENABLED, keywordFilterSwitch.isChecked())
+                            .putInt(PREF_KEYWORD_FILTER_MODE, draftKeywordMode[0])
+                            .putString(NotificationArchive.PREF_KEYWORDS, keywordsText)
+                            .apply();
+                    updateRuleButtonState();
+                })
+                .show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        }
+        activity.styleDialog(dialog);
+        activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private View buildModeSegmentedControl(
+            String blacklistLabel,
+            String whitelistLabel,
+            int initialMode,
+            IntConsumer onModeSelected) {
+        LinearLayout track = new LinearLayout(activity);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+        track.setPadding(activity.dp(3), activity.dp(3), activity.dp(3), activity.dp(3));
+
+        TextView blacklistBtn = buildSegmentOption(blacklistLabel);
+        TextView whitelistBtn = buildSegmentOption(whitelistLabel);
+
+        LinearLayout.LayoutParams segLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        track.addView(blacklistBtn, segLp);
+        track.addView(whitelistBtn, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        int[] currentMode = {initialMode == FILTER_MODE_WHITELIST ? FILTER_MODE_WHITELIST : FILTER_MODE_BLACKLIST};
+        Runnable render = () -> {
+            boolean isWhitelist = currentMode[0] == FILTER_MODE_WHITELIST;
+            styleSegmentOption(blacklistBtn, !isWhitelist);
+            styleSegmentOption(whitelistBtn, isWhitelist);
+        };
+        render.run();
+
+        activity.setTapClickListener(blacklistBtn, v -> {
+            if (currentMode[0] != FILTER_MODE_BLACKLIST) {
+                currentMode[0] = FILTER_MODE_BLACKLIST;
+                render.run();
+                onModeSelected.accept(FILTER_MODE_BLACKLIST);
+            }
+        });
+        activity.setTapClickListener(whitelistBtn, v -> {
+            if (currentMode[0] != FILTER_MODE_WHITELIST) {
+                currentMode[0] = FILTER_MODE_WHITELIST;
+                render.run();
+                onModeSelected.accept(FILTER_MODE_WHITELIST);
+            }
+        });
+        return track;
+    }
+
+    private TextView buildSegmentOption(String text) {
+        TextView option = new TextView(activity);
+        option.setText(text);
+        option.setTextSize(12);
+        option.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        option.setGravity(Gravity.CENTER);
+        option.setMinHeight(activity.dp(34));
+        option.setMaxLines(1);
+        option.setEllipsize(TextUtils.TruncateAt.END);
+        option.setPadding(activity.dp(8), activity.dp(6), activity.dp(8), activity.dp(6));
+        return option;
+    }
+
+    private void styleSegmentOption(TextView option, boolean selected) {
+        option.setBackground(selected ? activity.roundRect(activity.primaryContainerColor(), 10) : null);
+        option.setTextColor(selected ? activity.primaryDeepColor() : activity.subtextColor());
+    }
+
+    private void updateRuleAppSelectorRow(
+            LinearLayout iconStrip,
+            TextView summaryView,
+            Set<String> selected) {
+        iconStrip.removeAllViews();
+        LinearLayout.LayoutParams summaryLp = (LinearLayout.LayoutParams) summaryView.getLayoutParams();
+        if (selected.isEmpty()) {
+            iconStrip.setVisibility(View.GONE);
+            if (summaryLp != null) {
+                summaryLp.leftMargin = 0;
+            }
+            summaryView.setText("选择目标应用");
+            summaryView.setTextColor(activity.subtextColor());
+            return;
+        }
+        iconStrip.setVisibility(View.VISIBLE);
+        int shownIcons = 0;
+        String firstLabel = null;
+        for (String pkg : selected) {
+            if (firstLabel == null) {
+                firstLabel = resolveAppLabel(pkg);
+            }
+            if (shownIcons < 3) {
+                ImageView iconView = new ImageView(activity);
+                iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                iconView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                iconView.setImageDrawable(resolveAppIcon(pkg));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        activity.dp(20), activity.dp(20));
+                lp.rightMargin = activity.dp(4);
+                iconStrip.addView(iconView, lp);
+                shownIcons++;
+            } else {
+                break;
+            }
+        }
+        if (summaryLp != null) {
+            summaryLp.leftMargin = activity.dp(4);
+        }
+        summaryView.setTextColor(activity.textColor());
+        if (selected.size() == 1) {
+            summaryView.setText(firstLabel);
+        } else {
+            summaryView.setText(firstLabel + " 等 " + selected.size() + " 个应用");
+        }
+    }
+
+    private int readFilterMode(String key) {
+        return activity.prefs().getInt(key, FILTER_MODE_BLACKLIST) == FILTER_MODE_WHITELIST
+                ? FILTER_MODE_WHITELIST : FILTER_MODE_BLACKLIST;
+    }
+
+    private TextView buildChip(String text) {
+        TextView chip = new TextView(activity);
+        chip.setText(text);
+        chip.setTextSize(13);
+        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        chip.setGravity(Gravity.CENTER);
+        chip.setMinHeight(activity.dp(34));
+        chip.setPadding(activity.dp(12), activity.dp(6), activity.dp(12), activity.dp(6));
+        return chip;
+    }
+
+    private LinearLayout buildDropdownChip(String text) {
+        LinearLayout chip = new LinearLayout(activity);
+        chip.setOrientation(LinearLayout.HORIZONTAL);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setMinimumHeight(activity.dp(34));
+        chip.setPadding(activity.dp(12), activity.dp(6), activity.dp(8), activity.dp(6));
+
+        TextView label = new TextView(activity);
+        label.setText(text);
+        label.setTextSize(13);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setMaxLines(1);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        chip.addView(label, PageViewUtils.wrapWrap());
+
+        ImageView arrow = new ImageView(activity);
+        arrow.setImageResource(R.drawable.ic_section_expand);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(
+                activity.dp(14), activity.dp(14));
+        arrowLp.leftMargin = activity.dp(4);
+        chip.addView(arrow, arrowLp);
+        return chip;
+    }
+
+    private void updateFilterChips() {
+        String today = todayDayString();
+        boolean isToday = today.equals(selectedDay);
+        boolean isAllDays = TextUtils.isEmpty(selectedDay);
+        boolean isCustomDay = !isToday && !isAllDays;
+
+        styleChip(todayChip, isToday);
+        styleChip(allDaysChip, isAllDays);
+
+        String yesterday = yesterdayDayString();
+        if (isCustomDay) {
+            customDayChipLabel.setText(yesterday.equals(selectedDay) ? "昨天" : selectedDay);
+        } else {
+            customDayChipLabel.setText("指定日期");
+        }
+        styleDropdownChip(customDayChip, customDayChipLabel, customDayChipArrow, isCustomDay);
+
+        boolean pkgFiltered = !allPackagesSelected;
+        if (allPackagesSelected) {
+            packageChipLabel.setText("全部应用");
+        } else if (selectedPackages.isEmpty()) {
+            packageChipLabel.setText("未选应用");
+        } else if (selectedPackages.size() == 1) {
+            packageChipLabel.setText(resolveAppLabel(selectedPackages.iterator().next()));
+        } else {
+            String first = resolveAppLabel(selectedPackages.iterator().next());
+            packageChipLabel.setText(first + " 等" + selectedPackages.size() + "个");
+        }
+        styleDropdownChip(packageChip, packageChipLabel, packageChipArrow, pkgFiltered);
+    }
+
+    private void styleChip(TextView chip, boolean active) {
+        chip.setBackground(activity.roundRect(
+                active ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 16));
+        chip.setTextColor(active ? activity.primaryDeepColor() : activity.textColor());
+    }
+
+    private void styleDropdownChip(
+            LinearLayout chip,
+            TextView label,
+            ImageView arrow,
+            boolean active) {
+        chip.setBackground(activity.roundRect(
+                active ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 16));
+        int fg = active ? activity.primaryDeepColor() : activity.textColor();
+        label.setTextColor(fg);
+        arrow.setColorFilter(fg);
+    }
+
+    private void reload() {
+        final int generation = ++queryGeneration;
+        displayedRows.clear();
+        hasMoreRows = false;
+        final String queryDay = TextUtils.isEmpty(selectedDay) ? null : selectedDay;
+        final String queryKeyword = TextUtils.isEmpty(keyword) ? null : keyword;
+        final boolean queryAllPackages = allPackagesSelected;
+        final Set<String> queryPackages = queryAllPackages
+                ? null : new LinkedHashSet<>(selectedPackages);
+        final Context appContext = activity.getApplicationContext();
+
+        QUERY_EXECUTOR.execute(() -> {
+            long total = 0L;
+            List<NotificationArchive.Row> rows = new ArrayList<>();
+            List<String> packages = new ArrayList<>();
+            try {
+                total = NotificationArchive.count(appContext, queryPackages, queryDay, queryKeyword);
+                rows = NotificationArchive.query(
+                        appContext, queryPackages, queryDay, queryKeyword, QUERY_LIMIT, 0);
+                packages = NotificationArchive.packages(appContext);
+            } catch (Throwable ignored) {
+            }
+            final long finalTotal = total;
+            final List<NotificationArchive.Row> finalRows = rows;
+            final List<String> finalPackages = packages;
+            final boolean finalHasMore = finalRows.size() >= QUERY_LIMIT;
+            activity.runOnUiThread(() -> {
+                if (generation != queryGeneration || activity.isDestroyed() || activity.isFinishing()) {
+                    return;
+                }
+                for (NotificationArchive.Row row : finalRows) {
+                    if (!TextUtils.isEmpty(row.packageName)) {
+                        knownPackages.add(row.packageName);
+                    }
+                }
+                knownPackages.addAll(finalPackages);
+                if (allPackagesSelected) {
+                    selectedPackages.addAll(knownPackages);
+                }
+                displayedRows.addAll(finalRows);
+                totalCount = finalTotal;
+                hasMoreRows = finalHasMore;
+                renderResults(displayedRows, finalTotal, hasMoreRows,
+                        !allPackagesSelected || queryDay != null || queryKeyword != null);
+            });
+        });
+    }
+
+    private void loadMore() {
+        final int generation = queryGeneration;
+        final String queryDay = TextUtils.isEmpty(selectedDay) ? null : selectedDay;
+        final String queryKeyword = TextUtils.isEmpty(keyword) ? null : keyword;
+        final Set<String> queryPackages = allPackagesSelected
+                ? null : new LinkedHashSet<>(selectedPackages);
+        final int offset = displayedRows.size();
+        final Context appContext = activity.getApplicationContext();
+        QUERY_EXECUTOR.execute(() -> {
+            List<NotificationArchive.Row> rows;
+            try {
+                rows = NotificationArchive.query(
+                        appContext, queryPackages, queryDay, queryKeyword, QUERY_LIMIT, offset);
+            } catch (Throwable ignored) {
+                rows = new ArrayList<>();
+            }
+            final List<NotificationArchive.Row> nextRows = rows;
+            final boolean finalHasMore = nextRows.size() >= QUERY_LIMIT;
+            activity.runOnUiThread(() -> {
+                if (generation != queryGeneration || activity.isDestroyed() || activity.isFinishing()) {
+                    return;
+                }
+                displayedRows.addAll(nextRows);
+                hasMoreRows = finalHasMore;
+                boolean filtered = !allPackagesSelected
+                        || !TextUtils.isEmpty(selectedDay)
+                        || !TextUtils.isEmpty(keyword);
+                renderResults(displayedRows, totalCount, hasMoreRows, filtered);
+            });
+        });
+    }
+
+    private void renderResults(
+            List<NotificationArchive.Row> rows,
+            long totalCount,
+            boolean hasMore,
+            boolean filtered) {
+        countView.setText(rows.size() < totalCount
+                ? rows.size() + " / " + totalCount
+                : String.valueOf(totalCount));
+        listContent.removeAllViews();
+        if (rows.isEmpty()) {
+            LinearLayout emptyBox = new LinearLayout(activity);
+            emptyBox.setOrientation(LinearLayout.VERTICAL);
+            emptyBox.setGravity(Gravity.CENTER);
+            emptyBox.setPadding(activity.dp(16), activity.dp(32), activity.dp(16), activity.dp(32));
+
+            TextView empty = new TextView(activity);
+            empty.setText(todayDayString().equals(selectedDay) ? "今天暂无记录" : "暂无记录");
+            empty.setTextSize(14);
+            empty.setTextColor(activity.subtextColor());
+            empty.setGravity(Gravity.CENTER);
+            emptyBox.addView(empty, PageViewUtils.wrapWrap());
+
+            if (!TextUtils.isEmpty(selectedDay)) {
+                TextView switchAll = buildChip("查看全部日期");
+                switchAll.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
+                switchAll.setTextColor(activity.primaryDeepColor());
+                activity.setTapClickListener(switchAll, v -> {
+                    selectedDay = null;
+                    updateFilterChips();
+                    reload();
+                });
+                LinearLayout.LayoutParams btnLp = PageViewUtils.wrapWrap();
+                btnLp.topMargin = activity.dp(12);
+                emptyBox.addView(switchAll, btnLp);
+            }
+            listContent.addView(emptyBox, PageViewUtils.matchWrap());
+            return;
+        }
+
+        SimpleDateFormat rowTimeFormat = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault());
+        for (int i = 0; i < rows.size(); i++) {
+            if (i > 0) {
+                MaterialDivider divider = new MaterialDivider(activity);
+                divider.setDividerColor(activity.surfaceStrongColor());
+                divider.setDividerInsetStart(activity.dp(16));
+                divider.setDividerInsetEnd(activity.dp(16));
+                divider.setDividerThickness(activity.dp(1));
+                listContent.addView(divider, PageViewUtils.matchWrap());
+            }
+            listContent.addView(buildRowView(rows.get(i), rowTimeFormat), PageViewUtils.matchWrap());
+        }
+        if (hasMore && rows.size() < totalCount) {
+            TextView more = new TextView(activity);
+            more.setText("加载更多");
+            more.setTextSize(13);
+            more.setTextColor(activity.primaryDeepColor());
+            more.setGravity(Gravity.CENTER);
+            more.setMinHeight(activity.dp(44));
+            activity.setTapClickListener(more, v -> loadMore());
+            listContent.addView(more, PageViewUtils.matchWrap());
+        }
+    }
+
+    private View buildRowView(NotificationArchive.Row row, SimpleDateFormat timeFormat) {
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setMinimumHeight(activity.dp(56));
+        container.setPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(12));
+        activity.setTapClickListener(container, v -> showDetailDialog(row));
+
+        LinearLayout top = new LinearLayout(activity);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        String displayApp = TextUtils.isEmpty(row.packageName) ? "未知" : resolveAppLabel(row.packageName);
+        TextView appView = new TextView(activity);
+        appView.setText(displayApp);
+        appView.setTextSize(15);
+        appView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        appView.setTextColor(activity.textColor());
+        appView.setMaxLines(1);
+        appView.setEllipsize(TextUtils.TruncateAt.END);
+        top.addView(appView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView badge = buildEventBadge(row.eventType);
+        LinearLayout.LayoutParams badgeLp = PageViewUtils.wrapWrap();
+        badgeLp.leftMargin = activity.dp(8);
+        top.addView(badge, badgeLp);
+
+        TextView timeView = new TextView(activity);
+        timeView.setText(timeFormat.format(new Date(row.time)));
+        timeView.setTextSize(12);
+        timeView.setTextColor(activity.subtextColor());
+        LinearLayout.LayoutParams timeLp = PageViewUtils.wrapWrap();
+        timeLp.leftMargin = activity.dp(8);
+        top.addView(timeView, timeLp);
+
+        container.addView(top, PageViewUtils.matchWrap());
+
+        String summary = extractSummary(row);
+        if (!TextUtils.isEmpty(summary)) {
+            TextView summaryView = new TextView(activity);
+            summaryView.setText(summary);
+            summaryView.setTextSize(13);
+            summaryView.setTextColor(activity.subtextColor());
+            summaryView.setMaxLines(2);
+            summaryView.setEllipsize(TextUtils.TruncateAt.END);
+            container.addView(summaryView, PageViewUtils.matchWrapWithTop(activity, 4));
+        }
+        return container;
+    }
+
+    private TextView buildEventBadge(String eventType) {
+        String label;
+        int bgColor;
+        int fgColor;
+        if (NotificationArchive.EVENT_POST.equals(eventType)) {
+            label = "新增";
+            bgColor = activity.primaryContainerColor();
+            fgColor = activity.primaryDeepColor();
+        } else if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
+            label = "更新";
+            bgColor = activity.secondarySoftColor();
+            fgColor = activity.textColor();
+        } else if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
+            label = "移除";
+            bgColor = activity.surfaceStrongColor();
+            fgColor = activity.subtextColor();
+        } else if (NotificationArchive.EVENT_LOST.equals(eventType)) {
+            label = "丢失";
+            bgColor = activity.getColor(R.color.flyme_error_soft);
+            fgColor = activity.getColor(R.color.flyme_error);
+        } else {
+            label = TextUtils.isEmpty(eventType) ? "-" : eventType;
+            bgColor = activity.surfaceStrongColor();
+            fgColor = activity.subtextColor();
+        }
+
+        TextView badge = new TextView(activity);
+        badge.setText(label);
+        badge.setTextSize(11);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        badge.setTextColor(fgColor);
+        badge.setBackground(activity.roundRect(bgColor, 8));
+        badge.setPadding(activity.dp(8), activity.dp(2), activity.dp(8), activity.dp(2));
+        return badge;
+    }
+
+    private void showDayPicker() {
+        String today = todayDayString();
+        String yesterday = yesterdayDayString();
+
+        String[] labels = {
+                "今天 (" + today + ")",
+                "昨天 (" + yesterday + ")",
+                "全部日期",
+                "选择日期…"
+        };
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle("按日期筛选")
+                .setItems(labels, (d, which) -> {
+                    if (which == 0) {
+                        selectedDay = today;
+                        updateFilterChips();
+                        reload();
+                    } else if (which == 1) {
+                        selectedDay = yesterday;
+                        updateFilterChips();
+                        reload();
+                    } else if (which == 2) {
+                        selectedDay = null;
+                        updateFilterChips();
+                        reload();
+                    } else if (which == 3) {
+                        showCalendarDialog();
+                    }
+                })
+                .show();
+        activity.styleDialog(dialog);
+        activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private void showCalendarDialog() {
+        Calendar initial = Calendar.getInstance();
+        if (!TextUtils.isEmpty(selectedDay)) {
+            try {
+                Date parsed = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(selectedDay);
+                if (parsed != null) {
+                    initial.setTime(parsed);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        DatePickerDialog picker = new DatePickerDialog(
+                activity,
+                (view, year, month, dayOfMonth) -> {
+                    selectedDay = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth);
+                    updateFilterChips();
+                    reload();
+                },
+                initial.get(Calendar.YEAR),
+                initial.get(Calendar.MONTH),
+                initial.get(Calendar.DAY_OF_MONTH));
+        picker.show();
+    }
+
+    private void showQueryPackagePicker() {
+        Set<String> initial = allPackagesSelected
+                ? new LinkedHashSet<>(knownPackages)
+                : new LinkedHashSet<>(selectedPackages);
+        showAppMultiSelectDialog("筛选应用", false, initial, picked -> {
+            selectedPackages.clear();
+            selectedPackages.addAll(picked);
+            allPackagesSelected = knownPackages.isEmpty() || picked.containsAll(knownPackages);
+            updateFilterChips();
+            reload();
+        });
+    }
+
+    private void showAppMultiSelectDialog(
+            String title,
+            boolean includeInstalledApps,
+            Set<String> initialSelected,
+            Consumer<Set<String>> onConfirm) {
+        Set<String> pendingSelected = new LinkedHashSet<>(initialSelected);
+        List<AppEntry> allEntries = new ArrayList<>();
+        List<AppEntry> visibleEntries = new ArrayList<>();
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(activity.dp(18), activity.dp(4), activity.dp(18), activity.dp(4));
+
+        // Search bar
+        LinearLayout searchRow = new LinearLayout(activity);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchRow.setBackground(activity.roundRect(activity.surfaceStrongColor(), 12));
+        searchRow.setPadding(activity.dp(12), 0, activity.dp(4), 0);
+
+        ImageView searchIcon = new ImageView(activity);
+        searchIcon.setImageResource(R.drawable.ic_feature_search);
+        searchIcon.setColorFilter(activity.subtextColor());
+        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        searchRow.addView(searchIcon, new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)));
+
+        EditText searchInput = new EditText(activity);
+        searchInput.setHint("搜索应用名称或包名");
+        searchInput.setTextSize(14);
+        searchInput.setTextColor(activity.textColor());
+        searchInput.setHintTextColor(activity.subtextColor());
+        searchInput.setSingleLine(true);
+        searchInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        searchInput.setBackground(null);
+        searchInput.setPadding(activity.dp(8), activity.dp(10), activity.dp(4), activity.dp(10));
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_DONE) {
+                return false;
+            }
+            hideKeyboard(searchInput);
+            searchInput.clearFocus();
+            return true;
+        });
+        searchRow.addView(searchInput, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView clearSearch = new ImageView(activity);
+        clearSearch.setImageResource(R.drawable.ic_share_clear);
+        clearSearch.setColorFilter(activity.subtextColor());
+        clearSearch.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
+        clearSearch.setContentDescription("清空搜索");
+        clearSearch.setVisibility(View.INVISIBLE);
+        activity.setTapClickListener(clearSearch, v -> searchInput.setText(""));
+        searchRow.addView(clearSearch, new LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)));
+
+        content.addView(searchRow, PageViewUtils.matchWrap());
+
+        // Batch check header row ("全选 / 取消全选")
+        LinearLayout batchRow = new LinearLayout(activity);
+        batchRow.setOrientation(LinearLayout.HORIZONTAL);
+        batchRow.setGravity(Gravity.CENTER_VERTICAL);
+        batchRow.setPadding(activity.dp(2), activity.dp(8), activity.dp(2), activity.dp(6));
+
+        LinearLayout selectAllGroup = new LinearLayout(activity);
+        selectAllGroup.setOrientation(LinearLayout.HORIZONTAL);
+        selectAllGroup.setGravity(Gravity.CENTER_VERTICAL);
+
+        CheckBox masterCheck = new CheckBox(activity);
+        masterCheck.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
+        masterCheck.setClickable(false);
+        masterCheck.setFocusable(false);
+        masterCheck.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        selectAllGroup.addView(masterCheck, PageViewUtils.wrapWrap());
+
+        TextView masterLabel = new TextView(activity);
+        masterLabel.setText("全选");
+        masterLabel.setTextSize(13);
+        masterLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        masterLabel.setTextColor(activity.textColor());
+        selectAllGroup.addView(masterLabel, PageViewUtils.wrapWrap());
+
+        TextView countLabel = new TextView(activity);
+        countLabel.setTextSize(12);
+        countLabel.setTextColor(activity.subtextColor());
+        LinearLayout.LayoutParams countLp = PageViewUtils.wrapWrap();
+        countLp.leftMargin = activity.dp(8);
+        selectAllGroup.addView(countLabel, countLp);
+
+        batchRow.addView(selectAllGroup, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView deselectAllBtn = new TextView(activity);
+        deselectAllBtn.setText("取消全选");
+        deselectAllBtn.setTextSize(12);
+        deselectAllBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        deselectAllBtn.setTextColor(activity.primaryDeepColor());
+        deselectAllBtn.setBackground(activity.roundRect(activity.primaryContainerColor(), 12));
+        deselectAllBtn.setPadding(activity.dp(10), activity.dp(5), activity.dp(10), activity.dp(5));
+        batchRow.addView(deselectAllBtn, PageViewUtils.wrapWrap());
+
+        content.addView(batchRow, PageViewUtils.matchWrap());
+
+        MaterialDivider divider = new MaterialDivider(activity);
+        divider.setDividerColor(activity.surfaceStrongColor());
+        divider.setDividerThickness(activity.dp(1));
+        content.addView(divider, PageViewUtils.matchWrap());
+
+        FrameLayout listContainer = new FrameLayout(activity);
+        int listHeight = Math.min(activity.dp(340),
+                (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.44f));
+
+        ListView listView = new ListView(activity);
+        listView.setDivider(new ColorDrawable(Color.TRANSPARENT));
+        listView.setDividerHeight(0);
+        listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
+        listView.setVisibility(View.GONE);
+        listContainer.addView(listView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView statusView = new TextView(activity);
+        statusView.setText("正在加载应用…");
+        statusView.setTextSize(13);
+        statusView.setTextColor(activity.subtextColor());
+        statusView.setGravity(Gravity.CENTER);
+        listContainer.addView(statusView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        content.addView(listContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, listHeight));
+
+        Runnable updateBatchControls = () -> {
+            int totalVisible = visibleEntries.size();
+            int selectedVisible = 0;
+            for (AppEntry entry : visibleEntries) {
+                if (pendingSelected.contains(entry.packageName)) {
+                    selectedVisible++;
+                }
+            }
+            boolean allVisibleSelected = totalVisible > 0 && selectedVisible == totalVisible;
+            masterCheck.setChecked(allVisibleSelected);
+            masterLabel.setText(allVisibleSelected ? "取消全选" : "全选");
+            countLabel.setText("已选 " + pendingSelected.size() + " / " + allEntries.size());
+            boolean hasAnyVisibleSelected = selectedVisible > 0;
+            deselectAllBtn.setEnabled(hasAnyVisibleSelected);
+            deselectAllBtn.setAlpha(hasAnyVisibleSelected ? 1f : 0.45f);
+        };
+
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override public int getCount() {
+                return visibleEntries.size();
+            }
+
+            @Override public AppEntry getItem(int position) {
+                return visibleEntries.get(position);
+            }
+
+            @Override public long getItemId(int position) {
+                return position;
+            }
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                AppRowHolder holder;
+                View rowView = convertView;
+                if (rowView == null) {
+                    LinearLayout row = new LinearLayout(activity);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setMinimumHeight(activity.dp(54));
+                    row.setPadding(activity.dp(4), activity.dp(6), activity.dp(4), activity.dp(6));
+
+                    ImageView icon = new ImageView(activity);
+                    icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    row.addView(icon, new LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)));
+
+                    LinearLayout textCol = new LinearLayout(activity);
+                    textCol.setOrientation(LinearLayout.VERTICAL);
+                    textCol.setPadding(activity.dp(12), 0, activity.dp(8), 0);
+
+                    TextView labelView = new TextView(activity);
+                    labelView.setTextSize(14);
+                    labelView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    labelView.setTextColor(activity.textColor());
+                    labelView.setMaxLines(1);
+                    labelView.setEllipsize(TextUtils.TruncateAt.END);
+                    textCol.addView(labelView, PageViewUtils.matchWrap());
+
+                    TextView pkgView = new TextView(activity);
+                    pkgView.setTextSize(11);
+                    pkgView.setTextColor(activity.subtextColor());
+                    pkgView.setMaxLines(1);
+                    pkgView.setEllipsize(TextUtils.TruncateAt.END);
+                    textCol.addView(pkgView, PageViewUtils.matchWrap());
+
+                    row.addView(textCol, new LinearLayout.LayoutParams(
+                            0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+                    CheckBox check = new CheckBox(activity);
+                    check.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
+                    check.setClickable(false);
+                    check.setFocusable(false);
+                    check.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    row.addView(check, PageViewUtils.wrapWrap());
+
+                    holder = new AppRowHolder(icon, labelView, pkgView, check);
+                    row.setTag(holder);
+                    rowView = row;
+                } else {
+                    holder = (AppRowHolder) rowView.getTag();
+                }
+
+                AppEntry entry = getItem(position);
+                holder.icon.setImageDrawable(entry.icon != null
+                        ? entry.icon : resolveAppIcon(entry.packageName));
+                holder.label.setText(entry.label);
+                holder.pkg.setText(entry.packageName);
+                holder.pkg.setVisibility(entry.label.equals(entry.packageName) ? View.GONE : View.VISIBLE);
+                holder.check.setChecked(pendingSelected.contains(entry.packageName));
+                activity.setTapClickListener(rowView, v -> {
+                    if (pendingSelected.contains(entry.packageName)) {
+                        pendingSelected.remove(entry.packageName);
+                    } else {
+                        pendingSelected.add(entry.packageName);
+                    }
+                    holder.check.setChecked(pendingSelected.contains(entry.packageName));
+                    updateBatchControls.run();
+                });
+                return rowView;
+            }
+        };
+        listView.setAdapter(adapter);
+
+        Runnable applyFilter = () -> {
+            String query = searchInput.getText() == null
+                    ? "" : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
+            visibleEntries.clear();
+            for (AppEntry entry : allEntries) {
+                if (query.isEmpty()
+                        || entry.label.toLowerCase(Locale.ROOT).contains(query)
+                        || entry.packageName.toLowerCase(Locale.ROOT).contains(query)) {
+                    visibleEntries.add(entry);
+                }
+            }
+            if (allEntries.isEmpty()) {
+                statusView.setText("暂无已读取通知的应用");
+                statusView.setVisibility(View.VISIBLE);
+                listView.setVisibility(View.GONE);
+            } else if (visibleEntries.isEmpty()) {
+                statusView.setText("没有找到匹配的应用");
+                statusView.setVisibility(View.VISIBLE);
+                listView.setVisibility(View.GONE);
+            } else {
+                statusView.setVisibility(View.GONE);
+                listView.setVisibility(View.VISIBLE);
+            }
+            updateBatchControls.run();
+            adapter.notifyDataSetChanged();
+        };
+
+        activity.setTapClickListener(selectAllGroup, v -> {
+            if (visibleEntries.isEmpty()) {
+                return;
+            }
+            boolean allVisibleSelected = true;
+            for (AppEntry entry : visibleEntries) {
+                if (!pendingSelected.contains(entry.packageName)) {
+                    allVisibleSelected = false;
+                    break;
+                }
+            }
+            for (AppEntry entry : visibleEntries) {
+                if (allVisibleSelected) {
+                    pendingSelected.remove(entry.packageName);
+                } else {
+                    pendingSelected.add(entry.packageName);
+                }
+            }
+            updateBatchControls.run();
+            adapter.notifyDataSetChanged();
+        });
+
+        activity.setTapClickListener(deselectAllBtn, v -> {
+            if (visibleEntries.isEmpty()) {
+                return;
+            }
+            for (AppEntry entry : visibleEntries) {
+                pendingSelected.remove(entry.packageName);
+            }
+            updateBatchControls.run();
+            adapter.notifyDataSetChanged();
+        });
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                clearSearch.setVisibility(s.length() == 0 ? View.INVISIBLE : View.VISIBLE);
+                applyFilter.run();
+            }
+
+            @Override public void afterTextChanged(Editable s) { }
+        });
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
+                .setTitle(title)
+                .setView(content)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("确定", (d, w) -> onConfirm.accept(new LinkedHashSet<>(pendingSelected)))
+                .create();
+        dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        }
+        activity.styleDialog(dialog);
+        activity.attachDialogButtonHaptics(dialog);
+
+        final Set<String> knownSnapshot = new LinkedHashSet<>(knownPackages);
+        final Set<String> selectedSnapshot = new LinkedHashSet<>(initialSelected);
+        final Context appContext = activity.getApplicationContext();
+
+        QUERY_EXECUTOR.execute(() -> {
+            Set<String> packages = new LinkedHashSet<>(knownSnapshot);
+            if (!includeInstalledApps && packages.isEmpty()) {
+                try {
+                    packages.addAll(NotificationArchive.packages(appContext));
+                } catch (Throwable ignored) {
+                }
+            }
+            if (includeInstalledApps) {
+                packages.addAll(selectedSnapshot);
+                try {
+                    PackageManager pm = appContext.getPackageManager();
+                    List<ApplicationInfo> installed = pm.getInstalledApplications(0);
+                    if (installed != null) {
+                        for (ApplicationInfo info : installed) {
+                            if (info != null && !TextUtils.isEmpty(info.packageName)) {
+                                packages.add(info.packageName);
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
+            List<AppEntry> built = new ArrayList<>(packages.size());
+            for (String pkg : packages) {
+                if (TextUtils.isEmpty(pkg)) {
+                    continue;
+                }
+                String label = resolveAppLabel(pkg);
+                Drawable icon = resolveAppIcon(pkg);
+                built.add(new AppEntry(pkg, label, icon));
+            }
+
+            Collator collator = Collator.getInstance(Locale.getDefault());
+            collator.setStrength(Collator.PRIMARY);
+            built.sort((a, b) -> {
+                if (includeInstalledApps) {
+                    boolean aSel = selectedSnapshot.contains(a.packageName);
+                    boolean bSel = selectedSnapshot.contains(b.packageName);
+                    if (aSel != bSel) {
+                        return aSel ? -1 : 1;
+                    }
+                    boolean aKnown = knownSnapshot.contains(a.packageName);
+                    boolean bKnown = knownSnapshot.contains(b.packageName);
+                    if (aKnown != bKnown) {
+                        return aKnown ? -1 : 1;
+                    }
+                }
+                int cmp = collator.compare(a.label, b.label);
+                return cmp != 0 ? cmp : a.packageName.compareTo(b.packageName);
+            });
+
+            activity.runOnUiThread(() -> {
+                if (activity.isDestroyed() || activity.isFinishing() || !dialog.isShowing()) {
+                    return;
+                }
+                if (!includeInstalledApps) {
+                    knownPackages.addAll(packages);
+                    if (allPackagesSelected && initialSelected.isEmpty() && !packages.isEmpty()) {
+                        pendingSelected.addAll(packages);
+                    }
+                }
+                allEntries.clear();
+                allEntries.addAll(built);
+                applyFilter.run();
+            });
+        });
+    }
+
+    private void showDetailDialog(NotificationArchive.Row row) {
+        QUERY_EXECUTOR.execute(() -> {
+            String payload;
+            try {
+                payload = NotificationArchive.detail(activity.getApplicationContext(), row.id);
+            } catch (Throwable ignored) {
+                payload = row.payload;
+            }
+            String fullPayload = payload;
+            activity.runOnUiThread(() -> {
+                if (!activity.isDestroyed() && !activity.isFinishing()) {
+                    showDetailDialog(row, fullPayload);
+                }
+            });
+        });
+    }
+
+    private void showDetailDialog(NotificationArchive.Row row, String payload) {
+        String formattedTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                .format(new Date(row.time));
+        String formattedPayload = formatPayload(payload);
+
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(activity.dp(20), activity.dp(12), activity.dp(20), activity.dp(8));
+        scroll.addView(body, PageViewUtils.matchWrap());
+
+        addDetailLine(body, "ID", String.valueOf(row.id));
+        addDetailLine(body, "类型", row.eventType);
+        addDetailLine(body, "时间", formattedTime);
+        addDetailLine(body, "包名", row.packageName);
+        if (!TextUtils.isEmpty(row.key)) {
+            addDetailLine(body, "Key", row.key);
+        }
+        if (!TextUtils.isEmpty(row.reason)) {
+            addDetailLine(body, "原因", row.reason);
+        }
+
+        if (!TextUtils.isEmpty(formattedPayload)) {
+            TextView payloadView = new TextView(activity);
+            payloadView.setText(formattedPayload);
+            payloadView.setTextSize(12);
+            payloadView.setTypeface(Typeface.MONOSPACE);
+            payloadView.setTextColor(activity.textColor());
+            payloadView.setTextIsSelectable(true);
+            payloadView.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
+            payloadView.setBackground(activity.roundRect(activity.surfaceStrongColor(), 12));
+            body.addView(payloadView, PageViewUtils.matchWrapWithTop(activity, 10));
+        }
+
+        String title = TextUtils.isEmpty(row.packageName) ? "事件详情" : resolveAppLabel(row.packageName);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
+                .setTitle(title)
+                .setView(scroll)
+                .setPositiveButton("关闭", null)
+                .setNeutralButton("复制", (d, w) -> copyRowToClipboard(row, formattedTime, formattedPayload));
+        if (!TextUtils.isEmpty(row.packageName)) {
+            builder.setNegativeButton("只看此应用", (d, w) -> {
+                allPackagesSelected = false;
+                selectedPackages.clear();
+                selectedPackages.add(row.packageName);
+                knownPackages.add(row.packageName);
+                updateFilterChips();
+                reload();
+            });
+        }
+        AlertDialog dialog = builder.show();
+        activity.styleDialog(dialog);
+        activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private void addDetailLine(LinearLayout root, String label, String value) {
+        if (TextUtils.isEmpty(value)) {
+            return;
+        }
+        LinearLayout line = new LinearLayout(activity);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setPadding(0, activity.dp(3), 0, activity.dp(3));
+
+        TextView keyView = new TextView(activity);
+        keyView.setText(label);
+        keyView.setTextSize(12);
+        keyView.setTextColor(activity.subtextColor());
+        keyView.setMinWidth(activity.dp(48));
+        line.addView(keyView, PageViewUtils.wrapWrap());
+
+        TextView valView = new TextView(activity);
+        valView.setText(value);
+        valView.setTextSize(13);
+        valView.setTextColor(activity.textColor());
+        valView.setTextIsSelectable(true);
+        LinearLayout.LayoutParams valLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        valLp.leftMargin = activity.dp(10);
+        line.addView(valView, valLp);
+
+        root.addView(line, PageViewUtils.matchWrap());
+    }
+
+    private void copyRowToClipboard(NotificationArchive.Row row, String formattedTime, String formattedPayload) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("id=").append(row.id)
+                .append("\neventType=").append(nonNull(row.eventType))
+                .append("\ntime=").append(formattedTime)
+                .append("\npackageName=").append(nonNull(row.packageName))
+                .append("\nkey=").append(nonNull(row.key))
+                .append("\nreason=").append(nonNull(row.reason));
+        if (!TextUtils.isEmpty(formattedPayload)) {
+            sb.append("\npayload=\n").append(formattedPayload);
+        }
+        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("notification_archive_event", sb.toString()));
+            activity.showToast("已复制");
+        }
+    }
+
+    private String resolveAppLabel(String packageName) {
+        if (TextUtils.isEmpty(packageName)) {
+            return "";
+        }
+        synchronized (appLabelCache) {
+            String cached = appLabelCache.get(packageName);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        String resolved = packageName;
+        try {
+            PackageManager pm = activity.getPackageManager();
+            ApplicationInfo info = pm.getApplicationInfo(packageName, 0);
+            CharSequence label = pm.getApplicationLabel(info);
+            if (!TextUtils.isEmpty(label)) {
+                resolved = label.toString();
+            }
+        } catch (Throwable ignored) {
+        }
+        synchronized (appLabelCache) {
+            appLabelCache.put(packageName, resolved);
+        }
+        return resolved;
+    }
+
+    private Drawable resolveAppIcon(String packageName) {
+        PackageManager pm = activity.getPackageManager();
+        if (TextUtils.isEmpty(packageName)) {
+            return pm.getDefaultActivityIcon();
+        }
+        Drawable.ConstantState cached;
+        boolean hasCached;
+        synchronized (appIconCache) {
+            hasCached = appIconCache.containsKey(packageName);
+            cached = appIconCache.get(packageName);
+        }
+        if (!hasCached) {
+            Drawable loaded;
+            try {
+                loaded = pm.getApplicationIcon(packageName);
+            } catch (Throwable ignored) {
+                loaded = pm.getDefaultActivityIcon();
+            }
+            cached = loaded == null ? null : loaded.getConstantState();
+            synchronized (appIconCache) {
+                appIconCache.put(packageName, cached);
+            }
+        }
+        if (cached != null) {
+            return cached.newDrawable(activity.getResources());
+        }
+        return pm.getDefaultActivityIcon();
+    }
+
+    private static String todayDayString() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    private static String yesterdayDayString() {
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_MONTH, -1);
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+    }
+
+    private static String extractSummary(NotificationArchive.Row row) {
+        if (!TextUtils.isEmpty(row.payload)) {
+            String trimmed = row.payload.trim();
+            if (trimmed.startsWith("{")) {
+                try {
+                    JSONObject root = new JSONObject(trimmed);
+                    JSONObject notification = root.optJSONObject("notification");
+                    JSONObject source = notification != null ? notification : root;
+                    JSONObject extras = unwrapObject(source.opt("extras"));
+                    String title = firstNonEmpty(source, extras,
+                            "title", "android.title", "conversationTitle");
+                    String text = firstNonEmpty(source, extras,
+                            "text", "android.text", "bigText", "android.bigText",
+                            "subText", "android.subText", "ticker", "tickerText", "summaryText");
+                    if (!TextUtils.isEmpty(title) && !TextUtils.isEmpty(text)) {
+                        return title + " · " + text;
+                    }
+                    if (!TextUtils.isEmpty(title)) {
+                        return title;
+                    }
+                    if (!TextUtils.isEmpty(text)) {
+                        return text;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        if (!TextUtils.isEmpty(row.reason)) {
+            return row.reason;
+        }
+        return row.payload == null ? "" : row.payload.trim();
+    }
+
+    private static JSONObject unwrapObject(Object raw) {
+        if (!(raw instanceof JSONObject)) {
+            return null;
+        }
+        JSONObject obj = (JSONObject) raw;
+        Object inner = obj.opt("value");
+        return inner instanceof JSONObject ? (JSONObject) inner : obj;
+    }
+
+    private static String unwrapText(Object raw) {
+        if (raw == null || raw == JSONObject.NULL) {
+            return "";
+        }
+        if (raw instanceof JSONObject) {
+            JSONObject obj = (JSONObject) raw;
+            if (obj.has("value")) {
+                return unwrapText(obj.opt("value"));
+            }
+            return "";
+        }
+        String text = String.valueOf(raw).trim();
+        return "null".equals(text) ? "" : text;
+    }
+
+    private static String firstNonEmpty(JSONObject primary, JSONObject secondary, String... keys) {
+        if (primary != null) {
+            for (String key : keys) {
+                String value = unwrapText(primary.opt(key));
+                if (!value.isEmpty()) {
+                    return value;
+                }
+            }
+        }
+        if (secondary != null) {
+            for (String key : keys) {
+                String value = unwrapText(secondary.opt(key));
+                if (!value.isEmpty()) {
+                    return value;
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String formatPayload(String payload) {
+        if (TextUtils.isEmpty(payload)) {
+            return "";
+        }
+        String trimmed = payload.trim();
+        try {
+            if (trimmed.startsWith("{")) {
+                return new JSONObject(trimmed).toString(2);
+            }
+            if (trimmed.startsWith("[")) {
+                return new JSONArray(trimmed).toString(2);
+            }
+        } catch (Exception ignored) {
+        }
+        return trimmed;
+    }
+
+    private static String nonNull(String value) {
+        return value == null ? "" : value;
+    }
+
+    private void hideKeyboard(View view) {
+        InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
+    private static final class AppEntry {
+        final String packageName;
+        final String label;
+        final Drawable icon;
+
+        AppEntry(String packageName, String label, Drawable icon) {
+            this.packageName = packageName;
+            this.label = label;
+            this.icon = icon;
+        }
+    }
+
+    private static final class AppRowHolder {
+        final ImageView icon;
+        final TextView label;
+        final TextView pkg;
+        final CheckBox check;
+
+        AppRowHolder(ImageView icon, TextView label, TextView pkg, CheckBox check) {
+            this.icon = icon;
+            this.label = label;
+            this.pkg = pkg;
+            this.check = check;
+        }
+    }
+}

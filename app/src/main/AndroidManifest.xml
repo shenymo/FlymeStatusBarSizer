@@ -113,5 +113,11 @@
             android:authorities="${applicationId}.organizer"
             android:exported="true" />
 
+        <provider
+            android:name=".feature.notification.archive.NotificationArchiveProvider"
+            android:authorities="${applicationId}.notification.archive"
+            android:directBootAware="true"
+            android:exported="true" />
+
     </application>
 </manifest>

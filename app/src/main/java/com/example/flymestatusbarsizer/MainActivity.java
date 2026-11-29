@@ -15,6 +15,7 @@ import com.example.flymestatusbarsizer.ui.AdvancedDebugPageController;
 import com.example.flymestatusbarsizer.ui.HomePageController;
 import com.example.flymestatusbarsizer.ui.IconsBatteryPageController;
 import com.example.flymestatusbarsizer.ui.LauncherStackParamsPageController;
+import com.example.flymestatusbarsizer.ui.NotificationArchivePageController;
 import com.example.flymestatusbarsizer.ui.PageViewUtils;
 import com.example.flymestatusbarsizer.ui.PositionTuningPageController;
 import com.example.flymestatusbarsizer.ui.RestartTarget;
@@ -220,6 +221,7 @@ public class MainActivity extends AppCompatActivity {
         SIDE_BACK_ARROW_SETTINGS("悬浮箭头设置", "调整箭头的形状、位置、动画和颜色。", null, false),
         SIDE_GESTURE_ZONE_APPEARANCE_SETTINGS("触发区域外观", "调整触发区域提示的颜色、范围与动画。", null, false),
         ADVANCED_DEBUG("工具与调试", "管理配置、性能日志、布局微调和调试工具。", null, true),
+        NOTIFICATION_ARCHIVE("通知归档", null, null, false),
         ABOUT("关于与支持", null, null, false),
         ABOUT_DETAILS("版本与适用范围", null, null, false),
         DONATION("捐赠", null, null, false),
@@ -372,6 +374,8 @@ public class MainActivity extends AppCompatActivity {
                         settingsCardFactory.createSideGestureZoneAppearanceSettingsPage(),
                         PageViewUtils.matchWrap()));
         registerPage(Page.ADVANCED_DEBUG, R.layout.page_advanced_debug, AdvancedDebugPageController::bind);
+        registerPage(Page.NOTIFICATION_ARCHIVE, R.layout.page_system_appearance,
+                NotificationArchivePageController::bind);
         registerPage(Page.ABOUT, R.layout.page_about, AboutPageController::bind);
         registerPage(Page.ABOUT_DETAILS, R.layout.page_about, AboutPageController::bindDetails);
         registerPage(Page.DONATION, R.layout.page_donation, null);
@@ -728,6 +732,12 @@ public class MainActivity extends AppCompatActivity {
         if (page == Page.HOME) {
             if (refreshSearchResults != null) refreshSearchResults.run();
             refreshRestartScope();
+        } else if (page == Page.NOTIFICATION_ARCHIVE) {
+            if (previousPage == Page.HOME) {
+                NotificationArchivePageController.enterFromHome(incomingView);
+            } else {
+                NotificationArchivePageController.refresh(incomingView);
+            }
         }
         updateTopBar(page);
         showLongPressHelpHintIfNeeded(page);

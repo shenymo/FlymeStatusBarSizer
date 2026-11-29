@@ -239,6 +239,8 @@ public class FlymeStatusBarSizer extends XposedModule {
     @Override
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
         MODULE = this;
+        com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchiveCollector.install(
+                this, param.getClassLoader());
         ResolverQueryHooks.install(this, param.getClassLoader());
         OneStepFlowLog.info("server_lifecycle",
                 "phase=onSystemServerStarting pid=" + android.os.Process.myPid());
