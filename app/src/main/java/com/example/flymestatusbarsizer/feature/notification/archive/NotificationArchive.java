@@ -7,6 +7,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -23,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -61,6 +64,8 @@ public final class NotificationArchive {
     private static final String TAG = "FSS-NotificationArchive";
     private static final int DB_VERSION = 4;
     private static final int QUEUE_LIMIT = 64;
+    private static final long PRUNE_INTERVAL_MILLIS = 60L * 60L * 1000L;
+    private static final Bundle PRUNE_SIGNAL = new Bundle();
     private static volatile Store store;
 
     private NotificationArchive() {}
@@ -275,34 +280,46 @@ public final class NotificationArchive {
         final Context context;
         final ArrayBlockingQueue<Bundle> queue = new ArrayBlockingQueue<>(QUEUE_LIMIT);
         final AtomicLong lostEvents = new AtomicLong();
+        final AtomicBoolean pruneRequested = new AtomicBoolean();
+        final Handler pruneHandler = new Handler(Looper.getMainLooper());
         final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
             Thread thread = new Thread(r, "notification-archive-db");
             thread.setPriority(Thread.NORM_PRIORITY - 1);
             return thread;
         });
         final DbHelper helper;
+        final Runnable pruneRunnable = new Runnable() {
+            @Override public void run() {
+                pruneRequested.set(true);
+                queue.offer(PRUNE_SIGNAL);
+                pruneHandler.postDelayed(this, PRUNE_INTERVAL_MILLIS);
+            }
+        };
 
         Store(Context context) {
             this.context = context;
             helper = new DbHelper(context);
+            pruneRunnable.run();
             executor.execute(() -> {
-                long nextPruneTime = 0L;
                 for (;;) {
                     try {
-                        long now = System.currentTimeMillis();
-                        if (now >= nextPruneTime) {
-                            pruneExpired();
-                            nextPruneTime = now + 60L * 60L * 1000L;
-                        }
-                        Bundle event = queue.poll(1, java.util.concurrent.TimeUnit.SECONDS);
+                        Bundle event = queue.take();
                         long lost = lostEvents.getAndSet(0);
                         if (lost > 0) insertLoss(lost);
-                        if (event == null) continue;
+                        if (event == PRUNE_SIGNAL) {
+                            if (pruneRequested.getAndSet(false)) pruneExpired();
+                            continue;
+                        }
                         ArrayList<Bundle> batch = new ArrayList<>(32);
                         batch.add(event);
                         queue.drainTo(batch, 31);
                         ArrayList<Bundle> accepted = new ArrayList<>(batch.size());
+                        boolean pruneAfterBatch = false;
                         for (Bundle item : batch) {
+                            if (item == PRUNE_SIGNAL) {
+                                pruneAfterBatch = true;
+                                continue;
+                            }
                             if (!shouldRecord(item)) continue;
                             if (item.containsKey("notification")) {
                                 item.putString(EXTRA_PAYLOAD, NotificationSnapshotCodec.encode(item));
@@ -320,6 +337,7 @@ public final class NotificationArchive {
                             accepted.add(item);
                         }
                         if (!accepted.isEmpty()) insertBatch(accepted);
+                        if (pruneAfterBatch && pruneRequested.getAndSet(false)) pruneExpired();
                     }
                     catch (InterruptedException ignored) { Thread.currentThread().interrupt(); return; }
                     catch (Throwable error) { Log.e(TAG, "archive insert failed", error); }
