@@ -200,16 +200,16 @@ public final class NotificationArchivePageController {
         });
         topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView aiButton = buildChip("AI总结");
-        aiButton.setMaxLines(1);
-        aiButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
-        aiButton.setTextColor(activity.primaryDeepColor());
-        aiButton.setContentDescription("AI总结");
-        activity.setTapClickListener(aiButton,
-                v -> activity.openPage(MainActivity.Page.NOTIFICATION_AI_SUMMARY));
-        LinearLayout.LayoutParams aiLp = PageViewUtils.wrapWrap();
-        aiLp.leftMargin = activity.dp(8);
-        topRow.addView(aiButton, aiLp);
+        TextView exportButton = buildChip("导出");
+        exportButton.setMaxLines(1);
+        exportButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
+        exportButton.setTextColor(activity.primaryDeepColor());
+        exportButton.setContentDescription("导出");
+        activity.setTapClickListener(exportButton,
+                v -> activity.openPage(MainActivity.Page.NOTIFICATION_EXPORT));
+        LinearLayout.LayoutParams exportLp = PageViewUtils.wrapWrap();
+        exportLp.leftMargin = activity.dp(8);
+        topRow.addView(exportButton, exportLp);
         root.addView(topRow, PageViewUtils.matchWrap());
         root.addView(buildSearchBar(), PageViewUtils.matchWrapWithTop(activity, 4));
         root.addView(buildFilterBar(), PageViewUtils.matchWrapWithTop(activity, 8));
@@ -2055,7 +2055,7 @@ public final class NotificationArchivePageController {
         return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
     }
 
-    private static String extractSummary(NotificationArchive.Row row) {
+    static String extractSummary(NotificationArchive.Row row) {
         if (!TextUtils.isEmpty(row.payload)) {
             String trimmed = row.payload.trim();
             if (trimmed.startsWith("{")) {
@@ -2088,19 +2088,7 @@ public final class NotificationArchivePageController {
         return row.payload == null ? "" : row.payload.trim();
     }
 
-    static String summaryForAi(NotificationArchive.Row row) {
-        return extractSummary(row);
-    }
-
-    static String titleForAi(NotificationArchive.Row row) {
-        return extractDetailInfo(row, row.payload).title;
-    }
-
-    static String bodyForAi(NotificationArchive.Row row) {
-        return extractDetailInfo(row, row.payload).text;
-    }
-
-    private static DetailInfo extractDetailInfo(NotificationArchive.Row row, String payload) {
+    static DetailInfo extractDetailInfo(NotificationArchive.Row row, String payload) {
         String title = "";
         String text = "";
         String subText = "";
@@ -2394,7 +2382,7 @@ public final class NotificationArchivePageController {
         }
     }
 
-    private static final class DetailInfo {
+    static final class DetailInfo {
         final long id;
         final String title;
         final String text;
