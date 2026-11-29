@@ -1,5 +1,6 @@
 package com.example.flymestatusbarsizer.feature.notification.archive;
 
+import android.app.Notification;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
@@ -59,6 +60,10 @@ public final class NotificationArchiveProvider extends ContentProvider {
     private static boolean accept(android.content.Context context, Bundle event) {
         if (NotificationArchive.EVENT_LOST.equals(
                 event.getString(NotificationArchive.EXTRA_EVENT_TYPE))) return true;
+        Notification notification = event.getParcelable("notification");
+        String originalPackage = NotificationSnapshotCodec.originalPackageName(notification);
+        if (originalPackage != null) event.putString("package_name", originalPackage);
+        NotificationSnapshotCodec.compactEvent(event);
         android.content.SharedPreferences prefs = SettingsStore.prefs(context);
         String packageName = event.getString("package_name", "");
         boolean enabled = prefs.getBoolean(NotificationArchive.PREF_APP_FILTER_ENABLED, false);

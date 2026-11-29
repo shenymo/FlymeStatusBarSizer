@@ -29,7 +29,7 @@ final class NotificationSnapshotCodec {
     static String encode(Bundle event) {
         JSONObject root = new JSONObject();
         try {
-            root.put("version", 1);
+            root.put("version", 2);
             root.put("package", event.getString("package_name"));
             root.put("user", event.getInt("user_id", -1));
             root.put("key", event.getString("notification_key"));
@@ -46,14 +46,129 @@ final class NotificationSnapshotCodec {
             root.put("reason", event.getString(NotificationArchive.EXTRA_REASON));
             Object value = event.getParcelable("notification");
             if (value instanceof Notification) {
-                root.put("notification", notification((Notification) value,
-                        event.getBundle("pending_intents")));
+                root.put("notification", compactNotification((Notification) value));
             }
         } catch (Throwable ignored) { }
         return root.toString();
     }
 
+    static String compactPayload(String payload) {
+        if (payload == null || payload.trim().isEmpty()) return payload;
+        try {
+            JSONObject source = new JSONObject(payload);
+            JSONObject root = new JSONObject();
+            String[] rootFields = {"version", "package", "user", "key", "eventTime", "utcTime",
+                    "id", "tag", "opPackage", "uid", "initialPid", "groupKey", "overrideGroupKey",
+                    "instanceId", "reason", "droppedCount", "dropped_count", "lost"};
+            for (String field : rootFields) {
+                if (source.has(field)) root.put(field, source.opt(field));
+            }
+            JSONObject notification = source.optJSONObject("notification");
+            if (notification != null) {
+                JSONObject compact = new JSONObject();
+                String[] fields = {"when", "channel", "group", "category", "flags", "visibility",
+                        "ticker", "title", "text", "bigText", "subText", "summaryText",
+                        "conversationTitle", "textLines"};
+                for (String field : fields) {
+                    if (notification.has(field)) compact.put(field, textValue(notification.opt(field)));
+                }
+                JSONObject extras = compactExtras(unwrapObject(notification.opt("extras")));
+                if (extras.length() > 0) compact.put("extras", extras);
+                root.put("notification", compact);
+            }
+            root.put("version", 2);
+            return root.toString();
+        } catch (Throwable ignored) {
+            return payload;
+        }
+    }
+
+    static void compactEvent(Bundle event) {
+        Notification notification = event.getParcelable("notification");
+        if (notification == null) return;
+        String packageName = originalPackageName(notification);
+        if (packageName != null) event.putString("package_name", packageName);
+        String payload = encode(event);
+        event.putString(NotificationArchive.EXTRA_PAYLOAD, payload);
+        event.putString("summary", summary(event));
+        event.putString("search_text", searchText(event));
+        event.remove("notification");
+        event.remove("pending_intents");
+    }
+
+    static String originalPackageName(Notification notification) {
+        if (notification == null) return null;
+        if (notification.extras != null) {
+            String packageName = notification.extras.getString("android.originalPackageName");
+            if (packageName != null && !packageName.isEmpty()) return packageName;
+        }
+        String channel = notification.getChannelId();
+        String prefix = "mzpush_oripacname_";
+        if (channel != null && channel.startsWith(prefix) && channel.length() > prefix.length()) {
+            return channel.substring(prefix.length());
+        }
+        return null;
+    }
+
+    static String summaryFromPayload(String payload) {
+        try {
+            JSONObject root = new JSONObject(payload);
+            JSONObject notification = root.optJSONObject("notification");
+            if (notification == null) return "";
+            String title = textValue(notification.opt("title"));
+            if (title.isEmpty()) title = textValue(notification.opt("conversationTitle"));
+            String text = textValue(notification.opt("text"));
+            if (text.isEmpty()) text = textValue(notification.opt("bigText"));
+            if (text.isEmpty()) text = textValue(notification.opt("summaryText"));
+            if (text.isEmpty()) text = textValue(notification.opt("subText"));
+            if (!title.isEmpty() && !text.isEmpty()) return title + " · " + text;
+            return title.isEmpty() ? text : title;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    static String packageNameFromPayload(String payload, String fallback) {
+        try {
+            JSONObject root = new JSONObject(payload);
+            JSONObject notification = root.optJSONObject("notification");
+            JSONObject extras = notification == null ? null
+                    : unwrapObject(notification.opt("extras"));
+            String packageName = extras == null ? ""
+                    : textValue(extras.opt("android.originalPackageName"));
+            if (!packageName.isEmpty()) return packageName;
+            String channel = notification == null ? "" : textValue(notification.opt("channel"));
+            String prefix = "mzpush_oripacname_";
+            if (channel.startsWith(prefix) && channel.length() > prefix.length()) {
+                return channel.substring(prefix.length());
+            }
+        } catch (Throwable ignored) {
+        }
+        return fallback;
+    }
+
+    static String searchTextFromPayload(String payload) {
+        StringBuilder result = new StringBuilder(summaryFromPayload(payload));
+        try {
+            JSONObject root = new JSONObject(payload);
+            JSONObject notification = root.optJSONObject("notification");
+            JSONObject extras = notification == null ? null : notification.optJSONObject("extras");
+            if (extras != null) {
+                JSONArray names = extras.names();
+                if (names != null) {
+                    for (int i = 0; i < names.length(); i++) {
+                        result.append(' ').append(textValue(extras.opt(names.getString(i))));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return result.length() > 32768 ? result.substring(0, 32768) : result.toString();
+    }
+
     static String summary(Bundle event) {
+        String storedSummary = event.getString("summary");
+        if (storedSummary != null) return storedSummary;
         Notification notification = event.getParcelable("notification");
         if (notification == null) return event.getString(NotificationArchive.EXTRA_REASON, "");
         CharSequence title = notification.extras == null ? null : notification.extras.getCharSequence("android.title");
@@ -65,13 +180,17 @@ final class NotificationSnapshotCodec {
     }
 
     static String searchText(Bundle event) {
+        String storedSearchText = event.getString("search_text");
+        if (storedSearchText != null) return storedSearchText;
         Notification notification = event.getParcelable("notification");
         if (notification == null) return event.getString(NotificationArchive.EXTRA_REASON, "");
         StringBuilder text = new StringBuilder(summary(event));
         if (notification.extras != null) {
-            for (String key : notification.extras.keySet()) {
-                try { text.append(' ').append(String.valueOf(notification.extras.get(key))); }
-                catch (Throwable ignored) { }
+            String[] keys = {"android.bigText", "android.subText", "android.summaryText",
+                    "android.conversationTitle", "android.originalPackageName", "extra_special_title"};
+            for (String key : keys) {
+                CharSequence value = notification.extras.getCharSequence(key);
+                if (value != null) text.append(' ').append(value);
             }
         }
         return text.length() > 32768 ? text.substring(0, 32768) : text.toString();
@@ -142,6 +261,72 @@ final class NotificationSnapshotCodec {
         out.put("actions", actions);
         out.put("style", style(n));
         return out;
+    }
+
+    private static JSONObject compactNotification(Notification n) throws Exception {
+        JSONObject out = new JSONObject();
+        out.put("when", n.when);
+        out.put("channel", n.getChannelId());
+        out.put("group", n.getGroup());
+        out.put("category", n.category);
+        out.put("flags", n.flags);
+        out.put("visibility", n.visibility);
+        out.put("ticker", textValue(n.tickerText));
+        if (n.extras != null) {
+            out.put("title", textValue(n.extras.get("android.title")));
+            out.put("text", textValue(n.extras.get("android.text")));
+            out.put("bigText", textValue(n.extras.get("android.bigText")));
+            out.put("subText", textValue(n.extras.get("android.subText")));
+            out.put("summaryText", textValue(n.extras.get("android.summaryText")));
+            out.put("conversationTitle", textValue(n.extras.get("android.conversationTitle")));
+            JSONObject extras = compactExtras(n.extras);
+            if (extras.length() > 0) out.put("extras", extras);
+        }
+        return out;
+    }
+
+    private static JSONObject compactExtras(Bundle extras) throws Exception {
+        JSONObject result = new JSONObject();
+        if (extras == null) return result;
+        String[] keys = {"android.title", "android.text", "android.bigText", "android.subText",
+                "android.summaryText", "android.conversationTitle", "android.originalPackageName",
+                "extra_special_title", "extra_app_push_task_Id", "extra_app_push_task_timestamp"};
+        for (String key : keys) {
+            Object value = extras.get(key);
+            String text = textValue(value);
+            if (!text.isEmpty()) result.put(key, text);
+        }
+        return result;
+    }
+
+    private static JSONObject compactExtras(JSONObject extras) throws Exception {
+        JSONObject result = new JSONObject();
+        if (extras == null) return result;
+        String[] keys = {"android.title", "android.text", "android.bigText", "android.subText",
+                "android.summaryText", "android.conversationTitle", "android.originalPackageName",
+                "extra_special_title", "extra_app_push_task_Id", "extra_app_push_task_timestamp"};
+        for (String key : keys) {
+            String text = textValue(extras.opt(key));
+            if (!text.isEmpty()) result.put(key, text);
+        }
+        return result;
+    }
+
+    private static JSONObject unwrapObject(Object value) {
+        if (!(value instanceof JSONObject)) return null;
+        JSONObject object = (JSONObject) value;
+        Object inner = object.opt("value");
+        return inner instanceof JSONObject ? (JSONObject) inner : object;
+    }
+
+    private static String textValue(Object value) {
+        if (value == null || value == JSONObject.NULL) return "";
+        if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            if (object.has("value")) return textValue(object.opt("value"));
+            return "";
+        }
+        return String.valueOf(value);
     }
 
     private static JSONObject style(Notification n) throws Exception {

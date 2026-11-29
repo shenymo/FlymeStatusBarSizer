@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -529,6 +530,7 @@ public final class NotificationArchivePageController {
                             .putString(NotificationArchive.PREF_KEYWORDS, keywordsText)
                             .apply();
                     updateRuleButtonState();
+                    reload();
                 })
                 .show();
         if (dialog.getWindow() != null) {
@@ -902,9 +904,13 @@ public final class NotificationArchivePageController {
         appView.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(appView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView badge = buildEventBadge(row.eventType);
+        View badge = buildEventBadge(row.eventType);
         LinearLayout.LayoutParams badgeLp = PageViewUtils.wrapWrap();
         badgeLp.leftMargin = activity.dp(8);
+        if (Boolean.TRUE.equals(badge.getTag())) {
+            badgeLp.width = activity.dp(8);
+            badgeLp.height = activity.dp(8);
+        }
         top.addView(badge, badgeLp);
 
         TextView timeView = new TextView(activity);
@@ -930,39 +936,39 @@ public final class NotificationArchivePageController {
         return container;
     }
 
-    private TextView buildEventBadge(String eventType) {
+    private View buildEventBadge(String eventType) {
         String label;
-        int bgColor;
-        int fgColor;
+        int color;
         if (NotificationArchive.EVENT_POST.equals(eventType)) {
             label = "新增";
-            bgColor = activity.primaryContainerColor();
-            fgColor = activity.primaryDeepColor();
+            color = Color.rgb(46, 160, 67);
         } else if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
             label = "更新";
-            bgColor = activity.secondarySoftColor();
-            fgColor = activity.textColor();
+            color = Color.rgb(232, 170, 35);
         } else if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
             label = "移除";
-            bgColor = activity.surfaceStrongColor();
-            fgColor = activity.subtextColor();
-        } else if (NotificationArchive.EVENT_LOST.equals(eventType)) {
-            label = "丢失";
-            bgColor = activity.getColor(R.color.flyme_error_soft);
-            fgColor = activity.getColor(R.color.flyme_error);
+            color = Color.rgb(220, 53, 69);
         } else {
-            label = TextUtils.isEmpty(eventType) ? "-" : eventType;
-            bgColor = activity.surfaceStrongColor();
-            fgColor = activity.subtextColor();
+            TextView badge = new TextView(activity);
+            badge.setText(NotificationArchive.EVENT_LOST.equals(eventType)
+                    ? "丢失" : TextUtils.isEmpty(eventType) ? "-" : eventType);
+            badge.setTextSize(11);
+            badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            badge.setTextColor(NotificationArchive.EVENT_LOST.equals(eventType)
+                    ? activity.getColor(R.color.flyme_error) : activity.subtextColor());
+            badge.setBackground(activity.roundRect(NotificationArchive.EVENT_LOST.equals(eventType)
+                    ? activity.getColor(R.color.flyme_error_soft) : activity.surfaceStrongColor(), 8));
+            badge.setPadding(activity.dp(8), activity.dp(2), activity.dp(8), activity.dp(2));
+            return badge;
         }
 
-        TextView badge = new TextView(activity);
-        badge.setText(label);
-        badge.setTextSize(11);
-        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        badge.setTextColor(fgColor);
-        badge.setBackground(activity.roundRect(bgColor, 8));
-        badge.setPadding(activity.dp(8), activity.dp(2), activity.dp(8), activity.dp(2));
+        View badge = new View(activity);
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setColor(color);
+        badge.setBackground(dot);
+        badge.setContentDescription(label);
+        badge.setTag(Boolean.TRUE);
         return badge;
     }
 
@@ -1439,6 +1445,9 @@ public final class NotificationArchivePageController {
             } catch (Throwable ignored) {
                 payload = row.payload;
             }
+            if (TextUtils.isEmpty(payload)) {
+                payload = row.payload;
+            }
             String fullPayload = payload;
             activity.runOnUiThread(() -> {
                 if (!activity.isDestroyed() && !activity.isFinishing()) {
@@ -1449,9 +1458,11 @@ public final class NotificationArchivePageController {
     }
 
     private void showDetailDialog(NotificationArchive.Row row, String payload) {
-        String formattedTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-                .format(new Date(row.time));
-        String formattedPayload = formatPayload(payload);
+        DetailInfo info = extractDetailInfo(row, payload);
+        String formattedTime = info.time > 0
+                ? new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
+                        .format(new Date(info.time))
+                : "";
 
         ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
@@ -1459,41 +1470,59 @@ public final class NotificationArchivePageController {
         body.setPadding(activity.dp(20), activity.dp(12), activity.dp(20), activity.dp(8));
         scroll.addView(body, PageViewUtils.matchWrap());
 
-        addDetailLine(body, "ID", String.valueOf(row.id));
-        addDetailLine(body, "类型", row.eventType);
+        boolean hasContentCard = !TextUtils.isEmpty(info.title)
+                || !TextUtils.isEmpty(info.text)
+                || !TextUtils.isEmpty(info.subText);
+        if (hasContentCard) {
+            LinearLayout contentCard = new LinearLayout(activity);
+            contentCard.setOrientation(LinearLayout.VERTICAL);
+            contentCard.setBackground(activity.roundRect(activity.surfaceStrongColor(), 14));
+            contentCard.setPadding(activity.dp(14), activity.dp(12), activity.dp(14), activity.dp(12));
+
+            boolean hasAbove = false;
+            if (!TextUtils.isEmpty(info.title)) {
+                addContentBlock(contentCard, "通知标题", info.title, 15, true, false);
+                hasAbove = true;
+            }
+            if (!TextUtils.isEmpty(info.text)) {
+                addContentBlock(contentCard, "通知正文", info.text, 13, false, hasAbove);
+                hasAbove = true;
+            }
+            if (!TextUtils.isEmpty(info.subText)) {
+                addContentBlock(contentCard, "附加内容", info.subText, 12, false, hasAbove);
+            }
+
+            LinearLayout.LayoutParams cardLp = PageViewUtils.matchWrap();
+            cardLp.bottomMargin = activity.dp(8);
+            body.addView(contentCard, cardLp);
+        }
+
+        addDetailLine(body, "应用包名", info.packageName);
+        addDetailLine(body, "频道", info.channel);
         addDetailLine(body, "时间", formattedTime);
-        addDetailLine(body, "包名", row.packageName);
-        if (!TextUtils.isEmpty(row.key)) {
-            addDetailLine(body, "Key", row.key);
+        addDetailLine(body, "事件类型", formatEventType(info.eventType));
+        addDetailLine(body, "事件原因", info.reason);
+        if (info.droppedCount > 0) {
+            addDetailLine(body, "丢弃数量", String.valueOf(info.droppedCount));
         }
-        if (!TextUtils.isEmpty(row.reason)) {
-            addDetailLine(body, "原因", row.reason);
-        }
-
-        if (!TextUtils.isEmpty(formattedPayload)) {
-            TextView payloadView = new TextView(activity);
-            payloadView.setText(formattedPayload);
-            payloadView.setTextSize(12);
-            payloadView.setTypeface(Typeface.MONOSPACE);
-            payloadView.setTextColor(activity.textColor());
-            payloadView.setTextIsSelectable(true);
-            payloadView.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
-            payloadView.setBackground(activity.roundRect(activity.surfaceStrongColor(), 12));
-            body.addView(payloadView, PageViewUtils.matchWrapWithTop(activity, 10));
+        addDetailLine(body, "分类", info.category);
+        addDetailLine(body, "通知 Key", info.key);
+        if (info.id > 0) {
+            addDetailLine(body, "记录 ID", String.valueOf(info.id));
         }
 
-        String title = TextUtils.isEmpty(row.packageName) ? "事件详情" : resolveAppLabel(row.packageName);
+        String title = TextUtils.isEmpty(info.packageName) ? "事件详情" : resolveAppLabel(info.packageName);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(scroll)
                 .setPositiveButton("关闭", null)
-                .setNeutralButton("复制", (d, w) -> copyRowToClipboard(row, formattedTime, formattedPayload));
-        if (!TextUtils.isEmpty(row.packageName)) {
+                .setNeutralButton("复制", (d, w) -> copyRowToClipboard(info, formattedTime));
+        if (!TextUtils.isEmpty(info.packageName)) {
             builder.setNegativeButton("只看此应用", (d, w) -> {
                 allPackagesSelected = false;
                 selectedPackages.clear();
-                selectedPackages.add(row.packageName);
-                knownPackages.add(row.packageName);
+                selectedPackages.add(info.packageName);
+                knownPackages.add(info.packageName);
                 updateFilterChips();
                 reload();
             });
@@ -1503,19 +1532,47 @@ public final class NotificationArchivePageController {
         activity.attachDialogButtonHaptics(dialog);
     }
 
+    private void addContentBlock(
+            LinearLayout parent,
+            String label,
+            String value,
+            int textSizeSp,
+            boolean mediumWeight,
+            boolean withTopMargin) {
+        TextView labelView = new TextView(activity);
+        labelView.setText(label);
+        labelView.setTextSize(11);
+        labelView.setTextColor(activity.subtextColor());
+        parent.addView(labelView, withTopMargin
+                ? PageViewUtils.matchWrapWithTop(activity, 8)
+                : PageViewUtils.matchWrap());
+
+        TextView valueView = new TextView(activity);
+        valueView.setText(value);
+        valueView.setTextSize(textSizeSp);
+        if (mediumWeight) {
+            valueView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
+        valueView.setTextColor(activity.textColor());
+        valueView.setLineSpacing(0f, 1.15f);
+        valueView.setTextIsSelectable(true);
+        parent.addView(valueView, PageViewUtils.matchWrapWithTop(activity, 2));
+    }
+
     private void addDetailLine(LinearLayout root, String label, String value) {
         if (TextUtils.isEmpty(value)) {
             return;
         }
         LinearLayout line = new LinearLayout(activity);
         line.setOrientation(LinearLayout.HORIZONTAL);
-        line.setPadding(0, activity.dp(3), 0, activity.dp(3));
+        line.setGravity(Gravity.TOP);
+        line.setPadding(0, activity.dp(4), 0, activity.dp(4));
 
         TextView keyView = new TextView(activity);
         keyView.setText(label);
         keyView.setTextSize(12);
         keyView.setTextColor(activity.subtextColor());
-        keyView.setMinWidth(activity.dp(48));
+        keyView.setMinWidth(activity.dp(60));
         line.addView(keyView, PageViewUtils.wrapWrap());
 
         TextView valView = new TextView(activity);
@@ -1531,22 +1588,39 @@ public final class NotificationArchivePageController {
         root.addView(line, PageViewUtils.matchWrap());
     }
 
-    private void copyRowToClipboard(NotificationArchive.Row row, String formattedTime, String formattedPayload) {
+    private void copyRowToClipboard(DetailInfo info, String formattedTime) {
         StringBuilder sb = new StringBuilder();
-        sb.append("id=").append(row.id)
-                .append("\neventType=").append(nonNull(row.eventType))
-                .append("\ntime=").append(formattedTime)
-                .append("\npackageName=").append(nonNull(row.packageName))
-                .append("\nkey=").append(nonNull(row.key))
-                .append("\nreason=").append(nonNull(row.reason));
-        if (!TextUtils.isEmpty(formattedPayload)) {
-            sb.append("\npayload=\n").append(formattedPayload);
+        appendCopyLine(sb, "通知标题", info.title);
+        appendCopyLine(sb, "通知正文", info.text);
+        appendCopyLine(sb, "附加内容", info.subText);
+        appendCopyLine(sb, "应用包名", info.packageName);
+        appendCopyLine(sb, "频道", info.channel);
+        appendCopyLine(sb, "时间", formattedTime);
+        appendCopyLine(sb, "事件类型", formatEventType(info.eventType));
+        appendCopyLine(sb, "事件原因", info.reason);
+        if (info.droppedCount > 0) {
+            appendCopyLine(sb, "丢弃数量", String.valueOf(info.droppedCount));
+        }
+        appendCopyLine(sb, "分类", info.category);
+        appendCopyLine(sb, "通知 Key", info.key);
+        if (info.id > 0) {
+            appendCopyLine(sb, "记录 ID", String.valueOf(info.id));
         }
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText("notification_archive_event", sb.toString()));
             activity.showToast("已复制");
         }
+    }
+
+    private static void appendCopyLine(StringBuilder sb, String label, String value) {
+        if (TextUtils.isEmpty(value)) {
+            return;
+        }
+        if (sb.length() > 0) {
+            sb.append('\n');
+        }
+        sb.append(label).append(": ").append(value);
     }
 
     private String resolveAppLabel(String packageName) {
@@ -1647,6 +1721,176 @@ public final class NotificationArchivePageController {
         return row.payload == null ? "" : row.payload.trim();
     }
 
+    private static DetailInfo extractDetailInfo(NotificationArchive.Row row, String payload) {
+        String title = "";
+        String text = "";
+        String subText = "";
+        String packageName = row.packageName == null ? "" : row.packageName;
+        String channel = "";
+        String eventType = row.eventType == null ? "" : row.eventType;
+        String reason = row.reason == null ? "" : row.reason;
+        String key = row.key == null ? "" : row.key;
+        String category = "";
+        long time = row.time;
+        long droppedCount = 0L;
+
+        String trimmed = payload == null ? "" : payload.trim();
+        if (trimmed.startsWith("{")) {
+            try {
+                JSONObject root = new JSONObject(trimmed);
+                JSONObject notification = root.optJSONObject("notification");
+                JSONObject source = notification != null ? notification : root;
+                JSONObject extras = unwrapObject(source.opt("extras"));
+                if (extras == null && source != root) {
+                    extras = unwrapObject(root.opt("extras"));
+                }
+                JSONObject style = unwrapObject(source.opt("style"));
+
+                title = firstNonEmpty(source, extras,
+                        "title", "android.title", "conversationTitle", "android.conversationTitle");
+                if (title.isEmpty() && style != null) {
+                    title = unwrapText(style.opt("conversationTitle"));
+                }
+                if (title.isEmpty() && source != root) {
+                    title = firstNonEmpty(root, null,
+                            "title", "android.title", "conversationTitle");
+                }
+
+                String bigText = firstNonEmpty(source, extras, "bigText", "android.bigText");
+                if (bigText.isEmpty() && source != root) {
+                    bigText = firstNonEmpty(root, null, "bigText", "android.bigText");
+                }
+                String plainText = firstNonEmpty(source, extras,
+                        "text", "android.text", "body", "content");
+                if (plainText.isEmpty() && source != root) {
+                    plainText = firstNonEmpty(root, null,
+                            "text", "android.text", "body", "content");
+                }
+                String textLines = firstNonEmpty(source, extras, "textLines", "android.textLines");
+                if (textLines.isEmpty() && source != root) {
+                    textLines = firstNonEmpty(root, null, "textLines", "android.textLines");
+                }
+                String extraSubText = firstNonEmpty(source, extras,
+                        "subText", "android.subText", "summaryText", "android.summaryText",
+                        "infoText", "android.infoText");
+                if (extraSubText.isEmpty() && source != root) {
+                    extraSubText = firstNonEmpty(root, null,
+                            "subText", "android.subText", "summaryText", "android.summaryText");
+                }
+                String ticker = firstNonEmpty(source, extras, "ticker", "tickerText");
+                if (ticker.isEmpty() && source != root) {
+                    ticker = firstNonEmpty(root, null, "ticker", "tickerText");
+                }
+
+                if (!bigText.isEmpty()) {
+                    text = bigText;
+                } else if (!plainText.isEmpty()) {
+                    text = plainText;
+                } else if (!textLines.isEmpty()) {
+                    text = textLines;
+                } else if (!extraSubText.isEmpty()) {
+                    text = extraSubText;
+                } else if (!ticker.isEmpty()) {
+                    text = ticker;
+                }
+
+                if (!extraSubText.isEmpty()
+                        && !extraSubText.equals(title)
+                        && !extraSubText.equals(text)) {
+                    subText = extraSubText;
+                }
+
+                if (packageName.isEmpty()) {
+                    packageName = firstNonEmpty(root, source, "package", "packageName", "pkg");
+                }
+                channel = firstNonEmpty(source, root, "channel", "channelId", "channel_id");
+                if (channel.isEmpty() && extras != null) {
+                    channel = firstNonEmpty(extras, null, "channel", "channelId", "android.channelId");
+                }
+                if (eventType.isEmpty()) {
+                    eventType = firstNonEmpty(root, source, "eventType", "event_type");
+                }
+                if (reason.isEmpty()) {
+                    reason = firstNonEmpty(root, source, "reason", "cancelReason");
+                }
+                if (key.isEmpty()) {
+                    key = firstNonEmpty(root, source, "key", "notificationKey", "notification_key");
+                }
+                category = firstNonEmpty(source, root, "category");
+                if (time <= 0) {
+                    time = firstPositiveLong(root, source, "eventTime", "utcTime", "time", "when");
+                }
+                droppedCount = firstPositiveLong(root, source, "droppedCount", "dropped_count");
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (title.isEmpty() && text.isEmpty()) {
+            if (!trimmed.isEmpty() && !trimmed.startsWith("{") && !trimmed.startsWith("[")
+                    && !trimmed.equals(reason)) {
+                text = trimmed;
+            } else if (!TextUtils.isEmpty(row.payload)) {
+                String summary = row.payload.trim();
+                if (!summary.isEmpty() && !summary.startsWith("{") && !summary.startsWith("[")
+                        && !summary.equals(reason)) {
+                    text = summary;
+                }
+            }
+        }
+
+        return new DetailInfo(row.id, title, text, subText, packageName, channel,
+                time, eventType, reason, key, category, droppedCount);
+    }
+
+    private static String formatEventType(String eventType) {
+        if (NotificationArchive.EVENT_POST.equals(eventType)) {
+            return "新增 (post)";
+        }
+        if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
+            return "更新 (update)";
+        }
+        if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
+            return "移除 (remove)";
+        }
+        if (NotificationArchive.EVENT_LOST.equals(eventType)) {
+            return "丢失 (lost)";
+        }
+        return eventType == null ? "" : eventType;
+    }
+
+    private static long firstPositiveLong(JSONObject primary, JSONObject secondary, String... keys) {
+        for (JSONObject obj : new JSONObject[]{primary, secondary}) {
+            if (obj == null) {
+                continue;
+            }
+            for (String key : keys) {
+                long value = unwrapLong(obj.opt(key));
+                if (value > 0) {
+                    return value;
+                }
+            }
+        }
+        return 0L;
+    }
+
+    private static long unwrapLong(Object raw) {
+        if (raw == null || raw == JSONObject.NULL) {
+            return 0L;
+        }
+        if (raw instanceof JSONObject) {
+            JSONObject obj = (JSONObject) raw;
+            return obj.has("value") ? unwrapLong(obj.opt("value")) : 0L;
+        }
+        if (raw instanceof Number) {
+            return ((Number) raw).longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(raw).trim());
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
     private static JSONObject unwrapObject(Object raw) {
         if (!(raw instanceof JSONObject)) {
             return null;
@@ -1666,6 +1910,20 @@ public final class NotificationArchivePageController {
                 return unwrapText(obj.opt("value"));
             }
             return "";
+        }
+        if (raw instanceof JSONArray) {
+            JSONArray array = (JSONArray) raw;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < array.length(); i++) {
+                String item = unwrapText(array.opt(i));
+                if (!item.isEmpty()) {
+                    if (sb.length() > 0) {
+                        sb.append('\n');
+                    }
+                    sb.append(item);
+                }
+            }
+            return sb.toString();
         }
         String text = String.valueOf(raw).trim();
         return "null".equals(text) ? "" : text;
@@ -1691,31 +1949,52 @@ public final class NotificationArchivePageController {
         return "";
     }
 
-    private static String formatPayload(String payload) {
-        if (TextUtils.isEmpty(payload)) {
-            return "";
-        }
-        String trimmed = payload.trim();
-        try {
-            if (trimmed.startsWith("{")) {
-                return new JSONObject(trimmed).toString(2);
-            }
-            if (trimmed.startsWith("[")) {
-                return new JSONArray(trimmed).toString(2);
-            }
-        } catch (Exception ignored) {
-        }
-        return trimmed;
-    }
-
-    private static String nonNull(String value) {
-        return value == null ? "" : value;
-    }
-
     private void hideKeyboard(View view) {
         InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
         if (imm != null) {
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
+    private static final class DetailInfo {
+        final long id;
+        final String title;
+        final String text;
+        final String subText;
+        final String packageName;
+        final String channel;
+        final long time;
+        final String eventType;
+        final String reason;
+        final String key;
+        final String category;
+        final long droppedCount;
+
+        DetailInfo(
+                long id,
+                String title,
+                String text,
+                String subText,
+                String packageName,
+                String channel,
+                long time,
+                String eventType,
+                String reason,
+                String key,
+                String category,
+                long droppedCount) {
+            this.id = id;
+            this.title = title;
+            this.text = text;
+            this.subText = subText;
+            this.packageName = packageName;
+            this.channel = channel;
+            this.time = time;
+            this.eventType = eventType;
+            this.reason = reason;
+            this.key = key;
+            this.category = category;
+            this.droppedCount = droppedCount;
         }
     }
 

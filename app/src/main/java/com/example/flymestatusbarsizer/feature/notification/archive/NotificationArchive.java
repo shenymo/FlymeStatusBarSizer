@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 
+import org.json.JSONObject;
+
 import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 
@@ -52,7 +54,7 @@ public final class NotificationArchive {
     public static final int KEYWORD_MODE_RECORD = 1;
     public static final boolean DEFAULT_ENABLED = true;
     private static final String TAG = "FSS-NotificationArchive";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 4;
     private static final int QUEUE_LIMIT = 256;
     private static volatile Store store;
 
@@ -84,17 +86,17 @@ public final class NotificationArchive {
                                   String keyword, int limit, int offset) {
         initialize(context);
         if (packageName == null || packageName.isEmpty()) {
-            return store.query(null, day, keyword, limit, offset);
+            return query(context, (Collection<String>) null, day, keyword, limit, offset);
         }
         HashSet<String> packages = new HashSet<>();
         packages.add(packageName);
-        return store.query(packages, day, keyword, limit, offset);
+        return query(context, packages, day, keyword, limit, offset);
     }
 
     public static List<Row> query(Context context, Collection<String> packageNames, String day,
                                   String keyword, int limit, int offset) {
         initialize(context);
-        return store.query(packageNames, day, keyword, limit, offset);
+        return store.query(store.filteredPackages(context, packageNames), day, keyword, limit, offset);
     }
 
     public static List<String> packages(Context context) {
@@ -116,7 +118,7 @@ public final class NotificationArchive {
     public static long count(Context context, Collection<String> packageNames, String day,
                              String keyword) {
         initialize(context);
-        return store.count(packageNames, day, keyword);
+        return store.count(store.filteredPackages(context, packageNames), day, keyword);
     }
 
     public static final class Row {
@@ -172,8 +174,13 @@ public final class NotificationArchive {
                                 item.putString("summary", NotificationSnapshotCodec.summary(item));
                                 item.putString("search_text", NotificationSnapshotCodec.searchText(item));
                             } else {
-                                item.putString("summary", item.getString(EXTRA_PAYLOAD));
-                                item.putString("search_text", item.getString(EXTRA_REASON, ""));
+                                if (!item.containsKey("summary")) {
+                                    item.putString("summary", item.getString(EXTRA_PAYLOAD,
+                                            item.getString(EXTRA_REASON, "")));
+                                }
+                                if (!item.containsKey("search_text")) {
+                                    item.putString("search_text", item.getString("summary", ""));
+                                }
                             }
                             accepted.add(item);
                         }
@@ -324,6 +331,52 @@ public final class NotificationArchive {
             return result;
         }
 
+        Set<String> filteredPackages(Context context, Collection<String> requestedPackages) {
+            android.content.SharedPreferences prefs = SettingsStore.prefs(context);
+            boolean enabled = prefs.getBoolean(PREF_APP_FILTER_ENABLED, false);
+            Set<String> selected = new HashSet<>();
+            if (enabled) {
+                try {
+                    selected.addAll(prefs.getStringSet(PREF_APP_FILTER_PACKAGES,
+                            java.util.Collections.emptySet()));
+                } catch (ClassCastException ignored) {
+                    selected.addAll(parsePackages(prefs.getString(PREF_APP_FILTER_PACKAGES, "")));
+                }
+            } else if (!prefs.contains(PREF_APP_FILTER_ENABLED)) {
+                Set<String> whitelist = parsePackages(prefs.getString(PREF_WHITELIST, ""));
+                Set<String> allowed = new HashSet<>(packages());
+                if (!whitelist.isEmpty()) allowed.retainAll(whitelist);
+                else allowed.removeAll(parsePackages(prefs.getString(PREF_BLACKLIST, "")));
+                return intersectPackages(allowed, requestedPackages);
+            } else {
+                return intersectPackages(new HashSet<>(packages()), requestedPackages);
+            }
+
+            Set<String> allowed = new HashSet<>(packages());
+            if (prefs.getInt(PREF_APP_FILTER_MODE, FILTER_MODE_BLACKLIST)
+                    == FILTER_MODE_WHITELIST) {
+                allowed.retainAll(selected);
+            } else {
+                allowed.removeAll(selected);
+            }
+            return intersectPackages(allowed, requestedPackages);
+        }
+
+        private Set<String> intersectPackages(Set<String> allowed, Collection<String> requested) {
+            if (requested != null) allowed.retainAll(requested);
+            return allowed;
+        }
+
+        private Set<String> parsePackages(String value) {
+            Set<String> result = new HashSet<>();
+            if (value == null) return result;
+            for (String item : value.split("[,\\n]")) {
+                String packageName = item.trim();
+                if (!packageName.isEmpty()) result.add(packageName);
+            }
+            return result;
+        }
+
         String detail(long eventId) {
             Cursor cursor = db().rawQuery("SELECT payload FROM events WHERE _id=?", new String[]{String.valueOf(eventId)});
             try { return cursor.moveToFirst() ? cursor.getString(0) : null; }
@@ -347,6 +400,81 @@ public final class NotificationArchive {
                 db.execSQL("UPDATE events SET summary=payload,search_text=COALESCE(payload,reason,'')");
                 db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS events_fts USING fts4(search_text)");
                 db.execSQL("INSERT INTO events_fts(docid,search_text) SELECT _id,COALESCE(search_text,reason,'') FROM events");
+            }
+            if (oldVersion < 3) {
+                ArrayList<Long> eventIds = new ArrayList<>();
+                ArrayList<String> packageNames = new ArrayList<>();
+                Cursor cursor = db.rawQuery("SELECT _id,payload FROM events WHERE payload IS NOT NULL", null);
+                try {
+                    while (cursor.moveToNext()) {
+                        try {
+                            JSONObject extras = new JSONObject(cursor.getString(1))
+                                    .getJSONObject("notification")
+                                    .getJSONObject("extras")
+                                    .getJSONObject("value");
+                            String packageName = extras.getJSONObject("android.originalPackageName")
+                                    .getString("value");
+                            if (!packageName.isEmpty()) {
+                                eventIds.add(cursor.getLong(0));
+                                packageNames.add(packageName);
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                } finally {
+                    cursor.close();
+                }
+                for (int i = 0; i < eventIds.size(); i++) {
+                    ContentValues values = new ContentValues();
+                    values.put("package_name", packageNames.get(i));
+                    db.update("events", values, "_id=?",
+                            new String[]{String.valueOf(eventIds.get(i))});
+                }
+            }
+            if (oldVersion < 4) {
+                long lastId = 0L;
+                for (;;) {
+                    ArrayList<Long> eventIds = new ArrayList<>(100);
+                    ArrayList<String> payloads = new ArrayList<>(100);
+                    ArrayList<String> summaries = new ArrayList<>(100);
+                    ArrayList<String> searchTexts = new ArrayList<>(100);
+                    ArrayList<String> packageNames = new ArrayList<>(100);
+                    Cursor cursor = db.rawQuery(
+                            "SELECT _id,payload,reason,package_name FROM events WHERE _id>? ORDER BY _id LIMIT 100",
+                            new String[]{String.valueOf(lastId)});
+                    try {
+                        while (cursor.moveToNext()) {
+                            String compact = NotificationSnapshotCodec.compactPayload(cursor.getString(1));
+                            String summary = NotificationSnapshotCodec.summaryFromPayload(compact);
+                            if (summary.isEmpty()) summary = cursor.getString(2);
+                            eventIds.add(cursor.getLong(0));
+                            payloads.add(compact);
+                            summaries.add(summary);
+                            searchTexts.add(NotificationSnapshotCodec.searchTextFromPayload(compact));
+                            packageNames.add(NotificationSnapshotCodec.packageNameFromPayload(
+                                    compact, cursor.getString(3)));
+                        }
+                    } finally {
+                        cursor.close();
+                    }
+                    if (eventIds.isEmpty()) break;
+                    lastId = eventIds.get(eventIds.size() - 1);
+                    for (int i = 0; i < eventIds.size(); i++) {
+                        ContentValues values = new ContentValues();
+                        values.put("payload", payloads.get(i));
+                        values.put("summary", summaries.get(i));
+                        values.put("search_text", searchTexts.get(i));
+                        values.put("package_name", packageNames.get(i));
+                        db.update("events", values, "_id=?",
+                                new String[]{String.valueOf(eventIds.get(i))});
+                        db.delete("events_fts", "docid=?",
+                                new String[]{String.valueOf(eventIds.get(i))});
+                        ContentValues fts = new ContentValues();
+                        fts.put("docid", eventIds.get(i));
+                        fts.put("search_text", searchTexts.get(i));
+                        db.insert("events_fts", null, fts);
+                    }
+                }
             }
         }
     }

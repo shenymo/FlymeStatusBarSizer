@@ -113,6 +113,9 @@ public final class NotificationArchiveCollector {
         if (!(context instanceof Context) || !(sbnObject instanceof StatusBarNotification)) return;
         StatusBarNotification sbn = (StatusBarNotification) sbnObject;
         Notification notification = sbn.getNotification();
+        String packageName = sbn.getPackageName();
+        String originalPackage = NotificationSnapshotCodec.originalPackageName(notification);
+        if (originalPackage != null) packageName = originalPackage;
         Bundle event = new Bundle();
         long now = System.currentTimeMillis();
         event.putLong("event_time", now);
@@ -120,7 +123,7 @@ public final class NotificationArchiveCollector {
         event.putLong("sequence", SEQUENCE.incrementAndGet());
         event.putString(NotificationArchive.EXTRA_EVENT_TYPE, type);
         event.putString(NotificationArchive.EXTRA_REASON, reason);
-        event.putString("package_name", sbn.getPackageName());
+        event.putString("package_name", packageName);
         event.putInt("user_id", sbn.getUserId());
         event.putString("notification_key", sbn.getKey());
         event.putInt("notification_id", sbn.getId());
@@ -166,11 +169,7 @@ public final class NotificationArchiveCollector {
                         "{\"version\":1,\"droppedCount\":" + dropped + "}");
             }
             try {
-                Notification notification = event.getParcelable("notification");
-                if (notification != null && !event.containsKey("pending_intents")) {
-                    event.putBundle("pending_intents",
-                            NotificationSnapshotCodec.capturePendingIntents(notification));
-                }
+                NotificationSnapshotCodec.compactEvent(event);
                 if (!fitsTransferLimit(event)) {
                     event = lossEvent(event, "transfer_limit", 1);
                 }
