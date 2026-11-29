@@ -421,6 +421,7 @@ public final class NotificationArchivePageController {
         }
 
         ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), activity.dp(8));
@@ -629,6 +630,15 @@ public final class NotificationArchivePageController {
 
         body.addView(storageCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
+        View.OnFocusChangeListener inputFocusListener = (v, hasFocus) -> {
+            if (hasFocus) {
+                scroll.post(() -> scroll.requestChildFocus(body, v));
+            }
+        };
+        keywordsInput.setOnFocusChangeListener(inputFocusListener);
+        channelsInput.setOnFocusChangeListener(inputFocusListener);
+        retentionInput.setOnFocusChangeListener(inputFocusListener);
+
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle("归档名单")
                 .setView(scroll)
@@ -667,9 +677,12 @@ public final class NotificationArchivePageController {
                 })
                 .create();
         dialog.show();
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+            int maxHeight = Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.8f);
+            window.setLayout(window.getAttributes().width, maxHeight);
         }
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);
