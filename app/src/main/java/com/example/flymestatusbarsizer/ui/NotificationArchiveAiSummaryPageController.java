@@ -6,16 +6,30 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.Html;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.AdapterView;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.ScrollView;
@@ -26,6 +40,7 @@ import android.widget.HorizontalScrollView;
 import androidx.appcompat.app.AlertDialog;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -34,10 +49,12 @@ import com.google.android.material.divider.MaterialDivider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.BufferedReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.text.SimpleDateFormat;
@@ -51,14 +68,25 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 public final class NotificationArchiveAiSummaryPageController {
     private static final int QUERY_LIMIT = 200;
     private static final long SEARCH_DEBOUNCE_MS = 220L;
+    private static final String PREF_AI_PROTOCOL_TYPE = "notification_archive_ai_protocol_type";
+    private static final String PREF_AI_ENDPOINT_TYPE = "notification_archive_ai_endpoint_type";
     private static final String PREF_AI_ENDPOINT = "notification_archive_ai_endpoint";
     private static final String PREF_AI_API_ADDRESS = "notification_archive_ai_api_address";
     private static final String PREF_AI_MODEL = "notification_archive_ai_model";
     private static final String PREF_AI_API_KEY = "notification_archive_ai_api_key";
+    private static final String PREF_AI_PROMPT = "notification_archive_ai_prompt";
+    private static final ApiProtocol[] API_PROTOCOLS = {
+            new ApiProtocol("chat_completions", "Chat Completions（/v1/chat/completions）",
+                    "/v1/chat/completions"),
+            new ApiProtocol("responses", "Responses（/v1/responses）",
+                    "/v1/responses"),
+            new ApiProtocol("custom", "自定义路径（按 Chat Completions 请求格式）", "")
+    };
     private static final String[] EVENT_TYPES = {
             NotificationArchive.EVENT_POST,
             NotificationArchive.EVENT_UPDATE,
@@ -97,6 +125,13 @@ public final class NotificationArchiveAiSummaryPageController {
     private LinearLayout resultList;
     private EditText keywordInput;
     private TextView selectionCount;
+    private MaterialCardView summaryCard;
+    private TextView summaryStatusView;
+    private TextView summaryProcessView;
+    private FrameLayout summaryWebContainer;
+    private WebView summaryWebView;
+    private TextView summaryCopyButton;
+    private String latestSummaryCopyText = "";
 
     private NotificationArchiveAiSummaryPageController(MainActivity activity, LinearLayout root) {
         this.activity = activity;
@@ -207,9 +242,12 @@ public final class NotificationArchiveAiSummaryPageController {
         resultList.setOrientation(LinearLayout.VERTICAL);
         card.addView(resultList, PageViewUtils.matchWrap());
         root.addView(card, PageViewUtils.matchWrapWithTop(activity, 10));
+
+        buildSummarySection(root);
     }
 
     private final Runnable debouncedReload = this::reload;
+    private final Runnable scrollToSummaryRunnable = this::performScrollToSummarySection;
 
     private void loadPackages() {
         EXECUTOR.execute(() -> {
@@ -515,10 +553,57 @@ public final class NotificationArchiveAiSummaryPageController {
         LinearLayout fields = new LinearLayout(activity);
         fields.setOrientation(LinearLayout.VERTICAL);
         fields.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), activity.dp(4));
+
+        String savedProtocolType = activity.prefs().getString(PREF_AI_PROTOCOL_TYPE, "");
+        String legacyEndpointType = activity.prefs().getString(PREF_AI_ENDPOINT_TYPE, "");
+        String savedEndpoint = activity.prefs().getString(PREF_AI_ENDPOINT, "");
+        String savedApiAddress = activity.prefs().getString(PREF_AI_API_ADDRESS, "/v1/chat/completions");
+
+        TextView protocolTypeLabel = text("API 类型", 12, activity.subtextColor());
+        List<String> protocolTypeLabels = new ArrayList<>(API_PROTOCOLS.length);
+        for (ApiProtocol protocol : API_PROTOCOLS) {
+            protocolTypeLabels.add(protocol.label);
+        }
+        Spinner protocolType = new Spinner(activity);
+        ArrayAdapter<String> protocolTypeAdapter = new ArrayAdapter<>(activity,
+                android.R.layout.simple_spinner_item, protocolTypeLabels);
+        protocolTypeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        protocolType.setAdapter(protocolTypeAdapter);
+        int initialTypeIndex = resolveProtocolTypeIndex(
+                savedProtocolType, legacyEndpointType, savedApiAddress);
+        protocolType.setSelection(initialTypeIndex, false);
+        LinearLayout protocolTypeContainer = wrapSpinnerWithArrow(protocolType);
+
+        TextView endpointLabel = text("AI 端点", 12, activity.subtextColor());
         EditText endpoint = configInput("AI 端点，例如 https://api.openai.com",
-                activity.prefs().getString(PREF_AI_ENDPOINT, ""), false);
-        EditText apiAddress = configInput("API 地址，例如 /v1/chat/completions",
-                activity.prefs().getString(PREF_AI_API_ADDRESS, "/v1/chat/completions"), false);
+                savedEndpoint, false);
+        TextView apiAddressLabel = text(
+                "API 地址（可修改，支持 /v1/chat/completions、/v1/responses、/chat/completions 或完整 URL）",
+                12, activity.subtextColor());
+        EditText apiAddress = configInput(
+                "API 地址，如 /v1/chat/completions、/v1/responses 或完整 URL",
+                savedApiAddress, false);
+
+        final int[] lastSelectedTypeIndex = {initialTypeIndex};
+        protocolType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (position == lastSelectedTypeIndex[0]
+                        || position < 0 || position >= API_PROTOCOLS.length) {
+                    return;
+                }
+                lastSelectedTypeIndex[0] = position;
+                ApiProtocol protocol = API_PROTOCOLS[position];
+                if (!protocol.defaultApiAddress.isEmpty()) {
+                    apiAddress.setText(protocol.defaultApiAddress);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
         String savedModel = activity.prefs().getString(PREF_AI_MODEL, "");
         List<String> modelOptions = new ArrayList<>();
         if (!savedModel.isEmpty()) modelOptions.add(savedModel);
@@ -527,36 +612,125 @@ public final class NotificationArchiveAiSummaryPageController {
                 android.R.layout.simple_spinner_item, modelOptions);
         modelAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         model.setAdapter(modelAdapter);
-        model.setBackground(activity.roundRect(activity.surfaceSoftColor(), 10));
-        model.setPadding(activity.dp(8), 0, activity.dp(8), 0);
+        LinearLayout modelContainer = wrapSpinnerWithArrow(model);
         TextView fetchModels = chip("获取模型");
         LinearLayout modelRow = new LinearLayout(activity);
         modelRow.setGravity(Gravity.CENTER_VERTICAL);
-        modelRow.addView(model, new LinearLayout.LayoutParams(0,
+        modelRow.addView(modelContainer, new LinearLayout.LayoutParams(0,
                 activity.dp(48), 1f));
         LinearLayout.LayoutParams fetchLp = PageViewUtils.wrapWrap();
         fetchLp.leftMargin = activity.dp(8);
         modelRow.addView(fetchModels, fetchLp);
         EditText key = configInput("API 密钥", activity.prefs().getString(PREF_AI_API_KEY, ""), true);
-        fields.addView(endpoint, PageViewUtils.matchWrap());
-        fields.addView(apiAddress, PageViewUtils.matchWrapWithTop(activity, 10));
+        EditText prompt = multilineConfigInput("提示词（可选，默认留空）",
+                activity.prefs().getString(PREF_AI_PROMPT, ""));
+
+        fields.addView(protocolTypeLabel, PageViewUtils.matchWrap());
+        LinearLayout.LayoutParams protocolTypeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(48));
+        protocolTypeLp.topMargin = activity.dp(4);
+        fields.addView(protocolTypeContainer, protocolTypeLp);
+        fields.addView(endpointLabel, PageViewUtils.matchWrapWithTop(activity, 10));
+        fields.addView(endpoint, PageViewUtils.matchWrapWithTop(activity, 4));
+        fields.addView(apiAddressLabel, PageViewUtils.matchWrapWithTop(activity, 10));
+        fields.addView(apiAddress, PageViewUtils.matchWrapWithTop(activity, 4));
         fields.addView(modelRow, PageViewUtils.matchWrapWithTop(activity, 10));
         fields.addView(key, PageViewUtils.matchWrapWithTop(activity, 10));
+        fields.addView(prompt, PageViewUtils.matchWrapWithTop(activity, 10));
         activity.setTapClickListener(fetchModels, v -> fetchModels(endpoint, apiAddress, key,
                 model, modelAdapter, modelOptions));
+        ScrollView dialogScroll = new ScrollView(activity);
+        dialogScroll.addView(fields, PageViewUtils.matchWrap());
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle("AI 汇总配置")
-                .setView(fields)
+                .setView(dialogScroll)
                 .setNegativeButton("取消", null)
-                .setPositiveButton("保存", (d, which) -> activity.prefs().edit()
-                        .putString(PREF_AI_ENDPOINT, endpoint.getText().toString().trim())
-                        .putString(PREF_AI_API_ADDRESS, apiAddress.getText().toString().trim())
-                        .putString(PREF_AI_MODEL, model.getSelectedItem() == null
-                                ? "" : String.valueOf(model.getSelectedItem()))
-                        .putString(PREF_AI_API_KEY, key.getText().toString().trim()).apply())
+                .setPositiveButton("保存", (d, which) -> {
+                    int selectedPos = protocolType.getSelectedItemPosition();
+                    String protocolId = selectedPos >= 0 && selectedPos < API_PROTOCOLS.length
+                            ? API_PROTOCOLS[selectedPos].id : API_PROTOCOLS[0].id;
+                    activity.prefs().edit()
+                            .putString(PREF_AI_PROTOCOL_TYPE, protocolId)
+                            .putString(PREF_AI_ENDPOINT, endpoint.getText().toString().trim())
+                            .putString(PREF_AI_API_ADDRESS, apiAddress.getText().toString().trim())
+                            .putString(PREF_AI_MODEL, model.getSelectedItem() == null
+                                    ? "" : String.valueOf(model.getSelectedItem()))
+                            .putString(PREF_AI_API_KEY, key.getText().toString().trim())
+                            .putString(PREF_AI_PROMPT, prompt.getText().toString().trim()).apply();
+                })
                 .show();
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private int resolveProtocolTypeIndex(String savedProtocolType, String legacyEndpointType,
+            String savedApiAddress) {
+        if (!TextUtils.isEmpty(savedProtocolType)) {
+            for (int i = 0; i < API_PROTOCOLS.length; i++) {
+                if (API_PROTOCOLS[i].id.equals(savedProtocolType)
+                        || API_PROTOCOLS[i].label.equals(savedProtocolType)) {
+                    return i;
+                }
+            }
+        }
+        if (!TextUtils.isEmpty(legacyEndpointType)) {
+            String normalizedLegacy = legacyEndpointType.trim().toLowerCase(Locale.US);
+            if ("openai".equals(normalizedLegacy)
+                    || "deepseek".equals(normalizedLegacy)
+                    || "ollama".equals(normalizedLegacy)
+                    || "openai 兼容".equals(normalizedLegacy)) {
+                return 0;
+            }
+            if ("custom".equals(normalizedLegacy) || "本地自定义".equals(legacyEndpointType.trim())) {
+                return 2;
+            }
+        }
+        String normalizedAddress = savedApiAddress == null
+                ? "" : savedApiAddress.trim().toLowerCase(Locale.US);
+        if (normalizedAddress.endsWith("/responses")) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private static final class ApiProtocol {
+        final String id;
+        final String label;
+        final String defaultApiAddress;
+
+        ApiProtocol(String id, String label, String defaultApiAddress) {
+            this.id = id;
+            this.label = label;
+            this.defaultApiAddress = defaultApiAddress;
+        }
+    }
+
+    private LinearLayout wrapSpinnerWithArrow(Spinner spinner) {
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.HORIZONTAL);
+        container.setGravity(Gravity.CENTER_VERTICAL);
+        container.setMinimumHeight(activity.dp(48));
+        container.setBackground(activity.outlinedRect(
+                activity.surfaceSoftColor(), activity.strokeColor(), 1, 10));
+        container.setPadding(activity.dp(8), 0, activity.dp(12), 0);
+
+        spinner.setBackground(null);
+        spinner.setPadding(0, 0, activity.dp(4), 0);
+        spinner.setMinimumHeight(activity.dp(48));
+        container.addView(spinner, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        ImageView arrow = new ImageView(activity);
+        arrow.setImageResource(R.drawable.ic_section_expand);
+        arrow.setColorFilter(activity.textColor());
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(
+                activity.dp(20), activity.dp(20));
+        arrowLp.leftMargin = activity.dp(4);
+        container.addView(arrow, arrowLp);
+
+        activity.setTapClickListener(container, v -> spinner.performClick());
+        return container;
     }
 
     private EditText configInput(String hint, String value, boolean secret) {
@@ -575,13 +749,55 @@ public final class NotificationArchiveAiSummaryPageController {
         return input;
     }
 
+    private EditText multilineConfigInput(String hint, String value) {
+        EditText input = new EditText(activity);
+        input.setHint(hint);
+        input.setText(value);
+        input.setSingleLine(false);
+        input.setMinLines(3);
+        input.setMaxLines(6);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        input.setTextSize(14);
+        input.setTextColor(activity.textColor());
+        input.setHintTextColor(activity.subtextColor());
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setBackground(activity.roundRect(activity.surfaceSoftColor(), 10));
+        input.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8));
+        input.setVerticalScrollBarEnabled(true);
+        input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        float[] lastY = {0f};
+        input.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> {
+                    lastY[0] = event.getY();
+                    view.getParent().requestDisallowInterceptTouchEvent(
+                            view.canScrollVertically(-1) || view.canScrollVertically(1));
+                }
+                case MotionEvent.ACTION_MOVE -> {
+                    float delta = lastY[0] - event.getY();
+                    if (delta != 0f) {
+                        view.getParent().requestDisallowInterceptTouchEvent(
+                                view.canScrollVertically(delta > 0f ? 1 : -1));
+                    }
+                    lastY[0] = event.getY();
+                }
+                case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
+        return input;
+    }
+
     private void fetchModels(EditText endpoint, EditText apiAddress, EditText key, Spinner model,
             ArrayAdapter<String> adapter, List<String> options) {
         String endpointValue = endpoint.getText().toString().trim();
         String addressValue = apiAddress.getText().toString().trim();
         String keyValue = key.getText().toString().trim();
-        if (endpointValue.isEmpty() || addressValue.isEmpty() || keyValue.isEmpty()) {
-            activity.showToast("请先填写端点、API 地址和密钥");
+        if (endpointValue.isEmpty() || addressValue.isEmpty()) {
+            activity.showToast("请先填写 AI 端点和 API 地址");
             return;
         }
         String currentModel = model.getSelectedItem() == null
@@ -619,6 +835,8 @@ public final class NotificationArchiveAiSummaryPageController {
             url = url.substring(0, url.length() - "/chat/completions".length()) + "/models";
         } else if (url.endsWith("/completions")) {
             url = url.substring(0, url.length() - "/completions".length()) + "/models";
+        } else if (url.endsWith("/responses")) {
+            url = url.substring(0, url.length() - "/responses".length()) + "/models";
         } else if (url.endsWith("/")) {
             url += "models";
         } else {
@@ -628,7 +846,9 @@ public final class NotificationArchiveAiSummaryPageController {
         connection.setRequestMethod("GET");
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
-        connection.setRequestProperty("Authorization", "Bearer " + apiKey);
+        if (!apiKey.isEmpty()) {
+            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
+        }
         try {
             int status = connection.getResponseCode();
             InputStream stream = status >= 200 && status < 300
@@ -668,7 +888,13 @@ public final class NotificationArchiveAiSummaryPageController {
                 "/v1/chat/completions").trim();
         String model = activity.prefs().getString(PREF_AI_MODEL, "").trim();
         String apiKey = activity.prefs().getString(PREF_AI_API_KEY, "").trim();
-        if (endpoint.isEmpty() || apiAddress.isEmpty() || model.isEmpty() || apiKey.isEmpty()) {
+        String protocolType = activity.prefs().getString(PREF_AI_PROTOCOL_TYPE, "").trim();
+        if (protocolType.isEmpty()) {
+            protocolType = apiAddress.toLowerCase(Locale.US).endsWith("/responses")
+                    ? "responses" : "chat_completions";
+        }
+        final String selectedProtocolType = protocolType;
+        if (endpoint.isEmpty() || apiAddress.isEmpty() || model.isEmpty()) {
             showConfig();
             return;
         }
@@ -689,40 +915,68 @@ public final class NotificationArchiveAiSummaryPageController {
             activity.showToast("通知内容整理失败");
             return;
         }
+        showSummaryProgress("已准备通知数据", "已整理 " + notifications.length()
+                + " 条通知，模型：" + model + "\n正在请求 AI 并生成 HTML 页面…");
+        String prompt = activity.prefs().getString(PREF_AI_PROMPT, "").trim();
         AI_EXECUTOR.execute(() -> {
-            String result;
             try {
-                result = requestSummary(endpoint, apiAddress, model, apiKey, notifications);
+                String result = requestSummary(endpoint, apiAddress, model, apiKey, selectedProtocolType,
+                        prompt, notifications, partial -> activity.runOnUiThread(() -> {
+                            if (!activity.isDestroyed() && !activity.isFinishing()) {
+                                showSummaryProgress("AI 正在生成 HTML 页面…", partial);
+                            }
+                        }));
+                activity.runOnUiThread(() -> {
+                    if (!activity.isDestroyed() && !activity.isFinishing()) {
+                        showSummaryProgress("正在渲染汇总页面…", result);
+                        showSummaryHtml(normalizeSummaryHtml(result));
+                    }
+                });
             } catch (Exception error) {
-                result = "汇总失败：" + error.getMessage();
+                String message = "汇总失败：" + error.getMessage();
+                activity.runOnUiThread(() -> {
+                    if (!activity.isDestroyed() && !activity.isFinishing()) {
+                        showSummaryError(message);
+                    }
+                });
             }
-            String output = result;
-            activity.runOnUiThread(() -> {
-                if (!activity.isDestroyed() && !activity.isFinishing()) showResult(output);
-            });
         });
     }
 
     private String requestSummary(String endpoint, String apiAddress, String model, String apiKey,
-            JSONArray notifications) throws Exception {
+            String protocolType, String prompt, JSONArray notifications,
+            Consumer<String> onProgress) throws Exception {
         String url = endpoint.endsWith("/") ? endpoint.substring(0, endpoint.length() - 1) : endpoint;
         if (apiAddress.startsWith("http://") || apiAddress.startsWith("https://")) url = apiAddress;
         else url += apiAddress.startsWith("/") ? apiAddress : "/" + apiAddress;
-        JSONArray messages = new JSONArray();
-        messages.put(new JSONObject().put("role", "system")
-                .put("content", "你是通知归档分析助手。用中文简洁、分点总结，只依据提供的通知内容。"));
-        messages.put(new JSONObject().put("role", "user").put("content",
-                "请归纳通知的主要事项、重要时间、重复或关联信息，并区分事实与推测。\n"
-                        + notifications.toString()));
+        String systemPrompt = prompt.isEmpty()
+                ? "你是通知归档分析助手。用中文准确分析通知，只依据提供的通知内容。"
+                : prompt;
+        String userPrompt = "请基于通知内容归纳主要事项、重要时间及重复或关联信息，并区分事实与推测。"
+                + "最终仅输出一个完整、自包含的 HTML 页面，不要使用 Markdown 代码围栏，"
+                + "不要引用外部脚本、样式或图片资源。\n" + notifications.toString();
         JSONObject request = new JSONObject();
         request.put("model", model);
-        request.put("messages", messages);
+        boolean responses = "responses".equals(protocolType)
+                || apiAddress.toLowerCase(Locale.US).endsWith("/responses");
+        if (responses) {
+            request.put("instructions", systemPrompt);
+            request.put("input", userPrompt);
+        } else {
+            JSONArray messages = new JSONArray();
+            messages.put(new JSONObject().put("role", "system").put("content", systemPrompt));
+            messages.put(new JSONObject().put("role", "user").put("content", userPrompt));
+            request.put("messages", messages);
+        }
+        request.put("stream", true);
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setRequestMethod("POST");
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(60000);
         connection.setDoOutput(true);
-        connection.setRequestProperty("Authorization", "Bearer " + apiKey);
+        if (!apiKey.isEmpty()) {
+            connection.setRequestProperty("Authorization", "Bearer " + apiKey);
+        }
         connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
         try {
             byte[] body = request.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -734,19 +988,54 @@ public final class NotificationArchiveAiSummaryPageController {
             InputStream stream = status >= 200 && status < 300
                     ? connection.getInputStream() : connection.getErrorStream();
             StringBuilder response = new StringBuilder();
+            StringBuilder streamedContent = new StringBuilder();
+            boolean sawStreamData = false;
             if (stream != null) {
-                try (InputStreamReader reader = new InputStreamReader(stream,
-                        java.nio.charset.StandardCharsets.UTF_8)) {
-                    char[] buffer = new char[2048];
-                    int length;
-                    while ((length = reader.read(buffer)) != -1) response.append(buffer, 0, length);
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream,
+                        java.nio.charset.StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        if (!line.startsWith("data:")) {
+                            if (!sawStreamData && !line.isEmpty()) response.append(line).append('\n');
+                            continue;
+                        }
+                        sawStreamData = true;
+                        String data = line.substring(5).trim();
+                        if (data.isEmpty() || "[DONE]".equals(data)) continue;
+                        JSONObject event;
+                        try {
+                            event = new JSONObject(data);
+                        } catch (Exception ignored) {
+                            continue;
+                        }
+                        JSONArray choices = event.optJSONArray("choices");
+                        JSONObject choice = choices == null || choices.length() == 0
+                                ? null : choices.optJSONObject(0);
+                        JSONObject delta = choice == null ? null : choice.optJSONObject("delta");
+                        String piece = delta == null ? "" : delta.optString("content", "");
+                        if (piece.isEmpty() && "response.output_text.delta".equals(
+                                event.optString("type", ""))) {
+                            piece = event.optString("delta", "");
+                        }
+                        if (!piece.isEmpty()) {
+                            streamedContent.append(piece);
+                            onProgress.accept(streamedContent.toString());
+                        }
+                    }
                 }
             }
             if (status < 200 || status >= 300) throw new IOException("HTTP " + status + " " + response);
-            JSONArray choices = new JSONObject(response.toString()).optJSONArray("choices");
-            JSONObject message = choices == null || choices.length() == 0
-                    ? null : choices.getJSONObject(0).optJSONObject("message");
-            String content = message == null ? "" : message.optString("content", "").trim();
+            String content;
+            if (sawStreamData) {
+                content = streamedContent.toString().trim();
+            } else {
+                JSONObject responseJson = new JSONObject(response.toString());
+                JSONArray choices = responseJson.optJSONArray("choices");
+                JSONObject message = choices == null || choices.length() == 0
+                        ? null : choices.optJSONObject(0).optJSONObject("message");
+                content = message == null ? extractResponseContent(responseJson)
+                        : message.optString("content", "").trim();
+            }
             if (content.isEmpty()) throw new IOException("AI 未返回汇总内容");
             return content;
         } finally {
@@ -754,24 +1043,299 @@ public final class NotificationArchiveAiSummaryPageController {
         }
     }
 
-    private void showResult(String result) {
-        ScrollView scroll = new ScrollView(activity);
-        TextView content = text(result, 14, activity.textColor());
-        content.setTextIsSelectable(true);
-        content.setPadding(activity.dp(20), activity.dp(12), activity.dp(20), activity.dp(12));
-        scroll.addView(content, PageViewUtils.matchWrap());
-        AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("AI 汇总")
-                .setView(scroll)
-                .setPositiveButton("关闭", null)
-                .setNeutralButton("复制", (d, which) -> {
-                    ClipboardManager clipboard = (ClipboardManager)
-                            activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                    clipboard.setPrimaryClip(ClipData.newPlainText("AI 汇总", result));
-                    activity.showToast("已复制");
-                }).show();
-        activity.styleDialog(dialog);
-        activity.attachDialogButtonHaptics(dialog);
+    private String extractResponseContent(JSONObject response) {
+        String direct = response.optString("output_text", "").trim();
+        if (!direct.isEmpty()) return direct;
+        JSONArray output = response.optJSONArray("output");
+        if (output == null) return "";
+        StringBuilder content = new StringBuilder();
+        for (int i = 0; i < output.length(); i++) {
+            JSONObject item = output.optJSONObject(i);
+            if (item == null) continue;
+            JSONArray parts = item.optJSONArray("content");
+            if (parts == null) continue;
+            for (int j = 0; j < parts.length(); j++) {
+                JSONObject part = parts.optJSONObject(j);
+                if (part == null) continue;
+                String text = part.optString("text", "");
+                if (!text.isEmpty()) content.append(text);
+            }
+        }
+        return content.toString().trim();
+    }
+
+    private String normalizeSummaryHtml(String content) {
+        String html = content.trim();
+        if (html.startsWith("```") && html.endsWith("```")) {
+            int firstLineEnd = html.indexOf('\n');
+            if (firstLineEnd >= 0) html = html.substring(firstLineEnd + 1, html.length() - 3).trim();
+        }
+        return html;
+    }
+
+    private void buildSummarySection(LinearLayout root) {
+        summaryCard = new MaterialCardView(activity);
+        summaryCard.setCardElevation(0f);
+        summaryCard.setStrokeWidth(activity.dp(1));
+        summaryCard.setStrokeColor(activity.strokeColor());
+        summaryCard.setRadius(activity.dp(16));
+        summaryCard.setCardBackgroundColor(activity.surfaceSoftColor());
+        summaryCard.setVisibility(View.GONE);
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(activity.dp(14), activity.dp(12), activity.dp(14), activity.dp(14));
+
+        LinearLayout headerRow = new LinearLayout(activity);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView titleView = text("AI 汇总", 15, activity.textColor());
+        titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
+        headerRow.addView(titleView, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        summaryCopyButton = chip("复制结果");
+        activity.setTapClickListener(summaryCopyButton, v -> copySummaryResult());
+        headerRow.addView(summaryCopyButton, PageViewUtils.wrapWrap());
+
+        TextView hideButton = chip("收起");
+        chipStyle(hideButton, false);
+        LinearLayout.LayoutParams hideLp = PageViewUtils.wrapWrap();
+        hideLp.leftMargin = activity.dp(6);
+        headerRow.addView(hideButton, hideLp);
+        activity.setTapClickListener(hideButton, v -> summaryCard.setVisibility(View.GONE));
+
+        container.addView(headerRow, PageViewUtils.matchWrap());
+
+        summaryStatusView = text("", 12, activity.primaryDeepColor());
+        summaryStatusView.setPadding(activity.dp(10), activity.dp(4), activity.dp(10), activity.dp(4));
+        summaryStatusView.setBackground(activity.roundRect(activity.primaryContainerColor(), 10));
+        container.addView(summaryStatusView, PageViewUtils.wrapWrapWithTop(activity, 8));
+
+        summaryProcessView = text("", 13, activity.textColor());
+        summaryProcessView.setTextIsSelectable(true);
+        summaryProcessView.setLineSpacing(activity.dp(3), 1f);
+        summaryProcessView.setPadding(activity.dp(10), activity.dp(8), activity.dp(10), activity.dp(8));
+        summaryProcessView.setBackground(activity.roundRect(activity.surfaceColor(), 12));
+        summaryProcessView.setVisibility(View.GONE);
+        container.addView(summaryProcessView, PageViewUtils.matchWrapWithTop(activity, 8));
+
+        summaryWebContainer = new FrameLayout(activity);
+        summaryWebContainer.setVisibility(View.GONE);
+        summaryWebView = createSummaryWebView();
+        summaryWebContainer.addView(summaryWebView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        container.addView(summaryWebContainer, PageViewUtils.matchWrapWithTop(activity, 8));
+
+        summaryCard.addView(container, PageViewUtils.matchWrap());
+        root.addView(summaryCard, PageViewUtils.matchWrapWithTop(activity, 12));
+    }
+
+    private WebView createSummaryWebView() {
+        WebView webView = new WebView(activity);
+        webView.setBackgroundColor(Color.TRANSPARENT);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
+        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setBlockNetworkImage(true);
+        settings.setLoadsImagesAutomatically(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setDomStorageEnabled(false);
+        settings.setDatabaseEnabled(false);
+        settings.setGeolocationEnabled(false);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setDefaultTextEncodingName("utf-8");
+        settings.setLoadWithOverviewMode(false);
+        settings.setUseWideViewPort(false);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return true;
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String scheme = request != null && request.getUrl() != null
+                        ? request.getUrl().getScheme() : null;
+                if ("about".equalsIgnoreCase(scheme) || "data".equalsIgnoreCase(scheme)) {
+                    return null;
+                }
+                return new WebResourceResponse("text/plain", "utf-8",
+                        new ByteArrayInputStream(new byte[0]));
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.requestLayout();
+                if (summaryWebContainer != null) summaryWebContainer.requestLayout();
+            }
+        });
+        return webView;
+    }
+
+    private void showSummaryProgress(String status, String partialText) {
+        if (summaryCard == null) return;
+        summaryCard.setVisibility(View.VISIBLE);
+        applySummaryStatus(TextUtils.isEmpty(status) ? "正在生成 AI 汇总…" : status, false);
+        String content = partialText == null ? "" : partialText.trim();
+        summaryProcessView.setVisibility(View.VISIBLE);
+        if (content.isEmpty()) {
+            summaryProcessView.setTextColor(activity.subtextColor());
+            summaryProcessView.setText("等待模型输出…");
+        } else {
+            summaryProcessView.setTextColor(activity.textColor());
+            summaryProcessView.setText(content);
+        }
+        summaryWebContainer.setVisibility(View.GONE);
+        latestSummaryCopyText = content;
+        scrollToSummarySection();
+    }
+
+    private void showSummaryHtml(String html) {
+        if (summaryCard == null) return;
+        String trimmed = html == null ? "" : html.trim();
+        if (trimmed.isEmpty()) {
+            showSummaryError("AI 未返回汇总内容");
+            return;
+        }
+        summaryCard.setVisibility(View.VISIBLE);
+        applySummaryStatus("汇总完成", false);
+        summaryProcessView.setVisibility(View.GONE);
+        summaryWebContainer.setVisibility(View.VISIBLE);
+        summaryWebView.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        summaryWebView.loadDataWithBaseURL(null, wrapHtmlForDisplay(trimmed),
+                "text/html", "utf-8", null);
+        latestSummaryCopyText = extractCopyTextFromHtml(trimmed);
+        scrollToSummarySection();
+    }
+
+    private void showSummaryError(String error) {
+        if (summaryCard == null) return;
+        String message = TextUtils.isEmpty(error) ? "AI 汇总失败" : error.trim();
+        summaryCard.setVisibility(View.VISIBLE);
+        applySummaryStatus("汇总失败", true);
+        summaryProcessView.setVisibility(View.VISIBLE);
+        summaryProcessView.setTextColor(activity.errorColor());
+        summaryProcessView.setText(message);
+        summaryWebContainer.setVisibility(View.GONE);
+        latestSummaryCopyText = message;
+        scrollToSummarySection();
+    }
+
+    private void applySummaryStatus(String status, boolean isError) {
+        summaryStatusView.setText(status);
+        if (isError) {
+            int errorColor = activity.errorColor();
+            int softErrorBg = Color.argb(0x1E, Color.red(errorColor),
+                    Color.green(errorColor), Color.blue(errorColor));
+            summaryStatusView.setBackground(activity.roundRect(softErrorBg, 10));
+            summaryStatusView.setTextColor(errorColor);
+        } else {
+            summaryStatusView.setBackground(activity.roundRect(activity.primaryContainerColor(), 10));
+            summaryStatusView.setTextColor(activity.primaryDeepColor());
+        }
+    }
+
+    private void copySummaryResult() {
+        if (TextUtils.isEmpty(latestSummaryCopyText)) {
+            activity.showToast("暂无可复制的汇总结果");
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager)
+                activity.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            activity.showToast("剪贴板不可用");
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("AI 汇总", latestSummaryCopyText));
+        activity.showToast("已复制");
+    }
+
+    private void scrollToSummarySection() {
+        if (summaryCard == null) return;
+        summaryCard.removeCallbacks(scrollToSummaryRunnable);
+        summaryCard.post(scrollToSummaryRunnable);
+    }
+
+    private void performScrollToSummarySection() {
+        if (summaryCard == null || !summaryCard.isAttachedToWindow()
+                || summaryCard.getVisibility() != View.VISIBLE
+                || activity.isDestroyed() || activity.isFinishing()) {
+            return;
+        }
+        ScrollView scrollView = findParentScrollView(summaryCard);
+        if (scrollView == null) return;
+        Rect bounds = new Rect();
+        summaryCard.getDrawingRect(bounds);
+        scrollView.offsetDescendantRectToMyCoords(summaryCard, bounds);
+        scrollView.smoothScrollTo(0, Math.max(0, bounds.top - activity.dp(8)));
+    }
+
+    private ScrollView findParentScrollView(View view) {
+        ViewParent parent = view.getParent();
+        while (parent instanceof View) {
+            if (parent instanceof ScrollView) {
+                return (ScrollView) parent;
+            }
+            parent = parent.getParent();
+        }
+        return null;
+    }
+
+    private String wrapHtmlForDisplay(String raw) {
+        String lower = raw.toLowerCase(Locale.US);
+        if (lower.contains("<html") || lower.startsWith("<!doctype")) {
+            return raw;
+        }
+        String bodyHtml = raw.contains("<") ? raw
+                : TextUtils.htmlEncode(raw).replace("\r\n", "\n").replace("\n", "<br/>");
+        String textHex = cssHex(activity.textColor());
+        String subtextHex = cssHex(activity.subtextColor());
+        String primaryHex = cssHex(activity.primaryColor());
+        String surfaceHex = cssHex(activity.surfaceColor());
+        String strokeHex = cssHex(activity.strokeColor());
+        return "<!DOCTYPE html><html><head><meta charset=\"utf-8\">"
+                + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+                + "<style>"
+                + "body{margin:0;padding:0;background:transparent;color:" + textHex
+                + ";font-size:14px;line-height:1.6;word-wrap:break-word;overflow-wrap:anywhere;}"
+                + "h1,h2,h3,h4{color:" + textHex + ";margin:10px 0 6px;line-height:1.35;}"
+                + "h1{font-size:17px;}h2{font-size:16px;}h3,h4{font-size:15px;}"
+                + "p{margin:6px 0;}"
+                + "ul,ol{margin:6px 0;padding-left:20px;}li{margin:3px 0;}"
+                + "a{color:" + primaryHex + ";}"
+                + "blockquote{margin:8px 0;padding:6px 10px;border-left:3px solid " + primaryHex
+                + ";color:" + subtextHex + ";background:" + surfaceHex + ";border-radius:6px;}"
+                + "code,pre{background:" + surfaceHex + ";border-radius:6px;font-size:12.5px;}"
+                + "code{padding:1px 4px;}"
+                + "pre{padding:8px 10px;white-space:pre-wrap;word-break:break-word;}"
+                + "table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;}"
+                + "th,td{border:1px solid " + strokeHex + ";padding:6px 8px;text-align:left;}"
+                + "hr{border:none;border-top:1px solid " + strokeHex + ";margin:10px 0;}"
+                + "</style></head><body>" + bodyHtml + "</body></html>";
+    }
+
+    private String extractCopyTextFromHtml(String html) {
+        if (TextUtils.isEmpty(html)) return "";
+        if (!html.contains("<")) return html.trim();
+        String cleaned = html.replaceAll("(?is)<(head|style|script)[^>]*>.*?</\\1>", "");
+        String plain = Html.fromHtml(cleaned, Html.FROM_HTML_MODE_LEGACY).toString().trim();
+        return plain.isEmpty() ? html.trim() : plain;
+    }
+
+    private static String cssHex(int color) {
+        return String.format(Locale.US, "#%06X", 0xFFFFFF & color);
     }
 
     private String appName(String packageName) {
