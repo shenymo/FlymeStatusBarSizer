@@ -29,6 +29,7 @@ import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -111,8 +112,6 @@ public final class NotificationArchivePageController {
 
     private EditText keywordInput;
     private TextView clearKeywordButton;
-    private TextView todayChip;
-    private TextView allDaysChip;
     private LinearLayout customDayChip;
     private TextView customDayChipLabel;
     private ImageView customDayChipArrow;
@@ -175,11 +174,16 @@ public final class NotificationArchivePageController {
     }
 
     private void buildUi(LinearLayout root) {
+        LinearLayout topRow = new LinearLayout(activity);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
         enabledSwitch = new MaterialSwitch(activity);
         activity.styleSwitch(enabledSwitch);
         enabledSwitch.setText("记录通知归档");
         enabledSwitch.setTextSize(15);
         enabledSwitch.setTextColor(activity.textColor());
+        enabledSwitch.setMaxLines(1);
+        enabledSwitch.setEllipsize(TextUtils.TruncateAt.END);
         enabledSwitch.setChecked(activity.prefs().getBoolean(NotificationArchive.PREF_ENABLED,
                 NotificationArchive.DEFAULT_ENABLED));
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
@@ -189,7 +193,19 @@ public final class NotificationArchivePageController {
             activity.prefs().edit().putBoolean(NotificationArchive.PREF_ENABLED, checked).apply();
             activity.showToast("已保存，重启后生效");
         });
-        root.addView(enabledSwitch, PageViewUtils.matchWrap());
+        topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView aiButton = buildChip("AI总结");
+        aiButton.setMaxLines(1);
+        aiButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
+        aiButton.setTextColor(activity.primaryDeepColor());
+        aiButton.setContentDescription("AI总结");
+        activity.setTapClickListener(aiButton,
+                v -> activity.openPage(MainActivity.Page.NOTIFICATION_AI_SUMMARY));
+        LinearLayout.LayoutParams aiLp = PageViewUtils.wrapWrap();
+        aiLp.leftMargin = activity.dp(8);
+        topRow.addView(aiButton, aiLp);
+        root.addView(topRow, PageViewUtils.matchWrap());
         root.addView(buildSearchBar(), PageViewUtils.matchWrapWithTop(activity, 4));
         root.addView(buildFilterBar(), PageViewUtils.matchWrapWithTop(activity, 8));
 
@@ -283,86 +299,48 @@ public final class NotificationArchivePageController {
     }
 
     private View buildFilterBar() {
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
+        HorizontalScrollView filterScroll = new HorizontalScrollView(activity);
+        filterScroll.setHorizontalScrollBarEnabled(false);
+        filterScroll.setFillViewport(true);
 
-        LinearLayout dateRow = new LinearLayout(activity);
-        dateRow.setOrientation(LinearLayout.HORIZONTAL);
-        dateRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout filterRow = new LinearLayout(activity);
+        filterRow.setOrientation(LinearLayout.HORIZONTAL);
+        filterRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        todayChip = buildChip("今天");
-        activity.setTapClickListener(todayChip, v -> {
-            String today = todayDayString();
-            if (!today.equals(selectedDay)) {
-                selectedDay = today;
-                updateFilterChips();
-                reload();
-            }
-        });
-        dateRow.addView(todayChip, PageViewUtils.wrapWrap());
-
-        allDaysChip = buildChip("全部日期");
-        activity.setTapClickListener(allDaysChip, v -> {
-            if (selectedDay != null) {
-                selectedDay = null;
-                updateFilterChips();
-                reload();
-            }
-        });
-        LinearLayout.LayoutParams allDaysLp = PageViewUtils.wrapWrap();
-        allDaysLp.leftMargin = activity.dp(8);
-        dateRow.addView(allDaysChip, allDaysLp);
-
-        customDayChip = buildDropdownChip("指定日期");
+        customDayChip = buildDropdownChip("今天");
         customDayChipLabel = (TextView) customDayChip.getChildAt(0);
         customDayChipArrow = (ImageView) customDayChip.getChildAt(1);
         activity.setTapClickListener(customDayChip, v -> showDayPicker());
-        LinearLayout.LayoutParams customDayLp = PageViewUtils.wrapWrap();
-        customDayLp.leftMargin = activity.dp(8);
-        dateRow.addView(customDayChip, customDayLp);
-
-        container.addView(dateRow, PageViewUtils.matchWrap());
-
-        LinearLayout statusRow = new LinearLayout(activity);
-        statusRow.setOrientation(LinearLayout.HORIZONTAL);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView statusLabel = new TextView(activity);
-        statusLabel.setText("状态更新");
-        statusLabel.setTextSize(12);
-        statusLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        statusLabel.setTextColor(activity.subtextColor());
-        statusRow.addView(statusLabel, PageViewUtils.wrapWrap());
+        filterRow.addView(customDayChip, PageViewUtils.wrapWrap());
 
         for (int i = 0; i < eventTypeFilters.length; i++) {
             EventTypeFilterItem item = eventTypeFilters[i];
             buildEventTypeChip(item);
             LinearLayout.LayoutParams chipLp = PageViewUtils.wrapWrap();
-            chipLp.leftMargin = activity.dp(i == 0 ? 8 : 6);
-            statusRow.addView(item.chip, chipLp);
+            chipLp.leftMargin = activity.dp(i == 0 ? 8 : 2);
+            filterRow.addView(item.chip, chipLp);
         }
-
-        container.addView(statusRow, PageViewUtils.matchWrapWithTop(activity, 8));
-
-        LinearLayout appRow = new LinearLayout(activity);
-        appRow.setOrientation(LinearLayout.HORIZONTAL);
-        appRow.setGravity(Gravity.CENTER_VERTICAL);
 
         packageChip = buildDropdownChip("全部应用");
         packageChipLabel = (TextView) packageChip.getChildAt(0);
         packageChipArrow = (ImageView) packageChip.getChildAt(1);
         packageChipLabel.setMaxWidth(activity.dp(180));
         activity.setTapClickListener(packageChip, v -> showQueryPackagePicker());
-        appRow.addView(packageChip, PageViewUtils.wrapWrap());
+        LinearLayout.LayoutParams packageLp = PageViewUtils.wrapWrap();
+        packageLp.leftMargin = activity.dp(8);
+        filterRow.addView(packageChip, packageLp);
 
         View spacer = new View(activity);
-        appRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
+        filterRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         countView = new TextView(activity);
         countView.setTextSize(12);
         countView.setTextColor(activity.subtextColor());
+        countView.setMaxLines(1);
         countView.setPadding(activity.dp(4), 0, activity.dp(4), 0);
-        appRow.addView(countView, PageViewUtils.wrapWrap());
+        LinearLayout.LayoutParams countLp = PageViewUtils.wrapWrap();
+        countLp.leftMargin = activity.dp(8);
+        filterRow.addView(countView, countLp);
 
         ImageView refreshButton = new ImageView(activity);
         refreshButton.setImageResource(R.drawable.ic_refresh_24px);
@@ -371,7 +349,7 @@ public final class NotificationArchivePageController {
         refreshButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
         refreshButton.setBackground(activity.roundRect(Color.TRANSPARENT, 18));
         activity.setTapClickListener(refreshButton, v -> reload());
-        appRow.addView(refreshButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+        filterRow.addView(refreshButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
 
         settingsButton = new ImageView(activity);
         settingsButton.setImageResource(R.drawable.ic_settings_tune);
@@ -379,10 +357,11 @@ public final class NotificationArchivePageController {
         settingsButton.setContentDescription("归档名单");
         settingsButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
         activity.setTapClickListener(settingsButton, v -> showArchiveRules());
-        appRow.addView(settingsButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+        filterRow.addView(settingsButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
 
-        container.addView(appRow, PageViewUtils.matchWrapWithTop(activity, 8));
-        return container;
+        filterScroll.addView(filterRow, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return filterScroll;
     }
 
     private void updateRuleButtonState() {
@@ -940,16 +919,16 @@ public final class NotificationArchivePageController {
         boolean isAllDays = TextUtils.isEmpty(selectedDay);
         boolean isCustomDay = !isToday && !isAllDays;
 
-        styleChip(todayChip, isToday);
-        styleChip(allDaysChip, isAllDays);
-
         String yesterday = yesterdayDayString();
-        if (isCustomDay) {
+        if (isAllDays) {
+            customDayChipLabel.setText("全部日期");
+        } else if (isToday) {
+            customDayChipLabel.setText("今天");
+        } else if (isCustomDay) {
             customDayChipLabel.setText(yesterday.equals(selectedDay) ? "昨天" : selectedDay);
-        } else {
-            customDayChipLabel.setText("指定日期");
         }
-        styleDropdownChip(customDayChip, customDayChipLabel, customDayChipArrow, isCustomDay);
+        styleDropdownChip(customDayChip, customDayChipLabel, customDayChipArrow, !isAllDays);
+        customDayChip.setContentDescription("按日期筛选：" + customDayChipLabel.getText());
 
         boolean pkgFiltered = !allPackagesSelected;
         if (allPackagesSelected) {
@@ -963,6 +942,7 @@ public final class NotificationArchivePageController {
             packageChipLabel.setText(first + " 等" + selectedPackages.size() + "个");
         }
         styleDropdownChip(packageChip, packageChipLabel, packageChipArrow, pkgFiltered);
+        packageChip.setContentDescription("筛选应用：" + packageChipLabel.getText());
 
         for (EventTypeFilterItem item : eventTypeFilters) {
             if (item.chip == null) {
@@ -970,20 +950,20 @@ public final class NotificationArchivePageController {
             }
             boolean active = selectedEventTypes.contains(item.eventType);
             item.chip.setSelected(active);
-            item.chip.setContentDescription(item.label + (active ? "，已开启" : "，已关闭"));
-            item.chip.setBackground(activity.roundRect(
-                    active ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 16));
-            item.labelView.setTextColor(active ? activity.primaryDeepColor() : activity.subtextColor());
-            item.dot.setAlpha(active ? 1f : 0.35f);
+            String stateDesc = item.label + "通知筛选" + (active ? "已启用" : "已停用");
+            item.chip.setContentDescription(stateDesc);
+            item.chip.setTooltipText(stateDesc);
+            item.dot.setAlpha(active ? 1f : 0.3f);
         }
     }
 
     private void buildEventTypeChip(EventTypeFilterItem item) {
         LinearLayout chip = new LinearLayout(activity);
-        chip.setOrientation(LinearLayout.HORIZONTAL);
-        chip.setGravity(Gravity.CENTER_VERTICAL);
-        chip.setMinimumHeight(activity.dp(34));
-        chip.setPadding(activity.dp(10), activity.dp(6), activity.dp(10), activity.dp(6));
+        chip.setGravity(Gravity.CENTER);
+        chip.setMinimumWidth(activity.dp(32));
+        chip.setMinimumHeight(activity.dp(36));
+        chip.setBackground(activity.roundRect(Color.TRANSPARENT, 18));
+        chip.setTooltipText(item.label + "通知筛选");
 
         View dot = new View(activity);
         GradientDrawable dotDrawable = new GradientDrawable();
@@ -991,17 +971,7 @@ public final class NotificationArchivePageController {
         dotDrawable.setColor(item.dotColor);
         dot.setBackground(dotDrawable);
         dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(
-                activity.dp(8), activity.dp(8));
-        dotLp.rightMargin = activity.dp(6);
-        chip.addView(dot, dotLp);
-
-        TextView label = new TextView(activity);
-        label.setText(item.label);
-        label.setTextSize(13);
-        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        label.setMaxLines(1);
-        chip.addView(label, PageViewUtils.wrapWrap());
+        chip.addView(dot, new LinearLayout.LayoutParams(activity.dp(10), activity.dp(10)));
 
         activity.setTapClickListener(chip, v -> {
             if (selectedEventTypes.contains(item.eventType)) {
@@ -1015,7 +985,6 @@ public final class NotificationArchivePageController {
 
         item.chip = chip;
         item.dot = dot;
-        item.labelView = label;
     }
 
     private boolean isEventTypeFiltered() {
@@ -1026,12 +995,6 @@ public final class NotificationArchivePageController {
         Set<String> types = new LinkedHashSet<>(selectedEventTypes);
         types.add(NotificationArchive.EVENT_LOST);
         return types;
-    }
-
-    private void styleChip(TextView chip, boolean active) {
-        chip.setBackground(activity.roundRect(
-                active ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 16));
-        chip.setTextColor(active ? activity.primaryDeepColor() : activity.textColor());
     }
 
     private void styleDropdownChip(
@@ -2045,6 +2008,18 @@ public final class NotificationArchivePageController {
         return row.payload == null ? "" : row.payload.trim();
     }
 
+    static String summaryForAi(NotificationArchive.Row row) {
+        return extractSummary(row);
+    }
+
+    static String titleForAi(NotificationArchive.Row row) {
+        return extractDetailInfo(row, row.payload).title;
+    }
+
+    static String bodyForAi(NotificationArchive.Row row) {
+        return extractDetailInfo(row, row.payload).text;
+    }
+
     private static DetailInfo extractDetailInfo(NotificationArchive.Row row, String payload) {
         String title = "";
         String text = "";
@@ -2395,7 +2370,6 @@ public final class NotificationArchivePageController {
         final int dotColor;
         LinearLayout chip;
         View dot;
-        TextView labelView;
 
         EventTypeFilterItem(String eventType, String label, int dotColor) {
             this.eventType = eventType;
