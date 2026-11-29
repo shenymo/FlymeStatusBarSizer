@@ -40,6 +40,15 @@ public final class SettingsStore {
     public static final String KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED =
             "status_bar_ringer_vector_icons_enabled";
     public static final boolean DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED = false;
+    public static final String KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED =
+            "status_bar_silent_vector_icon_enabled";
+    public static final boolean DEFAULT_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED = false;
+    public static final String KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED =
+            "status_bar_vibrate_vector_icon_enabled";
+    public static final boolean DEFAULT_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED = false;
+    public static final String KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED =
+            "status_bar_alarm_vector_icon_enabled";
+    public static final boolean DEFAULT_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED = false;
     public static final String KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED =
             "status_bar_bluetooth_vector_icons_enabled";
     public static final boolean DEFAULT_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED = true;
@@ -1108,7 +1117,9 @@ public final class SettingsStore {
 
             KEY_ENABLED,
             KEY_STATUS_BAR_TINT_ENABLED,
-            KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
+            KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
+            KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
+            KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED,
             KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED,
             KEY_HIDE_IDLE_CAMERA_CUTOUT,
             KEY_BATTERY_CODE_DRAW_ENABLED,
@@ -1372,6 +1383,18 @@ public final class SettingsStore {
                     readMBackNavigationEnabled(prefs));
             featureChanged = true;
         }
+        if (prefs.contains(KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED)) {
+            for (String key : new String[]{
+                    KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
+                    KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
+                    KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED
+            }) {
+                if (!prefs.contains(key)) {
+                    featureEditor.putBoolean(key, readRingerVectorIconEnabled(prefs, key));
+                    featureChanged = true;
+                }
+            }
+        }
         if (featureChanged) {
             featureEditor.apply();
         }
@@ -1382,6 +1405,14 @@ public final class SettingsStore {
 
     public static void notifyChanged(Context context) {
         RemoteSettingsSync.syncFromLocal(context);
+    }
+
+    public static boolean readRingerVectorIconEnabled(SharedPreferences prefs, String key) {
+        if (prefs != null && prefs.contains(key)) {
+            return readBoolean(prefs, key, defaultBoolean(key));
+        }
+        return readBoolean(prefs, KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
+                DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED);
     }
 
     public static boolean readBoolean(SharedPreferences prefs, String key, boolean defaultValue) {
@@ -1806,6 +1837,12 @@ public final class SettingsStore {
                 return DEFAULT_ENABLED;
             case KEY_STATUS_BAR_TINT_ENABLED:
                 return DEFAULT_STATUS_BAR_TINT_ENABLED;
+            case KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED:
+                return DEFAULT_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED;
+            case KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED:
+                return DEFAULT_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED;
+            case KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED:
+                return DEFAULT_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED;
             case KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED:
                 return DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED;
             case KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED:

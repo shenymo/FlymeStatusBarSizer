@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibility;
 
 import android.widget.LinearLayout;
@@ -44,17 +45,23 @@ public final class IconsBatteryPageController {
     private static void addRingerIconCard(MainActivity activity, LinearLayout root) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout libraries = new LinearLayout(activity);
-        libraries.setOrientation(LinearLayout.VERTICAL);
-        RingerIconLibraryEditor.addSettingsRows(activity, libraries);
-        libraries.setVisibility(SettingsStore.readBoolean(activity.prefs(),
-                SettingsStore.KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
-                SettingsStore.DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "使用矢量图标", null,
-                SettingsStore.KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
-                SettingsStore.DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
-                (button, enabled) -> libraries.setVisibility(enabled ? View.VISIBLE : View.GONE));
-        content.addView(libraries);
+        RingerIconLibrary.Target[] targets = RingerIconLibrary.Target.values();
+        for (int i = 0; i < targets.length; i++) {
+            if (i > 0) {
+                activity.addDivider(content);
+            }
+            RingerIconLibrary.Target target = targets[i];
+            LinearLayout library = new LinearLayout(activity);
+            library.setOrientation(LinearLayout.VERTICAL);
+            RingerIconLibraryEditor.addSettingsRow(activity, library, target);
+            boolean enabled = SettingsStore.readRingerVectorIconEnabled(
+                    activity.prefs(), target.enabledKey);
+            library.setVisibility(enabled ? View.VISIBLE : View.GONE);
+            activity.addSwitchRow(content, target.switchTitle, null,
+                    target.enabledKey, SettingsStore.defaultBoolean(target.enabledKey),
+                    (button, isChecked) -> library.setVisibility(isChecked ? View.VISIBLE : View.GONE));
+            content.addView(library);
+        }
         root.addView(activity.buildSectionCard("静音、震动与闹钟", null, content),
                 PageViewUtils.matchWrapWithTop(activity, 8));
     }

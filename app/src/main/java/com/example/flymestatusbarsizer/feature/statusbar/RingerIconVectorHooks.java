@@ -87,7 +87,7 @@ public final class RingerIconVectorHooks {
                     return compactDrawable(config.bluetoothIcons.newDrawable(context, state),
                             context, config.bluetoothIcons.iconDrawingBounds());
                 }
-                if (!config.statusBarRingerVectorIconsEnabled) {
+                if (!config.isRingerVectorIconEnabled(target)) {
                     return chain.proceed();
                 }
                 RingerVectorXml custom = switch (target) {

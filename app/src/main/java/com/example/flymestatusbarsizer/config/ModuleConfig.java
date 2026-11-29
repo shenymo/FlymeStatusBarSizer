@@ -50,8 +50,12 @@ public final class ModuleConfig {
     public boolean statusBarTintEnabled = SettingsStore.DEFAULT_STATUS_BAR_TINT_ENABLED;
     public int statusBarSystemColorOpacityTenthPercent =
             SettingsStore.DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT;
-    public boolean statusBarRingerVectorIconsEnabled =
-            SettingsStore.DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED;
+    public boolean statusBarSilentVectorIconEnabled =
+            SettingsStore.DEFAULT_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED;
+    public boolean statusBarVibrateVectorIconEnabled =
+            SettingsStore.DEFAULT_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED;
+    public boolean statusBarAlarmVectorIconEnabled =
+            SettingsStore.DEFAULT_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED;
     public RingerVectorXml silentIconVector;
     public RingerVectorXml vibrateIconVector;
     public RingerVectorXml alarmIconVector;
@@ -445,6 +449,17 @@ public final class ModuleConfig {
     public int telephonyDebugSlot2NetworkProfile = SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT2_NETWORK_PROFILE;
     public int telephonyDebugSlot2SignalLevel = SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL;
 
+    public boolean isRingerVectorIconEnabled(RingerIconLibrary.Target target) {
+        if (target == null) {
+            return false;
+        }
+        return switch (target) {
+            case SILENT -> statusBarSilentVectorIconEnabled;
+            case VIBRATE -> statusBarVibrateVectorIconEnabled;
+            case ALARM -> statusBarAlarmVectorIconEnabled;
+        };
+    }
+
     public static ModuleConfig load(Context context) {
         if (context != null) {
             rememberSystemUiContext(context);
@@ -568,9 +583,12 @@ public final class ModuleConfig {
                     SettingsStore.readInt(prefs,
                             SettingsStore.KEY_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT,
                             SettingsStore.DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT)));
-            config.statusBarRingerVectorIconsEnabled = SettingsStore.readBoolean(prefs,
-                    SettingsStore.KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
-                    SettingsStore.DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED);
+            config.statusBarSilentVectorIconEnabled = SettingsStore.readRingerVectorIconEnabled(
+                    prefs, SettingsStore.KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED);
+            config.statusBarVibrateVectorIconEnabled = SettingsStore.readRingerVectorIconEnabled(
+                    prefs, SettingsStore.KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED);
+            config.statusBarAlarmVectorIconEnabled = SettingsStore.readRingerVectorIconEnabled(
+                    prefs, SettingsStore.KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED);
             RingerIconLibrary.Entry silentIcon = RingerIconLibrary.load(prefs, true).selectedEntry();
             RingerIconLibrary.Entry vibrateIcon = RingerIconLibrary.load(prefs, false).selectedEntry();
             RingerIconLibrary.Entry alarmIcon = RingerIconLibrary.load(

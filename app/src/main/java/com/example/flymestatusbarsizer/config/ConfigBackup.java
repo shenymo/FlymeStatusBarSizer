@@ -89,13 +89,28 @@ public final class ConfigBackup {
         putValues(editor, groups, selectedGroups, SettingsStore.INT_KEYS, 1);
         putValues(editor, groups, selectedGroups, SettingsStore.STRING_KEYS, 2);
         JSONObject icons = groups.optJSONObject(GROUP_IDS[0]);
-        if (selectedGroups.contains(GROUP_IDS[0]) && icons != null
-                && !icons.has(SettingsStore.KEY_BATTERY_ICON_LIBRARY)
-                && icons.has(SettingsStore.KEY_BATTERY_ICON_STYLE)) {
-            BatteryIconLibrary current = BatteryIconLibrary.load(prefs);
-            editor.putString(SettingsStore.KEY_BATTERY_ICON_LIBRARY,
-                    new BatteryIconLibrary(current.entries, BatteryIconLibrary.legacyId(
-                            icons.optInt(SettingsStore.KEY_BATTERY_ICON_STYLE))).encode());
+        if (selectedGroups.contains(GROUP_IDS[0]) && icons != null) {
+            if (!icons.has(SettingsStore.KEY_BATTERY_ICON_LIBRARY)
+                    && icons.has(SettingsStore.KEY_BATTERY_ICON_STYLE)) {
+                BatteryIconLibrary current = BatteryIconLibrary.load(prefs);
+                editor.putString(SettingsStore.KEY_BATTERY_ICON_LIBRARY,
+                        new BatteryIconLibrary(current.entries, BatteryIconLibrary.legacyId(
+                                icons.optInt(SettingsStore.KEY_BATTERY_ICON_STYLE))).encode());
+            }
+            if (icons.has(SettingsStore.KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED)) {
+                boolean legacyEnabled = icons.optBoolean(
+                        SettingsStore.KEY_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED,
+                        SettingsStore.DEFAULT_STATUS_BAR_RINGER_VECTOR_ICONS_ENABLED);
+                for (String key : new String[]{
+                        SettingsStore.KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
+                        SettingsStore.KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
+                        SettingsStore.KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED
+                }) {
+                    if (!icons.has(key)) {
+                        editor.putBoolean(key, legacyEnabled);
+                    }
+                }
+            }
         }
         SettingsStore.markPositionOffsetStorageVersion(editor);
         editor.apply();

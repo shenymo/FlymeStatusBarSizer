@@ -51,40 +51,45 @@ public final class RingerIconLibraryEditor {
 
     public static void addSettingsRows(MainActivity activity, LinearLayout root) {
         for (RingerIconLibrary.Target target : RingerIconLibrary.Target.values()) {
-            LinearLayout row = new LinearLayout(activity);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(activity.dp(56));
-            TextView title = new TextView(activity);
-            title.setText(target.title);
-            title.setTextColor(activity.textColor());
-            title.setTextSize(15);
-            row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-            ImageView preview = new ImageView(activity);
-            row.addView(preview, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
-            TextView name = new TextView(activity);
-            name.setTextColor(activity.subtextColor());
-            name.setTextSize(13);
-            name.setMaxWidth(activity.dp(140));
-            name.setMaxLines(2);
-            row.addView(name);
-            Runnable refresh = () -> {
-                Entry entry = RingerIconLibrary.load(activity.prefs(), target).selectedEntry();
-                name.setText(entry == null ? "内置矢量图标  ›" : entry.name() + "  ›");
-                Drawable drawable = RingerIconVectorHooks.builtInPreview(activity, target);
-                if (entry != null && entry.vector() != null) {
-                    try {
-                        drawable = entry.vector().newDrawable(activity);
-                    } catch (IllegalArgumentException invalid) {
-                        name.setText("内置矢量图标  ›");
-                    }
-                }
-                preview.setImageDrawable(drawable);
-                preview.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-            };
-            refresh.run();
-            activity.setTapClickListener(row, v -> new RingerIconLibraryEditor(activity, target, refresh).show());
-            root.addView(row);
+            addSettingsRow(activity, root, target);
         }
+    }
+
+    public static void addSettingsRow(MainActivity activity, LinearLayout root,
+            RingerIconLibrary.Target target) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(activity.dp(56));
+        TextView title = new TextView(activity);
+        title.setText(target.title);
+        title.setTextColor(activity.textColor());
+        title.setTextSize(15);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView preview = new ImageView(activity);
+        row.addView(preview, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+        TextView name = new TextView(activity);
+        name.setTextColor(activity.subtextColor());
+        name.setTextSize(13);
+        name.setMaxWidth(activity.dp(140));
+        name.setMaxLines(2);
+        row.addView(name);
+        Runnable refresh = () -> {
+            Entry entry = RingerIconLibrary.load(activity.prefs(), target).selectedEntry();
+            name.setText(entry == null ? "内置矢量图标  ›" : entry.name() + "  ›");
+            Drawable drawable = RingerIconVectorHooks.builtInPreview(activity, target);
+            if (entry != null && entry.vector() != null) {
+                try {
+                    drawable = entry.vector().newDrawable(activity);
+                } catch (IllegalArgumentException invalid) {
+                    name.setText("内置矢量图标  ›");
+                }
+            }
+            preview.setImageDrawable(drawable);
+            preview.setImageTintList(ColorStateList.valueOf(activity.textColor()));
+        };
+        refresh.run();
+        activity.setTapClickListener(row, v -> new RingerIconLibraryEditor(activity, target, refresh).show());
+        root.addView(row);
     }
 
     private void show() {

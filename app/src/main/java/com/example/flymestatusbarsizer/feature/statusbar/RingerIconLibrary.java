@@ -16,16 +16,26 @@ import java.util.List;
 public final class RingerIconLibrary {
     private static final LruCache<String, RingerIconLibrary> CACHE = new LruCache<>(4);
     public enum Target {
-        SILENT("静音图标", SettingsStore.KEY_STATUS_BAR_SILENT_ICON_LIBRARY, "ringer_silent"),
-        VIBRATE("震动图标", SettingsStore.KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY, "ringer_vibrate"),
-        ALARM("闹钟图标", SettingsStore.KEY_STATUS_BAR_ALARM_ICON_LIBRARY, "ringer_alarm");
+        SILENT("静音图标", "使用静音矢量图标",
+                SettingsStore.KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
+                SettingsStore.KEY_STATUS_BAR_SILENT_ICON_LIBRARY, "ringer_silent"),
+        VIBRATE("震动图标", "使用震动矢量图标",
+                SettingsStore.KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
+                SettingsStore.KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY, "ringer_vibrate"),
+        ALARM("闹钟图标", "使用闹钟矢量图标",
+                SettingsStore.KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED,
+                SettingsStore.KEY_STATUS_BAR_ALARM_ICON_LIBRARY, "ringer_alarm");
 
         public final String title;
+        public final String switchTitle;
+        public final String enabledKey;
         public final String key;
         public final String onlineType;
 
-        Target(String title, String key, String onlineType) {
+        Target(String title, String switchTitle, String enabledKey, String key, String onlineType) {
             this.title = title;
+            this.switchTitle = switchTitle;
+            this.enabledKey = enabledKey;
             this.key = key;
             this.onlineType = onlineType;
         }
