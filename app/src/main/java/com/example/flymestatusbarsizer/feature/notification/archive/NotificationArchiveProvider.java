@@ -38,7 +38,7 @@ public final class NotificationArchiveProvider extends ContentProvider {
     };
 
     @Override public boolean onCreate() {
-        NotificationArchive.initialize(getContext());
+        if (isEnabled(getContext())) NotificationArchive.initialize(getContext());
         return true;
     }
 
@@ -58,6 +58,7 @@ public final class NotificationArchiveProvider extends ContentProvider {
     }
 
     private static boolean accept(android.content.Context context, Bundle event) {
+        if (!isEnabled(context)) return false;
         if (NotificationArchive.EVENT_LOST.equals(
                 event.getString(NotificationArchive.EXTRA_EVENT_TYPE))) return true;
         Notification notification = event.getParcelable("notification");
@@ -85,6 +86,11 @@ public final class NotificationArchiveProvider extends ContentProvider {
         int mode = prefs.getInt(NotificationArchive.PREF_APP_FILTER_MODE,
                 NotificationArchive.FILTER_MODE_BLACKLIST);
         return mode == NotificationArchive.FILTER_MODE_WHITELIST ? selected : !selected;
+    }
+
+    private static boolean isEnabled(android.content.Context context) {
+        return SettingsStore.prefs(context).getBoolean(
+                NotificationArchive.PREF_ENABLED, NotificationArchive.DEFAULT_ENABLED);
     }
 
     private static Set<String> csv(String value) {

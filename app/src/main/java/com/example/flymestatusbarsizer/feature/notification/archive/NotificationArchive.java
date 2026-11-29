@@ -51,11 +51,15 @@ public final class NotificationArchive {
     public static final String PREF_CHANNEL_FILTER_ENABLED = "notification_archive_channel_filter_enabled";
     public static final String PREF_CHANNEL_FILTER_MODE = "notification_archive_channel_filter_mode";
     public static final String PREF_CHANNEL_FILTER_CHANNELS = "notification_archive_channel_filter_channels";
+    public static final String PREF_RETENTION_DAYS = "notification_archive_retention_days";
     public static final int FILTER_MODE_BLACKLIST = 0;
     public static final int FILTER_MODE_WHITELIST = 1;
     public static final int KEYWORD_MODE_QUERY = 0;
     public static final int KEYWORD_MODE_RECORD = 1;
-    public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_ENABLED = false;
+    public static final int DEFAULT_RETENTION_DAYS = 7;
+    private static final int MAX_RETENTION_DAYS = 3650;
+    private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
     private static final String TAG = "FSS-NotificationArchive";
     private static final int DB_VERSION = 4;
     private static final int QUEUE_LIMIT = 256;
@@ -135,6 +139,22 @@ public final class NotificationArchive {
         return store.count(store.filteredPackages(context, packageNames), day, keyword, eventTypes);
     }
 
+    public static long getStorageBytes(Context context) {
+        java.io.File database = context.getDatabasePath("notification_archive.db");
+        String path = database.getPath();
+        return fileSize(database) + fileSize(new java.io.File(path + "-wal"))
+                + fileSize(new java.io.File(path + "-shm"));
+    }
+
+    public static void pruneExpired(Context context) {
+        initialize(context);
+        store.pruneExpired();
+    }
+
+    private static long fileSize(java.io.File file) {
+        return file.isFile() ? file.length() : 0L;
+    }
+
     public static final class Row {
         public final long id;
         public final String eventType;
@@ -171,8 +191,14 @@ public final class NotificationArchive {
             this.context = context;
             helper = new DbHelper(context);
             executor.execute(() -> {
+                long nextPruneTime = 0L;
                 for (;;) {
                     try {
+                        long now = System.currentTimeMillis();
+                        if (now >= nextPruneTime) {
+                            pruneExpired();
+                            nextPruneTime = now + 60L * 60L * 1000L;
+                        }
                         Bundle event = queue.poll(1, java.util.concurrent.TimeUnit.SECONDS);
                         long lost = lostEvents.getAndSet(0);
                         if (lost > 0) insertLoss(lost);
@@ -207,6 +233,24 @@ public final class NotificationArchive {
         }
 
         SQLiteDatabase db() { return helper.getWritableDatabase(); }
+
+        void pruneExpired() {
+            int days = SettingsStore.prefs(context).getInt(PREF_RETENTION_DAYS,
+                    DEFAULT_RETENTION_DAYS);
+            days = Math.max(1, Math.min(days, MAX_RETENTION_DAYS));
+            long cutoff = System.currentTimeMillis() - days * DAY_MILLIS;
+            SQLiteDatabase database = db();
+            String[] args = {String.valueOf(cutoff)};
+            database.beginTransaction();
+            try {
+                database.execSQL("DELETE FROM events_fts WHERE docid IN "
+                        + "(SELECT _id FROM events WHERE event_time<?)", args);
+                database.delete("events", "event_time<?", args);
+                database.setTransactionSuccessful();
+            } finally {
+                database.endTransaction();
+            }
+        }
 
         boolean shouldRecord(Bundle event) {
             if (EVENT_LOST.equals(event.getString(EXTRA_EVENT_TYPE))) return true;

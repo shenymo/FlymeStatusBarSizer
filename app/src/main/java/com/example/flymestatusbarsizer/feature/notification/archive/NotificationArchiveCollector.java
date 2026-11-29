@@ -14,6 +14,7 @@ import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.lang.reflect.Method;
@@ -41,6 +42,10 @@ public final class NotificationArchiveCollector {
     private NotificationArchiveCollector() {}
 
     public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+        if (!isArchiveEnabled(module)) {
+            Log.i(TAG, "notification archive disabled, collector hooks not installed");
+            return;
+        }
         if (!INSTALLED.compareAndSet(false, true)) return;
         try {
             Class<?> service = Class.forName(SERVICE, false, loader);
@@ -80,6 +85,16 @@ public final class NotificationArchiveCollector {
         } catch (Throwable error) {
             INSTALLED.set(false);
             Log.e(TAG, "notification archive hooks unavailable", error);
+        }
+    }
+
+    private static boolean isArchiveEnabled(FlymeStatusBarSizer module) {
+        try {
+            android.content.SharedPreferences prefs = module.getRemotePreferences(SettingsStore.PREFS);
+            return prefs != null && prefs.getBoolean(NotificationArchive.PREF_ENABLED,
+                    NotificationArchive.DEFAULT_ENABLED);
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

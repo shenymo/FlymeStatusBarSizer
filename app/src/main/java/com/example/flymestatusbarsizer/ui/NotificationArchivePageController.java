@@ -70,6 +70,8 @@ import java.util.function.IntConsumer;
 public final class NotificationArchivePageController {
     private static final int QUERY_LIMIT = 200;
     private static final long SEARCH_DEBOUNCE_MS = 220L;
+    private static final int MIN_RETENTION_DAYS = 1;
+    private static final int MAX_RETENTION_DAYS = 3650;
 
     private static final String PREF_APP_FILTER_ENABLED = NotificationArchive.PREF_APP_FILTER_ENABLED;
     private static final String PREF_APP_FILTER_MODE = NotificationArchive.PREF_APP_FILTER_MODE;
@@ -185,6 +187,7 @@ public final class NotificationArchivePageController {
                 activity.performTapHaptic(button);
             }
             activity.prefs().edit().putBoolean(NotificationArchive.PREF_ENABLED, checked).apply();
+            activity.showToast("已保存，重启后生效");
         });
         root.addView(enabledSwitch, PageViewUtils.matchWrap());
         root.addView(buildSearchBar(), PageViewUtils.matchWrapWithTop(activity, 4));
@@ -410,6 +413,13 @@ public final class NotificationArchivePageController {
         int initialChannelMode = readFilterMode(PREF_CHANNEL_FILTER_MODE);
         String savedChannels = activity.prefs().getString(PREF_CHANNEL_FILTER_CHANNELS, "");
 
+        int savedRetentionDays = activity.prefs().getInt(
+                NotificationArchive.PREF_RETENTION_DAYS,
+                NotificationArchive.DEFAULT_RETENTION_DAYS);
+        if (savedRetentionDays < MIN_RETENTION_DAYS || savedRetentionDays > MAX_RETENTION_DAYS) {
+            savedRetentionDays = NotificationArchive.DEFAULT_RETENTION_DAYS;
+        }
+
         ScrollView scroll = new ScrollView(activity);
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -522,6 +532,103 @@ public final class NotificationArchivePageController {
         bindRuleFilterSwitch(channelFilterSwitch, channelFilterBody);
         body.addView(channelCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
+        // Storage & retention section
+        LinearLayout storageCard = buildRuleSectionCard();
+        storageCard.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(14));
+
+        TextView storageSectionTitle = new TextView(activity);
+        storageSectionTitle.setText("存储与保留");
+        storageSectionTitle.setTextSize(15);
+        storageSectionTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        storageSectionTitle.setTextColor(activity.textColor());
+        storageCard.addView(storageSectionTitle, PageViewUtils.matchWrap());
+
+        LinearLayout storageUsageRow = new LinearLayout(activity);
+        storageUsageRow.setOrientation(LinearLayout.HORIZONTAL);
+        storageUsageRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView storageUsageLabel = new TextView(activity);
+        storageUsageLabel.setText("当前归档占用");
+        storageUsageLabel.setTextSize(13);
+        storageUsageLabel.setTextColor(activity.subtextColor());
+        storageUsageRow.addView(storageUsageLabel, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView storageUsageValue = new TextView(activity);
+        storageUsageValue.setText("计算中…");
+        storageUsageValue.setTextSize(13);
+        storageUsageValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        storageUsageValue.setTextColor(activity.textColor());
+        storageUsageRow.addView(storageUsageValue, PageViewUtils.wrapWrap());
+        storageCard.addView(storageUsageRow, PageViewUtils.matchWrapWithTop(activity, 10));
+
+        LinearLayout retentionRow = new LinearLayout(activity);
+        retentionRow.setOrientation(LinearLayout.HORIZONTAL);
+        retentionRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout retentionTextCol = new LinearLayout(activity);
+        retentionTextCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView retentionLabel = new TextView(activity);
+        retentionLabel.setText("最多保留天数");
+        retentionLabel.setTextSize(14);
+        retentionLabel.setTextColor(activity.textColor());
+        retentionTextCol.addView(retentionLabel, PageViewUtils.matchWrap());
+
+        TextView retentionHint = new TextView(activity);
+        retentionHint.setText("范围 " + MIN_RETENTION_DAYS + " ~ " + MAX_RETENTION_DAYS
+                + " 天，默认 " + NotificationArchive.DEFAULT_RETENTION_DAYS + " 天");
+        retentionHint.setTextSize(11);
+        retentionHint.setTextColor(activity.subtextColor());
+        retentionTextCol.addView(retentionHint, PageViewUtils.matchWrapWithTop(activity, 2));
+
+        retentionRow.addView(retentionTextCol, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout retentionInputWrap = new LinearLayout(activity);
+        retentionInputWrap.setOrientation(LinearLayout.HORIZONTAL);
+        retentionInputWrap.setGravity(Gravity.CENTER_VERTICAL);
+
+        EditText retentionInput = new EditText(activity);
+        retentionInput.setHint(String.valueOf(NotificationArchive.DEFAULT_RETENTION_DAYS));
+        retentionInput.setText(String.valueOf(savedRetentionDays));
+        retentionInput.setTextSize(14);
+        retentionInput.setTextColor(activity.textColor());
+        retentionInput.setHintTextColor(activity.subtextColor());
+        retentionInput.setSingleLine(true);
+        retentionInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        retentionInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        retentionInput.setGravity(Gravity.CENTER);
+        retentionInput.setMinWidth(activity.dp(72));
+        retentionInput.setMinHeight(activity.dp(40));
+        retentionInput.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8));
+        retentionInput.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+        retentionInput.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        retentionInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_DONE) {
+                return false;
+            }
+            hideKeyboard(retentionInput);
+            retentionInput.clearFocus();
+            return true;
+        });
+        retentionInputWrap.addView(retentionInput, PageViewUtils.wrapWrap());
+
+        TextView retentionUnit = new TextView(activity);
+        retentionUnit.setText("天");
+        retentionUnit.setTextSize(13);
+        retentionUnit.setTextColor(activity.subtextColor());
+        LinearLayout.LayoutParams unitLp = PageViewUtils.wrapWrap();
+        unitLp.leftMargin = activity.dp(6);
+        retentionInputWrap.addView(retentionUnit, unitLp);
+
+        LinearLayout.LayoutParams inputWrapLp = PageViewUtils.wrapWrap();
+        inputWrapLp.leftMargin = activity.dp(12);
+        retentionRow.addView(retentionInputWrap, inputWrapLp);
+        storageCard.addView(retentionRow, PageViewUtils.matchWrapWithTop(activity, 12));
+
+        body.addView(storageCard, PageViewUtils.matchWrapWithTop(activity, 12));
+
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle("归档名单")
                 .setView(scroll)
@@ -531,6 +638,8 @@ public final class NotificationArchivePageController {
                             ? "" : keywordsInput.getText().toString().trim();
                     String channelsText = channelsInput.getText() == null
                             ? "" : channelsInput.getText().toString().trim();
+                    int retentionDays = parseRetentionDays(retentionInput.getText() == null
+                            ? "" : retentionInput.getText().toString());
                     activity.prefs().edit()
                             .putBoolean(PREF_APP_FILTER_ENABLED, appFilterSwitch.isChecked())
                             .putInt(PREF_APP_FILTER_MODE, draftAppMode[0])
@@ -541,17 +650,75 @@ public final class NotificationArchivePageController {
                             .putBoolean(PREF_CHANNEL_FILTER_ENABLED, channelFilterSwitch.isChecked())
                             .putInt(PREF_CHANNEL_FILTER_MODE, draftChannelMode[0])
                             .putString(PREF_CHANNEL_FILTER_CHANNELS, channelsText)
+                            .putInt(NotificationArchive.PREF_RETENTION_DAYS, retentionDays)
                             .apply();
+                    if (activity.prefs().getBoolean(
+                            NotificationArchive.PREF_ENABLED, NotificationArchive.DEFAULT_ENABLED)) {
+                        final Context appContext = activity.getApplicationContext();
+                        QUERY_EXECUTOR.execute(() -> {
+                            try {
+                                NotificationArchive.pruneExpired(appContext);
+                            } catch (Throwable ignored) {
+                            }
+                        });
+                    }
                     updateRuleButtonState();
                     reload();
                 })
-                .show();
+                .create();
+        dialog.show();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                     | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         }
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);
+
+        final Context appContext = activity.getApplicationContext();
+        QUERY_EXECUTOR.execute(() -> {
+            long bytes = -1L;
+            try {
+                bytes = NotificationArchive.getStorageBytes(appContext);
+            } catch (Throwable ignored) {
+            }
+            final String text = bytes >= 0L ? formatStorageBytes(bytes) : "读取失败";
+            activity.runOnUiThread(() -> {
+                if (!activity.isDestroyed() && !activity.isFinishing() && dialog.isShowing()) {
+                    storageUsageValue.setText(text);
+                }
+            });
+        });
+    }
+
+    private static int parseRetentionDays(String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return NotificationArchive.DEFAULT_RETENTION_DAYS;
+        }
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            return Math.max(MIN_RETENTION_DAYS, Math.min(MAX_RETENTION_DAYS, parsed));
+        } catch (NumberFormatException ignored) {
+            return NotificationArchive.DEFAULT_RETENTION_DAYS;
+        }
+    }
+
+    private static String formatStorageBytes(long bytes) {
+        if (bytes <= 0L) {
+            return "0 B";
+        }
+        if (bytes < 1024L) {
+            return bytes + " B";
+        }
+        double kb = bytes / 1024.0d;
+        if (kb < 1024.0d) {
+            return String.format(Locale.US, kb >= 100.0d ? "%.0f KB" : "%.1f KB", kb);
+        }
+        double mb = kb / 1024.0d;
+        if (mb < 1024.0d) {
+            return String.format(Locale.US, mb >= 100.0d ? "%.0f MB" : "%.2f MB", mb);
+        }
+        double gb = mb / 1024.0d;
+        return String.format(Locale.US, "%.2f GB", gb);
     }
 
     private LinearLayout buildRuleSectionCard() {
