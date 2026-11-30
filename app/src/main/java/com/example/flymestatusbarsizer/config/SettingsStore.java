@@ -1242,7 +1242,8 @@ public final class SettingsStore {
     };
 
     public static final String[] SET_KEYS = {
-            NotificationArchive.PREF_APP_FILTER_PACKAGES
+            NotificationArchive.PREF_APP_FILTER_PACKAGES,
+            NotificationArchive.PREF_EVENT_TYPES
     };
 
     public static final String[] LAUNCHER_STACK_PARAMETER_KEYS = {

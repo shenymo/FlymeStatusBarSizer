@@ -20,6 +20,8 @@ import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Collection;
 import java.util.Calendar;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -52,6 +54,7 @@ public final class NotificationArchive {
     public static final String PREF_CHANNEL_FILTER_ENABLED = "notification_archive_channel_filter_enabled";
     public static final String PREF_CHANNEL_FILTER_MODE = "notification_archive_channel_filter_mode";
     public static final String PREF_CHANNEL_FILTER_CHANNELS = "notification_archive_channel_filter_channels";
+    public static final String PREF_EVENT_TYPES = "notification_archive_event_types";
     public static final String PREF_RETENTION_DAYS = "notification_archive_retention_days";
     public static final int FILTER_MODE_BLACKLIST = 0;
     public static final int FILTER_MODE_WHITELIST = 1;
@@ -59,11 +62,14 @@ public final class NotificationArchive {
     public static final int KEYWORD_MODE_RECORD = 1;
     public static final boolean DEFAULT_ENABLED = false;
     public static final int DEFAULT_RETENTION_DAYS = 7;
+    private static final Set<String> DEFAULT_EVENT_TYPES = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList(EVENT_POST, EVENT_UPDATE, EVENT_REMOVE)));
     private static final int MAX_RETENTION_DAYS = 3650;
     private static final long DAY_MILLIS = 24L * 60L * 60L * 1000L;
     private static final String TAG = "FSS-NotificationArchive";
     private static final int DB_VERSION = 4;
     private static final int QUEUE_LIMIT = 64;
+    private static final long UPDATE_MERGE_WINDOW_MILLIS = 5_000L;
     private static final long PRUNE_INTERVAL_MILLIS = 60L * 60L * 1000L;
     private static final Bundle PRUNE_SIGNAL = new Bundle();
     private static volatile Store store;
@@ -80,26 +86,22 @@ public final class NotificationArchive {
     static void offer(Context context, Bundle event) {
         if (!SettingsStore.prefs(context)
                 .getBoolean(PREF_ENABLED, DEFAULT_ENABLED)) return;
-        if (!acceptPackage(context, event)) return;
+        String eventType = event.getString(EXTRA_EVENT_TYPE);
+        if (!EVENT_LOST.equals(eventType)
+                && !acceptPackage(context, event.getString("package_name", ""))) return;
+        if (!isEventTypeEnabled(context, eventType)) return;
         initialize(context);
-        Store current = store;
-        if (!current.queue.offer(new Bundle(event))) {
-            current.recordLoss(event.getString("package_name"), event.getString("notification_key"));
-        }
+        store.offerEvent(event);
     }
 
-    private static boolean acceptPackage(Context context, Bundle event) {
-        if (EVENT_LOST.equals(event.getString(EXTRA_EVENT_TYPE))) return true;
-        android.app.Notification notification = event.getParcelable("notification");
-        String originalPackage = NotificationSnapshotCodec.originalPackageName(notification);
-        if (originalPackage != null) event.putString("package_name", originalPackage);
-        String packageName = event.getString("package_name", "");
+    static boolean acceptPackage(Context context, String packageName) {
+        if (packageName == null) packageName = "";
         android.content.SharedPreferences prefs = SettingsStore.prefs(context);
         if (prefs.getBoolean(PREF_APP_FILTER_ENABLED, false)) {
             Set<String> packages;
             try {
                 packages = prefs.getStringSet(PREF_APP_FILTER_PACKAGES,
-                        java.util.Collections.emptySet());
+                        Collections.emptySet());
             } catch (ClassCastException ignored) {
                 packages = parsePackages(prefs.getString(PREF_APP_FILTER_PACKAGES, ""));
             }
@@ -111,6 +113,27 @@ public final class NotificationArchive {
         Set<String> whitelist = parsePackages(prefs.getString(PREF_WHITELIST, ""));
         if (!whitelist.isEmpty()) return whitelist.contains(packageName);
         return !parsePackages(prefs.getString(PREF_BLACKLIST, "")).contains(packageName);
+    }
+
+    public static Set<String> recordEventTypes(Context context) {
+        android.content.SharedPreferences prefs = SettingsStore.prefs(context);
+        try {
+            Set<String> stored = prefs.getStringSet(PREF_EVENT_TYPES, null);
+            if (stored != null) {
+                Set<String> result = new HashSet<>();
+                for (String eventType : stored) {
+                    if (EVENT_POST.equals(eventType) || EVENT_UPDATE.equals(eventType)
+                            || EVENT_REMOVE.equals(eventType)) result.add(eventType);
+                }
+                return result;
+            }
+        } catch (ClassCastException ignored) {
+        }
+        return new HashSet<>(DEFAULT_EVENT_TYPES);
+    }
+
+    static boolean isEventTypeEnabled(Context context, String eventType) {
+        return EVENT_LOST.equals(eventType) || recordEventTypes(context).contains(eventType);
     }
 
     private static Set<String> parsePackages(String value) {
@@ -279,9 +302,13 @@ public final class NotificationArchive {
     private static final class Store {
         final Context context;
         final ArrayBlockingQueue<Bundle> queue = new ArrayBlockingQueue<>(QUEUE_LIMIT);
+        final Object pendingUpdateLock = new Object();
+        final java.util.HashMap<String, Bundle> pendingUpdates = new java.util.HashMap<>();
+        final java.util.HashMap<String, Runnable> pendingUpdateFlushes = new java.util.HashMap<>();
         final AtomicLong lostEvents = new AtomicLong();
         final AtomicBoolean pruneRequested = new AtomicBoolean();
         final Handler pruneHandler = new Handler(Looper.getMainLooper());
+        final Handler updateHandler = new Handler(Looper.getMainLooper());
         final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
             Thread thread = new Thread(r, "notification-archive-db");
             thread.setPriority(Thread.NORM_PRIORITY - 1);
@@ -347,6 +374,44 @@ public final class NotificationArchive {
 
         SQLiteDatabase db() { return helper.getWritableDatabase(); }
 
+        void offerEvent(Bundle event) {
+            String eventType = event.getString(EXTRA_EVENT_TYPE);
+            String key = event.getString("notification_key", "");
+            synchronized (pendingUpdateLock) {
+                if (EVENT_UPDATE.equals(eventType)) {
+                    pendingUpdates.put(key, event);
+                    if (!pendingUpdateFlushes.containsKey(key)) {
+                        Runnable flush = () -> flushPendingUpdate(key);
+                        pendingUpdateFlushes.put(key, flush);
+                        updateHandler.postDelayed(flush, UPDATE_MERGE_WINDOW_MILLIS);
+                    }
+                    return;
+                }
+                flushPendingUpdateLocked(key);
+                enqueue(event);
+            }
+        }
+
+        void flushPendingUpdate(String key) {
+            synchronized (pendingUpdateLock) {
+                flushPendingUpdateLocked(key);
+            }
+        }
+
+        private void flushPendingUpdateLocked(String key) {
+            Bundle pending = pendingUpdates.remove(key);
+            Runnable flush = pendingUpdateFlushes.remove(key);
+            if (flush != null) updateHandler.removeCallbacks(flush);
+            if (pending != null) enqueue(pending);
+        }
+
+        private void enqueue(Bundle event) {
+            if (!queue.offer(event)) {
+                recordLoss(event.getString("package_name"),
+                        event.getString("notification_key"));
+            }
+        }
+
         void pruneExpired() {
             int days = SettingsStore.prefs(context).getInt(PREF_RETENTION_DAYS,
                     DEFAULT_RETENTION_DAYS);
@@ -368,6 +433,8 @@ public final class NotificationArchive {
         boolean shouldRecord(Bundle event) {
             if (EVENT_LOST.equals(event.getString(EXTRA_EVENT_TYPE))) return true;
             android.content.SharedPreferences prefs = SettingsStore.prefs(context);
+            if (!prefs.getBoolean(PREF_ENABLED, DEFAULT_ENABLED)) return false;
+            if (!isEventTypeEnabled(context, event.getString(EXTRA_EVENT_TYPE))) return false;
             if (prefs.getBoolean(PREF_CHANNEL_FILTER_ENABLED, false)) {
                 String channels = prefs.getString(PREF_CHANNEL_FILTER_CHANNELS, "");
                 boolean matched = NotificationSnapshotCodec.matchesAnyChannel(event, channels);

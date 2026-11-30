@@ -179,6 +179,55 @@ final class NotificationSnapshotCodec {
         return result.isEmpty() ? body : result;
     }
 
+    static String visibleContentKey(Notification notification) {
+        StringBuilder result = new StringBuilder();
+        appendVisibleValue(result, notification.getChannelId());
+        appendVisibleValue(result, notification.getGroup());
+        appendVisibleValue(result, notification.category);
+        appendVisibleValue(result, notification.tickerText);
+        if (notification.extras != null) {
+            String[] keys = {"android.title", "android.title.big", "android.text", "android.bigText",
+                    "android.subText", "android.summaryText", "android.conversationTitle",
+                    "android.textLines", "extra_special_title"};
+            for (String key : keys) appendVisibleValue(result, notification.extras.get(key));
+            Object messages = notification.extras.get("android.messages");
+            if (messages instanceof Object[]) {
+                for (Object message : (Object[]) messages) {
+                    if (!(message instanceof Bundle)) continue;
+                    Bundle values = (Bundle) message;
+                    appendVisibleValue(result, values.get("text"));
+                    appendVisibleValue(result, values.get("sender"));
+                    appendVisibleValue(result, values.get("time"));
+                }
+            }
+        }
+        boolean mediaNotification = Notification.CATEGORY_TRANSPORT.equals(notification.category)
+                || (notification.extras != null
+                && notification.extras.containsKey("android.mediaSession"));
+        if (!mediaNotification && notification.actions != null) {
+            for (Notification.Action action : notification.actions) {
+                if (action != null) appendVisibleValue(result, action.title);
+            }
+        }
+        return result.toString();
+    }
+
+    private static void appendVisibleValue(StringBuilder result, Object value) {
+        if (value == null) {
+            result.append("-1:");
+            return;
+        }
+        if (value instanceof CharSequence[]) {
+            CharSequence[] values = (CharSequence[]) value;
+            result.append(values.length).append('[');
+            for (CharSequence item : values) appendVisibleValue(result, item);
+            result.append(']');
+            return;
+        }
+        String text = String.valueOf(value);
+        result.append(text.length()).append(':').append(text).append('|');
+    }
+
     static String searchText(Bundle event) {
         String storedSearchText = event.getString("search_text");
         if (storedSearchText != null) return storedSearchText;

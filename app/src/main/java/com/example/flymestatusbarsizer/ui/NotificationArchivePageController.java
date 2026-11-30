@@ -437,6 +437,7 @@ public final class NotificationArchivePageController {
         boolean initialChannelEnabled = activity.prefs().getBoolean(PREF_CHANNEL_FILTER_ENABLED, false);
         int initialChannelMode = readFilterMode(PREF_CHANNEL_FILTER_MODE);
         String savedChannels = activity.prefs().getString(PREF_CHANNEL_FILTER_CHANNELS, "");
+        Set<String> initialRecordEventTypes = NotificationArchive.recordEventTypes(activity);
 
         int savedRetentionDays = activity.prefs().getInt(
                 NotificationArchive.PREF_RETENTION_DAYS,
@@ -558,6 +559,43 @@ public final class NotificationArchivePageController {
         bindRuleFilterSwitch(channelFilterSwitch, channelFilterBody);
         body.addView(channelCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
+        // Record event types section
+        LinearLayout eventTypeCard = buildRuleSectionCard();
+        eventTypeCard.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(10));
+
+        TextView eventTypeTitle = new TextView(activity);
+        eventTypeTitle.setText("记录类型");
+        eventTypeTitle.setTextSize(15);
+        eventTypeTitle.setTypeface(MEDIUM_TYPEFACE);
+        eventTypeTitle.setTextColor(activity.textColor());
+        eventTypeCard.addView(eventTypeTitle, PageViewUtils.matchWrap());
+
+        LinearLayout eventTypeRow = new LinearLayout(activity);
+        eventTypeRow.setOrientation(LinearLayout.HORIZONTAL);
+        eventTypeRow.setGravity(Gravity.CENTER_VERTICAL);
+        CheckBox[] eventTypeChecks = new CheckBox[eventTypeFilters.length];
+        for (int i = 0; i < eventTypeFilters.length; i++) {
+            EventTypeFilterItem item = eventTypeFilters[i];
+            CheckBox check = new CheckBox(activity);
+            check.setText(item.label);
+            check.setTextSize(14);
+            check.setTextColor(activity.textColor());
+            check.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
+            check.setMaxLines(1);
+            check.setMinHeight(activity.dp(44));
+            check.setChecked(initialRecordEventTypes.contains(item.eventType));
+            check.setOnCheckedChangeListener((button, checked) -> {
+                if (button.isPressed()) {
+                    activity.performTapHaptic(button);
+                }
+            });
+            eventTypeChecks[i] = check;
+            eventTypeRow.addView(check, new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        eventTypeCard.addView(eventTypeRow, PageViewUtils.matchWrapWithTop(activity, 6));
+        body.addView(eventTypeCard, PageViewUtils.matchWrapWithTop(activity, 12));
+
         // Storage & retention section
         LinearLayout storageCard = buildRuleSectionCard();
         storageCard.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(14));
@@ -675,6 +713,12 @@ public final class NotificationArchivePageController {
                             ? "" : channelsInput.getText().toString().trim();
                     int retentionDays = parseRetentionDays(retentionInput.getText() == null
                             ? "" : retentionInput.getText().toString());
+                    Set<String> selectedRecordEventTypes = new HashSet<>();
+                    for (int i = 0; i < eventTypeFilters.length; i++) {
+                        if (eventTypeChecks[i].isChecked()) {
+                            selectedRecordEventTypes.add(eventTypeFilters[i].eventType);
+                        }
+                    }
                     activity.prefs().edit()
                             .putBoolean(PREF_APP_FILTER_ENABLED, appFilterSwitch.isChecked())
                             .putInt(PREF_APP_FILTER_MODE, draftAppMode[0])
@@ -685,6 +729,7 @@ public final class NotificationArchivePageController {
                             .putBoolean(PREF_CHANNEL_FILTER_ENABLED, channelFilterSwitch.isChecked())
                             .putInt(PREF_CHANNEL_FILTER_MODE, draftChannelMode[0])
                             .putString(PREF_CHANNEL_FILTER_CHANNELS, channelsText)
+                            .putStringSet(NotificationArchive.PREF_EVENT_TYPES, selectedRecordEventTypes)
                             .putInt(NotificationArchive.PREF_RETENTION_DAYS, retentionDays)
                             .apply();
                     SettingsStore.notifyChanged(activity);
