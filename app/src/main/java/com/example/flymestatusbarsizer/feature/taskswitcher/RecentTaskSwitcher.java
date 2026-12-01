@@ -181,7 +181,6 @@ public final class RecentTaskSwitcher {
         private final LinearLayout panel;
         private final AssistantPanelBlur panelBlur;
         private final RecyclerView rows;
-        private final RecyclerView.ItemAnimator rowAnimator;
         private final FrameLayout listContainer;
         private final ProgressBar loadingView;
         private final TextView emptyView;
@@ -196,6 +195,7 @@ public final class RecentTaskSwitcher {
         private boolean hasSnapshot;
         private boolean rowsDirty;
         private List<RecentTaskCard> pendingCards;
+        private List<AppMetadata> pendingMetadata;
         private int taskLoadId;
         private final Map<Integer, Drawable.ConstantState> moduleIconStates = new HashMap<>();
         private final TaskAdapter adapter = new TaskAdapter();
@@ -208,8 +208,12 @@ public final class RecentTaskSwitcher {
                 @Override public void onChange(boolean selfChange) {
                     lockedApps.clear();
                     lockedApps.addAll(FlymeRecentLockState.read(Popup.this.context));
-                    if (isCurrent()) renderRows();
-                    else rowsDirty = true;
+                    if (isCurrent() && rows.getScrollState() == RecyclerView.SCROLL_STATE_IDLE
+                            && !rows.isComputingLayout()) {
+                        renderRows();
+                    } else {
+                        rowsDirty = true;
+                    }
                 }
             };
             darkMode = (context.getResources().getConfiguration().uiMode
@@ -263,13 +267,18 @@ public final class RecentTaskSwitcher {
             rows = new RecyclerView(context);
             rows.setLayoutManager(new LinearLayoutManager(context));
             rows.setAdapter(adapter);
-            rowAnimator = rows.getItemAnimator();
-            rowAnimator.setMoveDuration(120L);
             rows.setItemAnimator(null);
             rows.setHasFixedSize(true);
             rows.setItemViewCacheSize(4);
             rows.setVerticalScrollBarEnabled(false);
             rows.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            rows.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        applyPendingUpdatesOnIdle();
+                    }
+                }
+            });
             rows.addItemDecoration(new RecyclerView.ItemDecoration() {
                 private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -378,7 +387,6 @@ public final class RecentTaskSwitcher {
             if (sideChanged || rowsDirty) renderRows();
             rows.stopScroll();
             ((LinearLayoutManager) rows.getLayoutManager()).scrollToPositionWithOffset(0, 0);
-            rows.setItemAnimator(rowAnimator);
             closeAllButton.setEnabled(!closingAll);
             panel.setVisibility(View.VISIBLE);
             root.setVisibility(View.VISIBLE);
@@ -402,7 +410,6 @@ public final class RecentTaskSwitcher {
             root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, width, height);
-            rowAnimator.endAnimations();
         }
 
         private void updatePanelLayout() {
@@ -473,12 +480,19 @@ public final class RecentTaskSwitcher {
             if (visible) updateListState();
             WORKER.execute(() -> {
                 List<RecentTaskCard> cards;
+                List<AppMetadata> metadataList;
                 try {
                     OneStepTaskAccess access = getTaskAccess(context);
                     cards = access.currentUserRecentTasks();
                     cards.addAll(access.secondaryTasks(cards));
-                    for (int i = 0; i < Math.min(9, cards.size()); i++)
-                        appMetadata(context, cards.get(i));
+                    metadataList = new ArrayList<>(cards.size());
+                    for (int i = 0; i < cards.size(); i++) {
+                        AppMetadata metadata = null;
+                        try {
+                            metadata = appMetadata(context, cards.get(i));
+                        } catch (Exception ignored) { }
+                        metadataList.add(metadata);
+                    }
                 } catch (Exception error) {
                     MAIN.post(() -> {
                         if (loadId != taskLoadId) return;
@@ -491,29 +505,72 @@ public final class RecentTaskSwitcher {
                     if (!attached || loadId != taskLoadId) return;
                     loading = false;
                     pendingCards = cards;
+                    pendingMetadata = metadataList;
                     if (pendingTaskRemoval != null || closingAll) return;
-                    if (isCurrent() || !hasSnapshot) {
-                        applyPendingTasks();
-                        if (isCurrent()) {
-                            rows.stopScroll();
-                            ((LinearLayoutManager) rows.getLayoutManager())
-                                    .scrollToPositionWithOffset(0, 0);
+                    if (isCurrent()) {
+                        if (!hasSnapshot || (rows.getScrollState() == RecyclerView.SCROLL_STATE_IDLE
+                                && !rows.isComputingLayout())) {
+                            applyPendingTasks();
+                            updateListState();
                         }
-                        if (visible) updateListState();
-                        else prepareLayout();
+                    } else if (!hasSnapshot) {
+                        applyPendingTasks();
+                        prepareLayout();
                     }
                 });
             });
         }
 
+        private void applyPendingUpdatesOnIdle() {
+            if (!isCurrent() || pendingTaskRemoval != null || closingAll) return;
+            if (rows.getScrollState() != RecyclerView.SCROLL_STATE_IDLE) return;
+            if (rows.isComputingLayout()) {
+                rows.post(this::applyPendingUpdatesOnIdle);
+                return;
+            }
+            if (pendingCards != null) {
+                applyPendingTasks();
+                updateListState();
+            }
+            if (rowsDirty) {
+                renderRows();
+            }
+        }
+
         private void applyPendingTasks() {
             if (pendingCards == null || pendingTaskRemoval != null || closingAll) return;
+            LinearLayoutManager layoutManager = (LinearLayoutManager) rows.getLayoutManager();
+            boolean preserveScroll = isCurrent() && !entries.isEmpty() && layoutManager != null;
+            long anchorId = RecyclerView.NO_ID;
+            int anchorOffset = 0;
+            boolean atTop = false;
+            int fallbackPos = 0;
+            if (preserveScroll) {
+                int firstPos = layoutManager.findFirstVisibleItemPosition();
+                if (firstPos != RecyclerView.NO_POSITION && firstPos < entries.size()) {
+                    View firstChild = layoutManager.findViewByPosition(firstPos);
+                    int topOffset = firstChild != null ? firstChild.getTop() - rows.getPaddingTop() : 0;
+                    if (firstPos == 0 && topOffset >= 0) {
+                        atTop = true;
+                    } else {
+                        anchorId = adapter.getItemId(firstPos);
+                        anchorOffset = topOffset;
+                        fallbackPos = firstPos;
+                    }
+                } else {
+                    atTop = true;
+                }
+            }
             List<TaskEntry> previous = new ArrayList<>(entries);
             List<TaskEntry> next = new ArrayList<>(pendingCards.size());
-            for (RecentTaskCard card : pendingCards) {
+            for (int i = 0; i < pendingCards.size(); i++) {
+                RecentTaskCard card = pendingCards.get(i);
+                AppMetadata preloaded = pendingMetadata != null && i < pendingMetadata.size()
+                        ? pendingMetadata.get(i) : null;
                 TaskEntry entry = null;
                 for (TaskEntry old : previous) {
-                    if (old.card.sameTask(card) && old.card.component.equals(card.component)
+                    if (old.metadataLoaded && old.card.sameTask(card)
+                            && old.card.component.equals(card.component)
                             && old.card.description.equals(card.description)
                             && old.card.lockPackageName.equals(card.lockPackageName)) {
                         entry = old;
@@ -523,11 +580,7 @@ public final class RecentTaskSwitcher {
                 }
                 if (entry == null) {
                     entry = new TaskEntry(card);
-                    AppMetadata metadata;
-                    synchronized (APP_METADATA) {
-                        metadata = APP_METADATA.get(card.userId + ":"
-                                + card.component.flattenToShortString());
-                    }
+                    AppMetadata metadata = preloaded != null ? preloaded : readCachedMetadata(card);
                     if (metadata != null) {
                         entry.label = metadata.label;
                         entry.icon = metadata.icon;
@@ -551,8 +604,30 @@ public final class RecentTaskSwitcher {
             entries.clear();
             entries.addAll(next);
             pendingCards = null;
+            pendingMetadata = null;
             hasSnapshot = true;
             changes.dispatchUpdatesTo(adapter);
+            if (preserveScroll && !entries.isEmpty()) {
+                if (atTop) {
+                    layoutManager.scrollToPositionWithOffset(0, 0);
+                } else {
+                    int targetPos = findPositionByStableId(anchorId);
+                    if (targetPos >= 0) {
+                        layoutManager.scrollToPositionWithOffset(targetPos, anchorOffset);
+                    } else {
+                        layoutManager.scrollToPositionWithOffset(
+                                Math.min(fallbackPos, entries.size() - 1), 0);
+                    }
+                }
+            }
+        }
+
+        private int findPositionByStableId(long stableId) {
+            if (stableId == RecyclerView.NO_ID) return -1;
+            for (int i = 0; i < entries.size(); i++) {
+                if (adapter.getItemId(i) == stableId) return i;
+            }
+            return -1;
         }
 
         private static OneStepTaskAccess getTaskAccess(Context context) throws ReflectiveOperationException {
@@ -560,8 +635,18 @@ public final class RecentTaskSwitcher {
             return taskAccess;
         }
 
+        private static String metadataKey(RecentTaskCard card) {
+            return card.userId + ":" + card.component.flattenToShortString();
+        }
+
+        private static AppMetadata readCachedMetadata(RecentTaskCard card) {
+            synchronized (APP_METADATA) {
+                return APP_METADATA.get(metadataKey(card));
+            }
+        }
+
         private static AppMetadata appMetadata(Context context, RecentTaskCard card) {
-            String key = card.userId + ":" + card.component.flattenToShortString();
+            String key = metadataKey(card);
             synchronized (APP_METADATA) {
                 AppMetadata cached = APP_METADATA.get(key);
                 if (cached != null) return cached;
@@ -586,9 +671,12 @@ public final class RecentTaskSwitcher {
                 try { icon = pm.getApplicationIcon(card.component.getPackageName()); }
                 catch (Exception ignoredAgain) { icon = context.getDrawable(android.R.drawable.sym_def_app_icon); }
             }
-            if (card.userId == com.example.flymestatusbarsizer.feature.tasks.OneStepRecentTasks.CLONE_USER_ID)
-                icon = pm.getUserBadgedIcon(icon,
-                        android.os.UserHandle.getUserHandleForUid(card.userId * 100000));
+            if (card.userId == com.example.flymestatusbarsizer.feature.tasks.OneStepRecentTasks.CLONE_USER_ID) {
+                try {
+                    icon = pm.getUserBadgedIcon(icon,
+                            android.os.UserHandle.getUserHandleForUid(card.userId * 100000));
+                } catch (Exception ignored) { }
+            }
             AppMetadata metadata = new AppMetadata(label, icon);
             synchronized (APP_METADATA) { APP_METADATA.put(key, metadata); }
             return metadata;
@@ -626,6 +714,9 @@ public final class RecentTaskSwitcher {
             TaskEntry entry;
             boolean arranged;
             boolean arrangedFromLeft;
+            boolean boundDarkMode;
+            boolean hasBoundAction;
+            boolean boundLocked;
 
             TaskViewHolder() {
                 super(new LinearLayout(context));
@@ -637,12 +728,10 @@ public final class RecentTaskSwitcher {
                 row.setLayoutParams(new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(ROW_HEIGHT_DP)));
                 row.setMinimumHeight(dp(ROW_HEIGHT_DP));
-                row.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x22287a78, 0x2877c6c1)), null, null));
                 name.setTextSize(12);
                 name.setSingleLine(true);
                 name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                name.setGravity(Gravity.CENTER_VERTICAL);
+                name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 name.setMinHeight(0);
                 name.setPadding(dp(4), 0, dp(4), 0);
                 name.setTooltipText("长按锁定或解锁");
@@ -660,8 +749,6 @@ public final class RecentTaskSwitcher {
                 actionButton.setMinimumWidth(0);
                 actionButton.setMinimumHeight(0);
                 actionButton.setPadding(dp(5), dp(5), dp(5), dp(5));
-                actionButton.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x243a8885, 0x3877c6c1)), null, null));
                 actionSlot.addView(actionButton,
                         new FrameLayout.LayoutParams(dp(TASK_SLOT_DP), dp(TASK_SLOT_DP), Gravity.CENTER));
                 actionSlot.setMinimumWidth(0);
@@ -672,19 +759,19 @@ public final class RecentTaskSwitcher {
                 miniWindow.setMinimumWidth(0);
                 miniWindow.setMinimumHeight(0);
                 miniWindow.setPadding(dp(5), dp(5), dp(5), dp(5));
-                miniWindow.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x18000000, 0x20ffffff)), null, null));
                 miniWindow.setTooltipText("以小窗打开");
+                setModuleIcon(miniWindow, R.drawable.ic_task_window, android.R.drawable.ic_menu_view);
                 miniWindowSlot.setMinimumWidth(0);
                 miniWindowSlot.setMinimumHeight(0);
                 miniWindowSlot.addView(miniWindow,
                         new FrameLayout.LayoutParams(dp(TASK_SLOT_DP), dp(TASK_SLOT_DP), Gravity.CENTER));
+                applyHolderTheme(this);
                 setButtonFeedback(actionButton);
                 setButtonFeedback(miniWindow);
                 name.setOnLongClickListener(view -> {
                     if (entry == null) return true;
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    toggleLock(entry, actionButton);
+                    toggleLock(this);
                     return true;
                 });
                 actionButton.setOnClickListener(view -> {
@@ -703,6 +790,27 @@ public final class RecentTaskSwitcher {
             }
         }
 
+        private void applyHolderTheme(TaskViewHolder holder) {
+            holder.boundDarkMode = darkMode;
+            holder.name.setTextColor(paletteColor(0xff222222, 0xfff1f3f4));
+            setRippleColor(holder.row, paletteColor(0x22287a78, 0x2877c6c1));
+            setRippleColor(holder.actionButton, paletteColor(0x243a8885, 0x3877c6c1));
+            setRippleColor(holder.miniWindow, paletteColor(0x18000000, 0x20ffffff));
+            ColorStateList iconTint = ColorStateList.valueOf(paletteColor(0xff444b50, 0xffe2e7eb));
+            holder.actionButton.setImageTintList(iconTint);
+            holder.miniWindow.setImageTintList(iconTint);
+        }
+
+        private static void setRippleColor(View view, int color) {
+            ColorStateList colors = ColorStateList.valueOf(color);
+            Drawable background = view.getBackground();
+            if (background instanceof RippleDrawable) {
+                ((RippleDrawable) background).setColor(colors);
+            } else {
+                view.setBackground(new RippleDrawable(colors, null, null));
+            }
+        }
+
         private final class TaskAdapter extends RecyclerView.Adapter<TaskViewHolder> {
             TaskAdapter() { setHasStableIds(true); }
 
@@ -713,11 +821,7 @@ public final class RecentTaskSwitcher {
             @Override public void onBindViewHolder(TaskViewHolder holder, int position) {
                 TaskEntry entry = entries.get(position);
                 if (!entry.metadataLoaded) {
-                    AppMetadata cached;
-                    synchronized (APP_METADATA) {
-                        cached = APP_METADATA.get(entry.card.userId + ":"
-                                + entry.card.component.flattenToShortString());
-                    }
+                    AppMetadata cached = readCachedMetadata(entry.card);
                     if (cached != null) {
                         entry.label = cached.label;
                         entry.icon = cached.icon;
@@ -729,19 +833,18 @@ public final class RecentTaskSwitcher {
                 holder.row.setTranslationX(0f);
                 holder.row.setEnabled(true);
                 holder.miniWindow.setEnabled(true);
+                if (holder.boundDarkMode != darkMode) {
+                    applyHolderTheme(holder);
+                }
                 holder.name.setText(entry.label);
-                holder.name.setTextColor(paletteColor(0xff222222, 0xfff1f3f4));
-                holder.row.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x22287a78, 0x2877c6c1)), null, null));
-                holder.actionButton.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x243a8885, 0x3877c6c1)), null, null));
-                holder.miniWindow.setBackground(new RippleDrawable(
-                        ColorStateList.valueOf(paletteColor(0x18000000, 0x20ffffff)), null, null));
-                holder.name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 holder.icon.setImageDrawable(entry.icon == null
                         ? context.getDrawable(android.R.drawable.sym_def_app_icon) : entry.icon);
-                setActionIcon(holder.actionButton, isLocked(entry.card));
-                setModuleIcon(holder.miniWindow, R.drawable.ic_task_window, android.R.drawable.ic_menu_view);
+                boolean locked = isLocked(entry.card);
+                if (!holder.hasBoundAction || holder.boundLocked != locked) {
+                    setActionIcon(holder.actionButton, locked);
+                    holder.hasBoundAction = true;
+                    holder.boundLocked = locked;
+                }
                 holder.miniWindow.setContentDescription("以小窗打开" + entry.label);
                 if (!holder.arranged || holder.arrangedFromLeft != fromLeft) {
                     holder.arranged = true;
@@ -767,7 +870,9 @@ public final class RecentTaskSwitcher {
                                 new LinearLayout.LayoutParams(dp(TASK_SLOT_DP), dp(TASK_CONTENT_HEIGHT_DP)));
                     }
                 }
-                requestMetadata(entry);
+                if (!entry.metadataLoaded) {
+                    requestMetadata(entry);
+                }
             }
 
             @Override public int getItemCount() { return entries.size(); }
@@ -790,8 +895,21 @@ public final class RecentTaskSwitcher {
                     entry.label = metadata.label;
                     entry.icon = metadata.icon;
                     int index = entries.indexOf(entry);
-                    if (isCurrent() && index >= 0) adapter.notifyItemChanged(index);
-                    else rowsDirty = true;
+                    if (isCurrent() && index >= 0) {
+                        RecyclerView.ViewHolder holder = rows.findViewHolderForAdapterPosition(index);
+                        if (holder instanceof TaskViewHolder) {
+                            TaskViewHolder taskHolder = (TaskViewHolder) holder;
+                            if (taskHolder.entry == entry) {
+                                taskHolder.name.setText(entry.label);
+                                taskHolder.icon.setImageDrawable(entry.icon == null
+                                        ? context.getDrawable(android.R.drawable.sym_def_app_icon)
+                                        : entry.icon);
+                                taskHolder.miniWindow.setContentDescription("以小窗打开" + entry.label);
+                            }
+                        }
+                    } else if (index >= 0) {
+                        rowsDirty = true;
+                    }
                 });
             });
         }
@@ -871,9 +989,9 @@ public final class RecentTaskSwitcher {
             return lockedApps.contains(FlymeRecentLockState.key(card));
         }
 
-        private void toggleLock(TaskEntry entry, ImageButton actionButton) {
-            if (closingAll || pendingTaskRemoval != null) return;
-            String taskKey = FlymeRecentLockState.key(entry.card);
+        private void toggleLock(TaskViewHolder holder) {
+            if (closingAll || pendingTaskRemoval != null || holder.entry == null) return;
+            String taskKey = FlymeRecentLockState.key(holder.entry.card);
             boolean locked;
             if (lockedApps.remove(taskKey)) {
                 locked = false;
@@ -881,7 +999,9 @@ public final class RecentTaskSwitcher {
                 lockedApps.add(taskKey);
                 locked = true;
             }
-            setActionIcon(actionButton, locked);
+            setActionIcon(holder.actionButton, locked);
+            holder.hasBoundAction = true;
+            holder.boundLocked = locked;
             FlymeRecentLockState.write(context, lockedApps);
         }
 
@@ -947,6 +1067,7 @@ public final class RecentTaskSwitcher {
             taskLoadId++;
             loading = false;
             pendingCards = null;
+            pendingMetadata = null;
             row.setEnabled(false);
             row.animate().alpha(0f).translationX(fromLeft ? -dp(6) : dp(6))
                     .setDuration(140L)
@@ -1041,6 +1162,7 @@ public final class RecentTaskSwitcher {
             taskLoadId++;
             loading = false;
             pendingCards = null;
+            pendingMetadata = null;
             WORKER.execute(() -> {
                 boolean failed;
                 try {
@@ -1089,7 +1211,6 @@ public final class RecentTaskSwitcher {
             panel.animate().withEndAction(null).cancel();
             rows.stopScroll();
             root.cancelPendingInputEvents();
-            rowAnimator.endAnimations();
             rows.setItemAnimator(null);
             for (int i = 0; i < rows.getChildCount(); i++) {
                 TaskViewHolder holder = (TaskViewHolder) rows.getChildViewHolder(rows.getChildAt(i));
@@ -1134,6 +1255,7 @@ public final class RecentTaskSwitcher {
             }
             entries.clear();
             pendingCards = null;
+            pendingMetadata = null;
         }
 
         private GradientDrawable background(int color, float radius, int stroke) {
