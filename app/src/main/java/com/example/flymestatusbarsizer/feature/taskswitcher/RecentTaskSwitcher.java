@@ -728,6 +728,8 @@ public final class RecentTaskSwitcher {
                 row.setLayoutParams(new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, dp(ROW_HEIGHT_DP)));
                 row.setMinimumHeight(dp(ROW_HEIGHT_DP));
+                row.setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(paletteColor(0x22287a78, 0x2877c6c1)), null, null));
                 name.setTextSize(12);
                 name.setSingleLine(true);
                 name.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -749,6 +751,8 @@ public final class RecentTaskSwitcher {
                 actionButton.setMinimumWidth(0);
                 actionButton.setMinimumHeight(0);
                 actionButton.setPadding(dp(5), dp(5), dp(5), dp(5));
+                actionButton.setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(paletteColor(0x243a8885, 0x3877c6c1)), null, null));
                 actionSlot.addView(actionButton,
                         new FrameLayout.LayoutParams(dp(TASK_SLOT_DP), dp(TASK_SLOT_DP), Gravity.CENTER));
                 actionSlot.setMinimumWidth(0);
@@ -760,6 +764,8 @@ public final class RecentTaskSwitcher {
                 miniWindow.setMinimumHeight(0);
                 miniWindow.setPadding(dp(5), dp(5), dp(5), dp(5));
                 miniWindow.setTooltipText("以小窗打开");
+                miniWindow.setBackground(new RippleDrawable(
+                        ColorStateList.valueOf(paletteColor(0x18000000, 0x20ffffff)), null, null));
                 setModuleIcon(miniWindow, R.drawable.ic_task_window, android.R.drawable.ic_menu_view);
                 miniWindowSlot.setMinimumWidth(0);
                 miniWindowSlot.setMinimumHeight(0);
