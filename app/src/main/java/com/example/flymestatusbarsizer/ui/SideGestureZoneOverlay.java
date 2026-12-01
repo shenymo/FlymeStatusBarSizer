@@ -1209,6 +1209,7 @@ public final class SideGestureZoneOverlay {
                                 SideGestureTargetStore.readRaw(prefs), choice.value);
                         boolean selected = choice.value == currentAction;
                         LinearLayout row = new LinearLayout(activity);
+                        row.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
                         row.setGravity(Gravity.CENTER_VERTICAL);
                         row.setPadding(Math.round(dp(12)), Math.round(dp(4)),
                                 Math.round(dp(6)), Math.round(dp(4)));
@@ -1217,6 +1218,7 @@ public final class SideGestureZoneOverlay {
                         selectedMark.setChecked(selected);
                         selectedMark.setClickable(false);
                         selectedMark.setFocusable(false);
+                        selectedMark.setFocusableInTouchMode(false);
                         selectedMark.setPadding(0, 0, 0, 0);
                         selectedMark.setButtonTintList(new ColorStateList(
                                 new int[][]{{android.R.attr.state_checked}, {}},
@@ -1266,10 +1268,9 @@ public final class SideGestureZoneOverlay {
                         }
                         row.addView(labels, new LinearLayout.LayoutParams(0,
                                 ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-                        TextView edit = activity.filledButton("编辑",
-                                activity.surfaceStrongColor(), activity.textColor());
+                        TextView edit = customTargetActionButton("编辑");
                         LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
-                                Math.round(dp(60)), Math.round(dp(38)));
+                                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         editParams.rightMargin = Math.round(dp(6));
                         row.addView(edit, editParams);
                         edit.setOnClickListener(v -> {
@@ -1278,10 +1279,9 @@ public final class SideGestureZoneOverlay {
                             if (targetForEdit != null) showCustomTargetEditor(targetForEdit,
                                     () -> refreshCategoryRef[0].run());
                         });
-                        TextView delete = activity.filledButton("删除",
-                                activity.surfaceStrongColor(), activity.textColor());
+                        TextView delete = customTargetActionButton("删除");
                         row.addView(delete, new LinearLayout.LayoutParams(
-                                Math.round(dp(60)), Math.round(dp(38))));
+                                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                         delete.setOnClickListener(v -> confirmDeleteCustomTarget(choice.value,
                                 () -> {
                                     if (refreshCategoryRef[0] != null) refreshCategoryRef[0].run();
@@ -1508,6 +1508,24 @@ public final class SideGestureZoneOverlay {
                 }
             });
             activity.attachDialogButtonHaptics(dialog);
+        }
+
+        /** Builds a compact single-line button for custom action list rows without clipping. */
+        private TextView customTargetActionButton(String label) {
+            TextView button = activity.filledButton(label,
+                    activity.surfaceStrongColor(), activity.textColor());
+            button.setFocusable(false);
+            button.setFocusableInTouchMode(false);
+            button.setSingleLine(true);
+            button.setMaxLines(1);
+            button.setTextSize(13f);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setMinHeight(Math.round(dp(36)));
+            button.setMinimumHeight(Math.round(dp(36)));
+            button.setPadding(Math.round(dp(12)), Math.round(dp(6)),
+                    Math.round(dp(12)), Math.round(dp(6)));
+            return button;
         }
 
         private void confirmDeleteCustomTarget(int targetId, Runnable onDeleted) {
