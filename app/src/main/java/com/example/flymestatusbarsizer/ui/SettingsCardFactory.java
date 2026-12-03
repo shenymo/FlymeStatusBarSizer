@@ -808,6 +808,13 @@ public final class SettingsCardFactory {
                 SettingsStore.DEFAULT_IME_TOOLBAR_ENABLED);
     }
 
+    public View createImeVerificationCodeSettingsCard() {
+        return activity.buildSectionCard(
+                "短信验证码自动复制",
+                null,
+                activity.imeToolbarEditor().buildVerificationCodeSettingsContent());
+    }
+
     public View createLauncherRecentsSettingsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);

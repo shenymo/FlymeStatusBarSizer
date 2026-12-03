@@ -3886,6 +3886,10 @@ public class MainActivity extends AppCompatActivity {
         return settingsCardFactory.createImeToolbarSettingsCard();
     }
 
+    public View createImeVerificationCodeSettingsCard() {
+        return settingsCardFactory.createImeVerificationCodeSettingsCard();
+    }
+
     public View createLauncherRecentsSettingsCard() {
         return settingsCardFactory.createLauncherRecentsSettingsCard();
     }

@@ -56,13 +56,8 @@ public final class ImeToolbarEditor {
         details.setOrientation(LinearLayout.VERTICAL);
 
         activity.addActionButtonRow(details, "输入法作用域",
-                "管理输入法和短信验证码自动复制的作用域。",
+                "管理已启用输入法的作用域。",
                 "管理", this::showImeScopes);
-        activity.addDivider(details);
-        activity.addSwitchRow(details, "验证码自动复制",
-                "识别短信验证码后自动复制到系统剪贴板。需在输入法作用域中启用电话服务。",
-                SettingsStore.KEY_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED,
-                SettingsStore.DEFAULT_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED);
         activity.addDivider(details);
         MaterialSwitch expansionSwitch = activity.addSwitchRow(details, "拓展栏",
                 "在主工具栏上方显示文字栏。",
@@ -135,31 +130,60 @@ public final class ImeToolbarEditor {
         return details;
     }
 
+    public LinearLayout buildVerificationCodeSettingsContent() {
+        LinearLayout details = new LinearLayout(activity);
+        details.setOrientation(LinearLayout.VERTICAL);
+
+        activity.addActionButtonRow(details, "电话服务作用域",
+                "管理短信验证码自动复制使用的电话服务作用域。",
+                "管理", this::showPhoneScope);
+        activity.addDivider(details);
+        activity.addSwitchRow(details, "验证码自动复制",
+                "识别短信验证码后自动复制到系统剪贴板。",
+                SettingsStore.KEY_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED,
+                SettingsStore.DEFAULT_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED);
+        return details;
+    }
+
     private void showImeScopes() {
-        activity.showToast("正在读取输入法作用域…");
+        showScopeDialog(false);
+    }
+
+    private void showPhoneScope() {
+        showScopeDialog(true);
+    }
+
+    private void showScopeDialog(boolean phoneOnly) {
+        activity.showToast(phoneOnly ? "正在读取电话服务作用域…" : "正在读取输入法作用域…");
         new Thread(() -> {
             Set<String> enabledScope = RemoteSettingsSync.readEnabledScope();
-            InputMethodManager manager = (InputMethodManager)
-                    activity.getSystemService(InputMethodService.INPUT_METHOD_SERVICE);
-            List<InputMethodInfo> inputMethods = manager == null
-                    ? new ArrayList<>() : manager.getEnabledInputMethodList();
-            activity.runOnUiThread(() -> renderImeScopes(inputMethods, enabledScope));
+            List<InputMethodInfo> inputMethods = new ArrayList<>();
+            if (!phoneOnly) {
+                InputMethodManager manager = (InputMethodManager)
+                        activity.getSystemService(InputMethodService.INPUT_METHOD_SERVICE);
+                if (manager != null) {
+                    inputMethods = manager.getEnabledInputMethodList();
+                }
+            }
+            List<InputMethodInfo> scopes = inputMethods;
+            activity.runOnUiThread(() -> renderScopes(scopes, enabledScope, phoneOnly));
         }, "ime-scope-reader").start();
     }
 
-    private void renderImeScopes(List<InputMethodInfo> inputMethods, Set<String> enabledScope) {
+    private void renderScopes(List<InputMethodInfo> inputMethods, Set<String> enabledScope,
+            boolean phoneOnly) {
         if (enabledScope == null) {
             activity.showToast("无法连接 LSPosed 服务，请确认模块已启用后重试");
             return;
         }
-        if (inputMethods.isEmpty()) {
+        if (!phoneOnly && inputMethods.isEmpty()) {
             activity.showToast("系统没有已启用的输入法");
             return;
         }
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         Set<String> displayedPackages = new HashSet<>();
-        if (displayedPackages.add(PHONE_PACKAGE)) {
+        if (phoneOnly && displayedPackages.add(PHONE_PACKAGE)) {
             addScopeCheckbox(list, "电话服务（短信验证码自动复制）", PHONE_PACKAGE,
                     enabledScope.contains(PHONE_PACKAGE));
         }
@@ -175,7 +199,7 @@ public final class ImeToolbarEditor {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(list);
         new android.app.AlertDialog.Builder(activity)
-                .setTitle("输入法作用域")
+                .setTitle(phoneOnly ? "电话服务作用域" : "输入法作用域")
                 .setView(scroll)
                 .setPositiveButton("完成", null)
                 .show();
