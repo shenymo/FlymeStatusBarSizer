@@ -35,6 +35,7 @@ public final class SettingsStore {
 
     public static final String KEY_COLOR_PICKER_PALETTE = "color_picker_palette";
     public static final String KEY_ENABLED = "enabled";
+    public static final String KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED = "status_bar_double_tap_lock_enabled";
     public static final String KEY_STATUS_BAR_TINT_ENABLED = "status_bar_tint_enabled";
     public static final String KEY_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT =
             "status_bar_system_color_opacity_tenth_percent";
@@ -664,6 +665,7 @@ public final class SettingsStore {
     public static final String KEY_TELEPHONY_DEBUG_SLOT2_NETWORK_PROFILE = "telephony_debug_slot2_network_profile";
     public static final String KEY_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL = "telephony_debug_slot2_signal_level";
     public static final boolean DEFAULT_ENABLED = false;
+    public static final boolean DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED = false;
     public static final boolean DEFAULT_STATUS_BAR_TINT_ENABLED = false;
     public static final int DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT = 902;
     public static final boolean DEFAULT_HIDE_IDLE_CAMERA_CUTOUT = false;
@@ -1125,6 +1127,7 @@ public final class SettingsStore {
             CircleBatteryAnimationConfig.LEGACY_RAINBOW,
 
             KEY_ENABLED,
+            KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
             KEY_STATUS_BAR_TINT_ENABLED,
             KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
             KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
@@ -1858,6 +1861,8 @@ public final class SettingsStore {
                 return DEFAULT_ONE_HANDED_WORKSPACE_DEFAULT_SIDEBAR_ENABLED;
             case KEY_ENABLED:
                 return DEFAULT_ENABLED;
+            case KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED:
+                return DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
             case KEY_STATUS_BAR_TINT_ENABLED:
                 return DEFAULT_STATUS_BAR_TINT_ENABLED;
             case KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED:

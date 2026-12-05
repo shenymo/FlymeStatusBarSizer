@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import android.widget.LinearLayout;
 
@@ -11,6 +12,13 @@ public final class SystemInteractionPageController {
     public static void bind(MainActivity activity, LinearLayout root) {
         root.addView(activity.createMBackActionSettingsCard(), PageViewUtils.matchWrap());
         root.addView(activity.createSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        LinearLayout otherGestures = new LinearLayout(activity);
+        otherGestures.setOrientation(LinearLayout.VERTICAL);
+        activity.addSwitchRow(otherGestures, "双击状态栏锁屏", null,
+                SettingsStore.KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
+                SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED);
+        root.addView(activity.buildSectionCard("其他手势", null, otherGestures),
+                PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createOneHandedModeSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWindowModeSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createCarLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));

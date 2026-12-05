@@ -29,6 +29,7 @@ import com.example.flymestatusbarsizer.feature.signal.SignalPreviewPainter;
 import com.example.flymestatusbarsizer.feature.statusbar.IconMetrics;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTintHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibilityHooks;
+import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTapHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.CameraCutoutHooks;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconDrawable;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconRenderer;
@@ -346,6 +347,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     private void installStatusBarHooks(ClassLoader loader) {
         ConnectionRateHooks.install(this, loader);
         StatusBarIconVisibilityHooks.install(this, loader);
+        StatusBarTapHooks.install(this, loader);
         com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.install(this, loader);
         hookStatusIconContainerTranslations(loader);
         hookStatusBarIconConstructors(loader);

@@ -40,6 +40,7 @@ public final class ModuleConfig {
     private static final Runnable CONFIG_CHANGE_DISPATCH_RUNNABLE = ModuleConfig::notifyConfigChanged;
 
     public boolean enabled = SettingsStore.DEFAULT_ENABLED;
+    public boolean statusBarDoubleTapLockEnabled = SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
     public Set<String> hiddenStatusBarSlots = Collections.emptySet();
     public boolean shareTargetsEnabled = SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED;
     public ShareTargetProfiles shareTargetProfiles = new ShareTargetProfiles();
@@ -577,6 +578,9 @@ public final class ModuleConfig {
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_TARGET_ORDER, ""),
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_HIDDEN_TARGETS, ""));
             config.enabled = SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
+            config.statusBarDoubleTapLockEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
+                    SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED);
             config.hiddenStatusBarSlots = StatusBarIconVisibility.readHiddenSlots(
                     key -> SettingsStore.readBoolean(prefs, key, false));
             config.statusBarTintEnabled = SettingsStore.readBoolean(prefs,
