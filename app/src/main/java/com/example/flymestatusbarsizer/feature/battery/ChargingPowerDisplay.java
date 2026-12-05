@@ -1,5 +1,6 @@
 package com.example.flymestatusbarsizer.feature.battery;
 
+import android.animation.ValueAnimator;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -15,6 +16,7 @@ import android.util.TypedValue;
 import android.view.Display;
 import android.view.View;
 import android.view.ViewTreeObserver;
+import android.view.animation.PathInterpolator;
 
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 
@@ -33,6 +35,8 @@ import java.util.function.Consumer;
 
 public final class ChargingPowerDisplay implements View.OnAttachStateChangeListener {
     private static final long SAMPLE_INTERVAL_MS = 1_500;
+    private static final long MORPH_DURATION_MS = 220L;
+    private static final PathInterpolator MORPH_INTERPOLATOR = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
     private static final File BATTERY_VOLTAGE = new File("/sys/class/power_supply/battery/voltage_now");
     private static final PowerSampler SAMPLER = new PowerSampler();
     private static boolean voltageFileReadable = true;
@@ -42,6 +46,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     private final PowerManager power;
     private final Consumer<View> onSizeChanged;
     private final ChargingPowerIconPainter painter = new ChargingPowerIconPainter();
+    private final ValueAnimator morphAnimator = new ValueAnimator();
     private final Rect bounds = new Rect();
     private final Rect preferredSize = new Rect();
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::reconcile;
@@ -51,6 +56,8 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     private boolean alwaysEnabled;
     private boolean charging;
     private String label;
+    private String fadingLabel;
+    private float pillFraction;
     private int fontWeight;
     private float textSizePx;
 
@@ -59,6 +66,14 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         context = view.getContext();
         power = context.getSystemService(PowerManager.class);
         this.onSizeChanged = onSizeChanged;
+        morphAnimator.setDuration(MORPH_DURATION_MS);
+        morphAnimator.setInterpolator(MORPH_INTERPOLATOR);
+        morphAnimator.addUpdateListener(animation -> {
+            pillFraction = (float) animation.getAnimatedValue();
+            if (pillFraction == 0f) fadingLabel = null;
+            View current = target.get();
+            if (current != null) updateSizeAndInvalidate(current);
+        });
         view.addOnAttachStateChangeListener(this);
     }
 
@@ -108,8 +123,10 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     }
 
     void draw(Canvas canvas, Rect bounds, int level, int tint, int drawableAlpha) {
-        if (label != null) {
-            painter.draw(canvas, bounds, label, level, textSizePx, fontWeight, tint, drawableAlpha, charging);
+        String painterLabel = activePainterLabel();
+        if (painterLabel != null) {
+            painter.draw(canvas, bounds, painterLabel, pillFraction, level, textSizePx, fontWeight,
+                    tint, drawableAlpha, charging);
         }
     }
 
@@ -138,7 +155,9 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     }
 
     private void reconcile() {
-        if (observer != null) SAMPLER.reconcile();
+        if (observer == null) return;
+        if (morphAnimator.isStarted() && !isVisible()) morphAnimator.end();
+        SAMPLER.reconcile();
     }
 
     private void setPowerLabel(String powerLabel, boolean charging) {
@@ -148,19 +167,39 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
 
     private void setLabel(String next, boolean charging) {
         if (Objects.equals(label, next) && this.charging == charging) return;
+        String previousLabel = label;
         label = next;
         this.charging = charging;
         View view = target.get();
+        boolean hadPower = previousLabel != null && !previousLabel.isEmpty();
+        boolean hasPower = next != null && !next.isEmpty();
+        float targetFraction = hasPower ? 1f : 0f;
+        if (next == null || previousLabel == null || !isVisible()) {
+            morphAnimator.cancel();
+            fadingLabel = null;
+            pillFraction = targetFraction;
+        } else if (hadPower != hasPower) {
+            morphAnimator.cancel();
+            fadingLabel = hasPower ? null : previousLabel;
+            morphAnimator.setFloatValues(pillFraction, targetFraction);
+            morphAnimator.start();
+            return;
+        }
         if (view != null) updateSizeAndInvalidate(view);
+    }
+
+    private String activePainterLabel() {
+        return fadingLabel != null ? fadingLabel : label;
     }
 
     private void updateSizeAndInvalidate(View view) {
         int previousWidth = width();
         int previousHeight = height();
-        if (label == null) {
+        String painterLabel = activePainterLabel();
+        if (painterLabel == null) {
             preferredSize.setEmpty();
         } else {
-            painter.measure(label, textSizePx, fontWeight, preferredSize);
+            painter.measure(painterLabel, pillFraction, textSizePx, fontWeight, preferredSize);
         }
         if (previousWidth != width() || previousHeight != height()) onSizeChanged.accept(view);
         view.invalidate();
@@ -300,6 +339,13 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
 
     private static boolean isCharging(Intent state) {
         return plugType(state) != 0 && batteryStatus(state) == BatteryManager.BATTERY_STATUS_CHARGING;
+    }
+
+    public record BatteryState(boolean pluggedIn, boolean charging) {}
+
+    public static BatteryState readBatteryState(Context context) {
+        Intent state = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return state == null ? null : new BatteryState(plugType(state) != 0, isCharging(state));
     }
 
     private record Reading(double watts, boolean charging) {}

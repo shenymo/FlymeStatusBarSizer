@@ -2101,11 +2101,24 @@ public class FlymeStatusBarSizer extends XposedModule {
                     boolean.class);
             method.setAccessible(true);
             hook(method).intercept(chain -> {
-                Object result = chain.proceed();
                 Object target = chain.getThisObject();
-                if (target instanceof View) {
-                    syncBatteryViewAfterStateChange((View) target);
+                if (!(target instanceof View batteryView)) {
+                    return chain.proceed();
                 }
+                ModuleConfig config = ModuleConfig.load(batteryView.getContext());
+                boolean pluggedIn = (boolean) chain.getArg(1);
+                boolean charging = (boolean) chain.getArg(2);
+                ChargingPowerDisplay.BatteryState corrected = resolveCorrectedBatteryStateIfNeeded(
+                        batteryView, config, pluggedIn, charging);
+                Object result = corrected == null
+                        ? chain.proceed()
+                        : chain.proceed(new Object[]{
+                                chain.getArg(0),
+                                corrected.pluggedIn(),
+                                corrected.charging(),
+                                chain.getArg(3)
+                        });
+                syncBatteryViewAfterStateChange(batteryView, config);
                 return result;
             });
         } catch (Throwable t) {
@@ -3128,11 +3141,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         return changed;
     }
 
-    private static void syncBatteryViewAfterStateChange(View batteryView) {
-        if (batteryView == null) {
-            return;
-        }
-        ModuleConfig config = ModuleConfig.load(batteryView.getContext());
+    private static void syncBatteryViewAfterStateChange(View batteryView, ModuleConfig config) {
         syncChargingPowerView(batteryView, config);
         if (!isBatteryCodeDrawEnabled(config)) {
             return;
@@ -3212,8 +3221,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                         ? ReflectUtils.getIntField(view, "mLastLevel", -1) >= 0
                         : ReflectUtils.getBooleanField(view, "mLastPlugged", false)
                                 && ReflectUtils.getBooleanField(view, "mCharging", false));
-        if (display == null && enabled && view.getParent() instanceof View parent
-                && "system_icons".equals(getSystemUiIdName(parent))) {
+        if (display == null && enabled && isStatusIconsBattery(view)) {
             display = new ChargingPowerDisplay(view, FlymeStatusBarSizer::onChargingPowerSizeChanged);
             state = rememberBatteryViewState(view);
             state.chargingPower = display;
@@ -3221,6 +3229,54 @@ public class FlymeStatusBarSizer extends XposedModule {
             if (state.phoneStatusBarBattery) display.setStatusBarVisible(STATUS_BAR_WINDOW_SHOWING);
         }
         if (display != null) display.update(enabled, config);
+    }
+
+    private static boolean isStatusIconsBattery(View view) {
+        return view.getParent() instanceof View parent
+                && "system_icons".equals(getSystemUiIdName(parent));
+    }
+
+    private static ChargingPowerDisplay.BatteryState resolveCorrectedBatteryStateIfNeeded(
+            View batteryView, ModuleConfig config, boolean reportedPlugged, boolean reportedCharging) {
+        if ((!reportedPlugged && !reportedCharging)
+                || !config.enabled || !config.batteryChargingPowerEnabled
+                || !isStatusIconsBattery(batteryView)) {
+            return null;
+        }
+        ChargingPowerDisplay.BatteryState actual =
+                ChargingPowerDisplay.readBatteryState(batteryView.getContext());
+        if (actual == null) {
+            return null;
+        }
+        boolean correctedPlugged = reportedPlugged && actual.pluggedIn();
+        boolean correctedCharging = reportedCharging && actual.charging();
+        if (correctedPlugged == reportedPlugged && correctedCharging == reportedCharging) {
+            return null;
+        }
+        return new ChargingPowerDisplay.BatteryState(correctedPlugged, correctedCharging);
+    }
+
+    private static void clearStaleBatteryChargingStateIfNeeded(View batteryView, ModuleConfig config) {
+        boolean reportedPlugged = ReflectUtils.getBooleanField(batteryView, "mLastPlugged", false);
+        boolean reportedCharging = ReflectUtils.getBooleanField(batteryView, "mCharging", false);
+        ChargingPowerDisplay.BatteryState corrected = resolveCorrectedBatteryStateIfNeeded(
+                batteryView, config, reportedPlugged, reportedCharging);
+        if (corrected == null) {
+            return;
+        }
+        int level = ReflectUtils.getIntField(batteryView, "mLastLevel", -1);
+        if (level < 0) {
+            return;
+        }
+        boolean quickCharging = ReflectUtils.getBooleanField(batteryView, "mQuickCharging", false);
+        ReflectUtils.invokeMethod(
+                batteryView,
+                "onBatteryLevelChanged",
+                new Class[]{int.class, boolean.class, boolean.class, boolean.class},
+                level,
+                corrected.pluggedIn(),
+                corrected.charging(),
+                quickCharging);
     }
 
     private static boolean isPhoneStatusBarBattery(View view) {
@@ -6649,6 +6705,9 @@ public class FlymeStatusBarSizer extends XposedModule {
                     ReflectUtils.invokeMethod(
                             batteryView, "apply", new Class[]{boolean.class}, true);
                     batteryView.requestLayout();
+                }
+                if (!config.batteryPowerAlwaysEnabled && state.chargingPower != null) {
+                    clearStaleBatteryChargingStateIfNeeded(batteryView, config);
                 }
                 syncChargingPowerView(batteryView, config);
                 if (showingChargingPower(batteryView) != null) batteryView.invalidate();
