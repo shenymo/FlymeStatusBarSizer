@@ -43,7 +43,9 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.divider.MaterialDivider;
@@ -1960,6 +1962,26 @@ public final class NotificationArchivePageController {
             addDetailLine(body, "记录 ID", String.valueOf(info.id));
         }
 
+        MaterialButton addRuleButton = new MaterialButton(
+                activity, null, com.google.android.material.R.attr.materialButtonStyle);
+        addRuleButton.setText("添加规则");
+        addRuleButton.setTextColor(activity.primaryDeepColor());
+        addRuleButton.setTextSize(14);
+        addRuleButton.setTypeface(MEDIUM_TYPEFACE);
+        addRuleButton.setGravity(Gravity.CENTER);
+        addRuleButton.setMinHeight(activity.dp(40));
+        addRuleButton.setCornerRadius(activity.dp(20));
+        addRuleButton.setBackgroundTintList(
+                ColorStateList.valueOf(activity.primaryContainerColor()));
+        addRuleButton.setInsetTop(0);
+        addRuleButton.setInsetBottom(0);
+        activity.setTapClickListener(addRuleButton, v -> {
+            ArchiveRulePrefill prefill = buildArchiveRulePrefill(row, payload, info);
+            NotificationRulesEditor.showAddRule(
+                    activity, prefill.rule, prefill.suggestedTitle, null);
+        });
+        body.addView(addRuleButton, PageViewUtils.matchWrapWithTop(activity, 12));
+
         String title = TextUtils.isEmpty(info.packageName) ? "事件详情" : resolveAppLabel(info.packageName);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
@@ -2447,6 +2469,114 @@ public final class NotificationArchivePageController {
         InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
         if (imm != null) {
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
+    private static ArchiveRulePrefill buildArchiveRulePrefill(
+            NotificationArchive.Row row,
+            String payload,
+            DetailInfo info) {
+        String packageName = info.packageName == null ? "" : info.packageName.trim();
+        if (packageName.isEmpty()) {
+            packageName = null;
+        }
+        String channelId = info.channel == null ? "" : info.channel.trim();
+        if (channelId.isEmpty()) {
+            channelId = null;
+        }
+        String suggestedTitle = info.title == null ? "" : info.title.trim();
+
+        Integer notificationId = null;
+        String tag = null;
+        String jsonText = resolveJsonPayload(row, payload);
+        if (!jsonText.isEmpty()) {
+            try {
+                JSONObject root = new JSONObject(jsonText);
+                JSONObject notification = root.optJSONObject("notification");
+                JSONObject source = notification != null ? notification : root;
+                JSONObject fallback = source != root ? source : null;
+                notificationId = firstInt(root, fallback, "id", "notificationId", "notification_id");
+                String parsedTag = firstNonEmpty(root, fallback, "tag", "notificationTag", "notification_tag");
+                if (!parsedTag.isEmpty()) {
+                    tag = parsedTag;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        NotificationRules.Rule rule = new NotificationRules.Rule(
+                NotificationRules.Action.HIDE_ICON,
+                packageName,
+                channelId,
+                null,
+                notificationId,
+                tag);
+        return new ArchiveRulePrefill(rule, suggestedTitle);
+    }
+
+    private static String resolveJsonPayload(NotificationArchive.Row row, String payload) {
+        if (payload != null) {
+            String trimmed = payload.trim();
+            if (trimmed.startsWith("{")) {
+                return trimmed;
+            }
+        }
+        if (row != null && row.payload != null) {
+            String trimmed = row.payload.trim();
+            if (trimmed.startsWith("{")) {
+                return trimmed;
+            }
+        }
+        return "";
+    }
+
+    private static Integer firstInt(JSONObject primary, JSONObject secondary, String... keys) {
+        for (JSONObject obj : new JSONObject[]{primary, secondary}) {
+            if (obj == null) {
+                continue;
+            }
+            for (String key : keys) {
+                if (!obj.has(key) || obj.isNull(key)) {
+                    continue;
+                }
+                Integer value = unwrapInt(obj.opt(key));
+                if (value != null) {
+                    return value;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Integer unwrapInt(Object raw) {
+        if (raw == null || raw == JSONObject.NULL) {
+            return null;
+        }
+        if (raw instanceof JSONObject) {
+            JSONObject obj = (JSONObject) raw;
+            return obj.has("value") ? unwrapInt(obj.opt("value")) : null;
+        }
+        if (raw instanceof Number) {
+            return Integer.valueOf(((Number) raw).intValue());
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty() || "null".equals(text)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(Integer.parseInt(text));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private static final class ArchiveRulePrefill {
+        final NotificationRules.Rule rule;
+        final String suggestedTitle;
+
+        ArchiveRulePrefill(NotificationRules.Rule rule, String suggestedTitle) {
+            this.rule = rule;
+            this.suggestedTitle = suggestedTitle;
         }
     }
 

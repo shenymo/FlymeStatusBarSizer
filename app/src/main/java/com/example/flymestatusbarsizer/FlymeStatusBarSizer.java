@@ -23,6 +23,7 @@ import com.example.flymestatusbarsizer.feature.mback.MBackHooks;
 import com.example.flymestatusbarsizer.feature.mzsafe.MzSafeOptimizationHooks;
 import com.example.flymestatusbarsizer.feature.network.ConnectionRateHooks;
 import com.example.flymestatusbarsizer.feature.notification.NotificationHooks;
+import com.example.flymestatusbarsizer.feature.notification.NotificationRuleHooks;
 import com.example.flymestatusbarsizer.feature.onemind.OneMindPerfHooks;
 import com.example.flymestatusbarsizer.feature.signal.SignalIconDrawable;
 import com.example.flymestatusbarsizer.feature.signal.SignalPreviewPainter;
@@ -240,6 +241,11 @@ public class FlymeStatusBarSizer extends XposedModule {
     @Override
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
         MODULE = this;
+        ModuleConfig.attachToModule(this, true);
+        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
+            ModuleConfig.setConfigChangedCallback(NotificationRuleHooks::refreshServer);
+            NotificationRuleHooks.installServer(this, param.getClassLoader());
+        }
         ResolverQueryHooks.install(this, param.getClassLoader());
         OneStepFlowLog.info("server_lifecycle",
                 "phase=onSystemServerStarting pid=" + android.os.Process.myPid());
@@ -263,7 +269,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         MODULE = this;
         ModuleConfig.setConfigChangedCallback(FlymeStatusBarSizer::scheduleConfigChangedRefresh);
-        ModuleConfig.attachToModule(this);
+        ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
         if (PACKAGE_INSTALLER.equals(packageName) && !isPackageInstallerSafetyBypassEnabled()) {
             return;
         }
@@ -327,6 +333,9 @@ public class FlymeStatusBarSizer extends XposedModule {
         installStatusBarHooks(loader);
         installSignalHooks(loader);
         NotificationHooks.install(this, loader);
+        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
+            NotificationRuleHooks.installSystemUi(this, loader);
+        }
         MBackHooks.install(this, loader);
         AssistantHooks.installSystemUi(this, loader);
         installBatteryHooks(loader);
@@ -6540,6 +6549,9 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static void scheduleConfigChangedRefresh() {
+        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
+            NotificationRuleHooks.refreshServer();
+        }
         NotificationHooks.syncAnipBundle();
         NotificationHooks.clearRenderedNotificationAppIconCache();
         // The artwork for a package can switch between ANIP and the desktop icon, so the icons already
@@ -6560,6 +6572,9 @@ public class FlymeStatusBarSizer extends XposedModule {
         com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.refresh();
         StatusBarTintHooks.refresh();
         StatusBarIconVisibilityHooks.refresh();
+        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
+            NotificationRuleHooks.refreshSystemUi();
+        }
         com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.refresh();
         CameraCutoutHooks.refresh();
         clearBatteryTintSourceCache();

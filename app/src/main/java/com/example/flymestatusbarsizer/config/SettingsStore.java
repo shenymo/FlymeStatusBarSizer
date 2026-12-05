@@ -606,6 +606,8 @@ public final class SettingsStore {
     public static final String KEY_LAUNCHER_AICY_ENTRY_TEXT = "launcher_aicy_entry_text";
     public static final String KEY_LAUNCHER_AICY_ENTRY_TARGET = "launcher_aicy_entry_target";
     public static final String KEY_LAUNCHER_FOLDER_BG_COLOR = "launcher_folder_bg_color";
+    public static final String KEY_NOTIFICATION_RULES_ENABLED = "notification_rules_enabled";
+    public static final boolean DEFAULT_NOTIFICATION_RULES_ENABLED = false;
     public static final String KEY_NOTIFICATION_SYSTEM_BLUR_ONLY_ENABLED =
             "notification_system_blur_only_enabled";
     public static final String KEY_NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_MODE =
@@ -1170,6 +1172,7 @@ public final class SettingsStore {
             KEY_MBACK_NAV_BAR_TRANSPARENT,
             KEY_MBACK_NAVIGATION_ENABLED,
             KEY_NOTIFICATION_APP_ICON_ENABLED,
+            KEY_NOTIFICATION_RULES_ENABLED,
             KEY_ANIP_ICON_ENABLED,
             KEY_NOTIFICATION_CARD_CORNER_RADIUS_ENABLED,
             KEY_LAUNCHER_RECENTS_CARD_CORNER_RADIUS_ENABLED,
@@ -1202,6 +1205,7 @@ public final class SettingsStore {
     });
 
     public static final String[] STRING_KEYS = {
+            com.example.flymestatusbarsizer.feature.notification.NotificationRules.KEY,
             KEY_BATTERY_ICON_LIBRARY,
             KEY_STATUS_BAR_SILENT_ICON_LIBRARY,
             KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY,
@@ -1953,6 +1957,8 @@ public final class SettingsStore {
                 return DEFAULT_MBACK_NAVIGATION_ENABLED;
             case KEY_NOTIFICATION_APP_ICON_ENABLED:
                 return DEFAULT_NOTIFICATION_APP_ICON_ENABLED;
+            case KEY_NOTIFICATION_RULES_ENABLED:
+                return DEFAULT_NOTIFICATION_RULES_ENABLED;
             case KEY_ANIP_ICON_ENABLED:
                 return DEFAULT_ANIP_ICON_ENABLED;
             case KEY_NOTIFICATION_CARD_CORNER_RADIUS_ENABLED:

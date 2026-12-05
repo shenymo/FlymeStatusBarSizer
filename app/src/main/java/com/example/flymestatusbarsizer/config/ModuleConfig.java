@@ -8,6 +8,7 @@ import com.example.flymestatusbarsizer.feature.battery.CircleBatteryAnimationCon
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibility;
+import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
@@ -22,6 +23,7 @@ import android.util.Log;
 import io.github.libxposed.api.XposedModule;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 public final class ModuleConfig {
@@ -30,6 +32,7 @@ public final class ModuleConfig {
 
     private static volatile Context systemUiContext;
     private static volatile SharedPreferences remotePrefs;
+    private static volatile boolean notificationRulesEnabledForProcess;
     private static volatile SharedPreferences.OnSharedPreferenceChangeListener remotePrefsListener;
     private static volatile Runnable configChangedCallback;
     private static volatile ModuleConfig activeConfig;
@@ -42,6 +45,7 @@ public final class ModuleConfig {
     public boolean enabled = SettingsStore.DEFAULT_ENABLED;
     public boolean statusBarDoubleTapLockEnabled = SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
     public Set<String> hiddenStatusBarSlots = Collections.emptySet();
+    public List<NotificationRules.Rule> notificationRules = List.of();
     public boolean shareTargetsEnabled = SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED;
     public ShareTargetProfiles shareTargetProfiles = new ShareTargetProfiles();
     public ShareTargetRules shareTargetRules = ShareTargetRules.EMPTY;
@@ -506,14 +510,28 @@ public final class ModuleConfig {
     }
 
     public static void attachToModule(XposedModule module) {
+        attachToModule(module, false);
+    }
+
+    public static void attachToModule(XposedModule module, boolean initializeNotificationRules) {
         if (module == null) {
             return;
         }
         try {
-            updateRemotePreferences(module.getRemotePreferences(SettingsStore.PREFS));
+            SharedPreferences prefs = module.getRemotePreferences(SettingsStore.PREFS);
+            if (initializeNotificationRules && prefs != null) {
+                notificationRulesEnabledForProcess = SettingsStore.readBoolean(prefs,
+                        SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
+                        SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED);
+            }
+            updateRemotePreferences(prefs);
         } catch (Throwable t) {
             Log.w(TAG, "Failed to obtain remote preferences from Xposed runtime", t);
         }
+    }
+
+    public static boolean areNotificationRulesEnabledForProcess() {
+        return notificationRulesEnabledForProcess;
     }
 
     private static void updateRemotePreferences(SharedPreferences prefs) {
@@ -578,6 +596,10 @@ public final class ModuleConfig {
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_TARGET_ORDER, ""),
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_HIDDEN_TARGETS, ""));
             config.enabled = SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
+            if (config.enabled && notificationRulesEnabledForProcess) {
+                config.notificationRules = NotificationRules.parse(
+                        SettingsStore.readString(prefs, NotificationRules.KEY, ""));
+            }
             config.statusBarDoubleTapLockEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
                     SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED);

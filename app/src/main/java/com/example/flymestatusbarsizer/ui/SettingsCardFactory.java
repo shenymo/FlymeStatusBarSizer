@@ -166,9 +166,18 @@ public final class SettingsCardFactory {
         LinearLayout.LayoutParams optionsLp = activity.matchWrapWithTop(10);
         optionsLp.leftMargin = activity.dp(12);
         content.addView(appIconOptions, optionsLp);
+        activity.addDivider(content);
+        activity.addSwitchRow(content, "启用通知规则", null,
+                SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
+                SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED,
+                (buttonView, isChecked) -> activity.showToast("重启系统生效"));
+        activity.addDivider(content);
+        activity.addActionButtonRow(content, "通知规则",
+                "按条件只隐藏图标或完全屏蔽通知。",
+                "管理", () -> NotificationRulesEditor.showRulesPage(activity));
         return activity.buildSectionCard(
                 "通知图标",
-                "只调整第三方应用通知图标的来源、大小和边距。",
+                "调整第三方应用通知图标的来源、大小、边距，以及通知过滤规则。",
                 content);
     }
 
