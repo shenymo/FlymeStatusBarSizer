@@ -114,7 +114,6 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static final WeakHashMap<View, int[]> ORIGINAL_MARGINS = new WeakHashMap<>();
     private static final WeakHashMap<View, int[]> ORIGINAL_PADDINGS = new WeakHashMap<>();
     private static final WeakHashMap<View, int[]> ORIGINAL_RUNTIME_SIZES = new WeakHashMap<>();
-    private static final WeakHashMap<TextView, Float> ORIGINAL_TEXT_SIZES = new WeakHashMap<>();
     private static final WeakHashMap<View, String> VIEW_ID_NAME_CACHE = new WeakHashMap<>();
     private static final WeakHashMap<View, BatteryViewState> BATTERY_VIEW_STATES = new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> TRACKED_BATTERY_VIEWS = new WeakHashMap<>();
@@ -2160,17 +2159,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
     }
 
-    private static int resolveSystemUiDrawableId(Context context, String name) {
-        if (context == null || name == null) {
-            return 0;
-        }
-        try {
-            return context.getResources().getIdentifier(name, "drawable", SYSTEM_UI);
-        } catch (Throwable ignored) {
-            return 0;
-        }
-    }
-
     private static boolean drawCustomBatteryIfNeeded(Object drawable, Canvas canvas) {
         Context context = (Context) ReflectUtils.getField(drawable, "mContext");
         if (context == null || !(drawable instanceof Drawable)) {
@@ -3209,8 +3197,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         BatteryViewState state = rememberBatteryViewState(batteryView);
         ensureBatteryViewRuntimeSnapshot(batteryView, state);
         ReflectUtils.setMeasuredDimension(batteryView,
-                customBatteryMeasuredWidthWithMergedIcons(batteryView, config, state.showBolt),
-                customBatteryMeasuredHeightWithMergedIcons(batteryView, config));
+                customBatteryMeasuredWidth(batteryView, config, state.showBolt),
+                customBatteryMeasuredHeight(batteryView, config));
         return true;
     }
 
@@ -3366,9 +3354,9 @@ public class FlymeStatusBarSizer extends XposedModule {
         boolean showBolt = state.showBolt;
         ChargingPowerDisplay chargingPower = showingChargingPower(view);
         int width = chargingPower != null ? ViewGroup.LayoutParams.WRAP_CONTENT
-                : customBatteryMeasuredWidthWithMergedIcons(view, config, showBolt);
+                : customBatteryMeasuredWidth(view, config, showBolt);
         int height = chargingPower != null ? ViewGroup.LayoutParams.MATCH_PARENT
-                : customBatteryMeasuredHeightWithMergedIcons(view, config);
+                : customBatteryMeasuredHeight(view, config);
         int marginStart = resolveEffectiveBatteryMarginStart(view, state, config);
         int marginEnd = resolveBatteryMarginEnd(view, config);
         long layoutSignature = getBatteryLayoutSignature(config, showBolt, width, height, marginStart, marginEnd);
@@ -3534,14 +3522,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         return resolveBatteryRenderHeight(resolveBatterySquareSize(view, config));
     }
 
-    private static int customBatteryMeasuredWidthWithMergedIcons(View view, ModuleConfig config, boolean showBolt) {
-        return customBatteryMeasuredWidth(view, config, showBolt);
-    }
-
-    private static int customBatteryMeasuredHeightWithMergedIcons(View view, ModuleConfig config) {
-        return customBatteryMeasuredHeight(view, config);
-    }
-
     private static long getBatteryLayoutSignature(ModuleConfig config, boolean showBolt,
                                                   int width, int height,
                                                   int marginStart, int marginEnd) {
@@ -3617,15 +3597,6 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     private static BatteryIconPack resolveBatteryPack(ModuleConfig config) {
         return config == null ? BatteryIconLibrary.defaultPack() : config.batteryIconPack;
-    }
-
-    private static boolean shouldShowBatteryBolt(Object target) {
-        if (target == null) {
-            return false;
-        }
-        return ReflectUtils.getBooleanField(target, "mCharging", false)
-                || ReflectUtils.getBooleanField(target, "mLastPlugged", false)
-                || ReflectUtils.getBooleanField(target, "mPluggedIn", false);
     }
 
     private static void applyIosBatteryStyleIfNeeded(Object drawable) {
@@ -5870,13 +5841,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         };
     }
 
-    private static void rememberOriginalTextSize(TextView view) {
-        if (view == null || ORIGINAL_TEXT_SIZES.containsKey(view)) {
-            return;
-        }
-        ORIGINAL_TEXT_SIZES.put(view, view.getTextSize());
-    }
-
     private static float resolveTextPivotX(TextView view, int width) {
         if (view == null || width <= 0) {
             return 0f;
@@ -6388,26 +6352,6 @@ public class FlymeStatusBarSizer extends XposedModule {
                 || "mobile_roaming_space".equals(idName)
                 || "mobile_combo".equals(idName)
                 || isMobileSignalGroupView(view);
-    }
-
-    private static void applyPrivacyChipScale(View view, ModuleConfig config) {
-        float scale = resolveStatusBarIconScale(config);
-        View iconsContainer = findSystemUiChild(view, "icons_container");
-        if (iconsContainer != null) {
-            applyScaleToLayoutParams(iconsContainer, scale);
-            applyScaleToChildren(iconsContainer, scale);
-        }
-        View textView = findSystemUiChild(view, "text");
-        if (textView instanceof TextView) {
-            TextView text = (TextView) textView;
-            rememberOriginalTextSize(text);
-            Float originalSize = ORIGINAL_TEXT_SIZES.get(text);
-            if (originalSize != null) {
-                text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, originalSize * scale);
-            }
-        }
-        view.requestLayout();
-        view.invalidate();
     }
 
     private static void applyScaleToChildren(View view, float scale) {
