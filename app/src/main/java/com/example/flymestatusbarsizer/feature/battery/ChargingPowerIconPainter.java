@@ -87,7 +87,8 @@ public final class ChargingPowerIconPainter {
         if (canvas == null || bounds == null || bounds.isEmpty()) {
             return;
         }
-        int borderAlpha = Math.round(Color.alpha(tint) * drawableAlpha / 255f);
+        float combinedAlpha = Color.alpha(tint) * drawableAlpha / 255f;
+        int borderAlpha = Math.round(combinedAlpha);
         if (Color.alpha(tint) == 0 || drawableAlpha == 0 || !computeLayout(label, textSizePx, fontWeight)) {
             return;
         }
@@ -145,7 +146,7 @@ public final class ChargingPowerIconPainter {
                 ? ringRect.centerY() - (textPaint.ascent() + textPaint.descent()) * 0.5f
                 : ringRect.centerY() - refTextBounds.exactCenterY();
         textPaint.setColor(tint);
-        textPaint.setAlpha(Math.round(BatteryIconLibrary.BUILT_IN_TEXT_ALPHA * drawableAlpha / 255f));
+        textPaint.setAlpha(Math.round(combinedAlpha * BatteryIconLibrary.BUILT_IN_TEXT_ALPHA / 255f));
         canvas.drawText(label, textX, textY, textPaint);
 
         canvas.restoreToCount(transformSave);
