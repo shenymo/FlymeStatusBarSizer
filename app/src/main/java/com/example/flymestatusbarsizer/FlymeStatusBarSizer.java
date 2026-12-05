@@ -2081,7 +2081,10 @@ public class FlymeStatusBarSizer extends XposedModule {
                         rememberBatteryViewState(view).hiddenByCameraCircle = true;
                         view.setVisibility(View.GONE);
                     }
-                    syncChargingPowerView(view, config);
+                    BatteryViewState state = BATTERY_VIEW_STATES.get(view);
+                    if (state == null || !state.deferringChargingPowerSync) {
+                        syncChargingPowerView(view, config);
+                    }
                 }
                 return result;
             });
@@ -2105,19 +2108,32 @@ public class FlymeStatusBarSizer extends XposedModule {
                 if (!(target instanceof View batteryView)) {
                     return chain.proceed();
                 }
+                BatteryViewState state = BATTERY_VIEW_STATES.get(batteryView);
+                if (state != null && state.deferringChargingPowerSync) {
+                    return chain.proceed();
+                }
                 ModuleConfig config = ModuleConfig.load(batteryView.getContext());
                 boolean pluggedIn = (boolean) chain.getArg(1);
                 boolean charging = (boolean) chain.getArg(2);
                 ChargingPowerDisplay.BatteryState corrected = resolveCorrectedBatteryStateIfNeeded(
                         batteryView, config, pluggedIn, charging);
-                Object result = corrected == null
-                        ? chain.proceed()
-                        : chain.proceed(new Object[]{
-                                chain.getArg(0),
-                                corrected.pluggedIn(),
-                                corrected.charging(),
-                                chain.getArg(3)
-                        });
+                if (state == null && config.enabled && config.batteryChargingPowerEnabled) {
+                    state = rememberBatteryViewState(batteryView);
+                }
+                if (state != null) state.deferringChargingPowerSync = true;
+                Object result;
+                try {
+                    result = corrected == null
+                            ? chain.proceed()
+                            : chain.proceed(new Object[]{
+                                    chain.getArg(0),
+                                    corrected.pluggedIn(),
+                                    corrected.charging(),
+                                    chain.getArg(3)
+                            });
+                } finally {
+                    if (state != null) state.deferringChargingPowerSync = false;
+                }
                 syncBatteryViewAfterStateChange(batteryView, config);
                 return result;
             });
@@ -3297,7 +3313,14 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static void onChargingPowerSizeChanged(View view) {
-        syncBatteryViewLayoutIfNeeded(view, ModuleConfig.load(view.getContext()), false);
+        BatteryViewState state = BATTERY_VIEW_STATES.get(view);
+        boolean showing = state.chargingPower.isShowing();
+        if (state.chargingPowerShowing != showing) {
+            state.chargingPowerShowing = showing;
+            if (syncBatteryViewLayoutIfNeeded(view, ModuleConfig.load(view.getContext()), false)) {
+                return;
+            }
+        }
         view.requestLayout();
     }
 
@@ -6691,46 +6714,47 @@ public class FlymeStatusBarSizer extends XposedModule {
         handler.post(() -> {
             ArrayList<View> batteryViews = new ArrayList<>(TRACKED_BATTERY_VIEWS.keySet());
             for (View batteryView : batteryViews) {
-                if (batteryView == null) {
-                    continue;
+                if (batteryView != null) refreshTrackedBatteryView(batteryView);
+            }
+            ShadeChargingPowerHooks.refresh();
+        });
+    }
+
+    private static void refreshTrackedBatteryView(View batteryView) {
+        ModuleConfig config = ModuleConfig.load(batteryView.getContext());
+        BatteryViewState state = rememberBatteryViewState(batteryView);
+        state.deferringChargingPowerSync = true;
+        try {
+            ReflectUtils.setBooleanField(batteryView, "mShowingCircleBattery",
+                    isCameraCircleBatteryEnabled(config));
+            boolean hideBatteryIcon = shouldHideBatteryIconForCameraCircle(config);
+            boolean wasHiddenByCameraCircle = state.hiddenByCameraCircle;
+            state.hiddenByCameraCircle = hideBatteryIcon;
+            if (!hideBatteryIcon && wasHiddenByCameraCircle) {
+                ReflectUtils.invokeMethod(batteryView, "apply", new Class[]{boolean.class}, true);
+                batteryView.requestLayout();
+            }
+            if (!config.batteryPowerAlwaysEnabled && state.chargingPower != null) {
+                clearStaleBatteryChargingStateIfNeeded(batteryView, config);
+            }
+            syncChargingPowerView(batteryView, config);
+            if (showingChargingPower(batteryView) != null) batteryView.invalidate();
+            boolean wasCodeDrawEnabled = state.codeDrawEnabled;
+            long previousRenderConfigSignature = state.renderConfigSignature;
+            boolean hadRenderConfigSignature = state.hasRenderConfigSignature;
+            boolean snapshotChanged = false;
+            if (isBatteryCodeDrawEnabled(config)) {
+                snapshotChanged = refreshBatteryViewRuntimeSnapshot(batteryView, state);
+            }
+            boolean layoutChanged = syncBatteryViewLayoutIfNeeded(batteryView, config, false);
+            if (!isBatteryCodeDrawEnabled(config)) {
+                state.hasRenderConfigSignature = false;
+                state.renderConfigSignature = 0L;
+                if (wasCodeDrawEnabled || layoutChanged) {
+                    ReflectUtils.invokeMethod(batteryView, "apply", new Class[]{boolean.class}, true);
+                    batteryView.invalidate();
                 }
-                ModuleConfig config = ModuleConfig.load(batteryView.getContext());
-                ReflectUtils.setBooleanField(batteryView, "mShowingCircleBattery",
-                        isCameraCircleBatteryEnabled(config));
-                BatteryViewState state = rememberBatteryViewState(batteryView);
-                boolean hideBatteryIcon = shouldHideBatteryIconForCameraCircle(config);
-                boolean wasHiddenByCameraCircle = state.hiddenByCameraCircle;
-                state.hiddenByCameraCircle = hideBatteryIcon;
-                if (!hideBatteryIcon && wasHiddenByCameraCircle) {
-                    ReflectUtils.invokeMethod(
-                            batteryView, "apply", new Class[]{boolean.class}, true);
-                    batteryView.requestLayout();
-                }
-                if (!config.batteryPowerAlwaysEnabled && state.chargingPower != null) {
-                    clearStaleBatteryChargingStateIfNeeded(batteryView, config);
-                }
-                syncChargingPowerView(batteryView, config);
-                if (showingChargingPower(batteryView) != null) batteryView.invalidate();
-                boolean wasCodeDrawEnabled = state.codeDrawEnabled;
-                long previousRenderConfigSignature = state.renderConfigSignature;
-                boolean hadRenderConfigSignature = state.hasRenderConfigSignature;
-                boolean snapshotChanged = false;
-                if (isBatteryCodeDrawEnabled(config)) {
-                    snapshotChanged = refreshBatteryViewRuntimeSnapshot(batteryView, state);
-                }
-                boolean layoutChanged = syncBatteryViewLayoutIfNeeded(batteryView, config, false);
-                if (!isBatteryCodeDrawEnabled(config)) {
-                    state.hasRenderConfigSignature = false;
-                    state.renderConfigSignature = 0L;
-                    if (wasCodeDrawEnabled || layoutChanged) {
-                        ReflectUtils.invokeMethod(batteryView, "apply", new Class[]{boolean.class}, true);
-                        batteryView.invalidate();
-                    }
-                    if (hideBatteryIcon) {
-                        batteryView.setVisibility(View.GONE);
-                    }
-                    continue;
-                }
+            } else {
                 long renderConfigSignature = getBatteryRenderConfigSignature(config);
                 boolean renderConfigChanged = !hadRenderConfigSignature
                         || previousRenderConfigSignature != renderConfigSignature;
@@ -6739,12 +6763,13 @@ public class FlymeStatusBarSizer extends XposedModule {
                 if (snapshotChanged || layoutChanged || renderConfigChanged || !wasCodeDrawEnabled) {
                     batteryView.invalidate();
                 }
-                if (hideBatteryIcon) {
-                    batteryView.setVisibility(View.GONE);
-                }
             }
-            ShadeChargingPowerHooks.refresh();
-        });
+            if (hideBatteryIcon) {
+                batteryView.setVisibility(View.GONE);
+            }
+        } finally {
+            state.deferringChargingPowerSync = false;
+        }
     }
 
     private static void hideTrackedBatteryIconsIfNeeded(ModuleConfig config) {
@@ -7424,6 +7449,8 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static final class BatteryViewState {
         final Rect drawBounds = new Rect();
         ChargingPowerDisplay chargingPower;
+        boolean chargingPowerShowing;
+        boolean deferringChargingPowerSync;
         boolean phoneStatusBarBattery;
         long layoutSignature;
         boolean hasLayoutSignature;

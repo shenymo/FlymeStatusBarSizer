@@ -129,16 +129,13 @@ public final class SettingsCardFactory {
         activity.addDivider(content);
         LinearLayout chargingPowerOptions = new LinearLayout(activity);
         chargingPowerOptions.setOrientation(LinearLayout.VERTICAL);
-        chargingPowerOptions.setVisibility(SettingsStore.readBoolean(
-                activity.prefs(),
-                SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
-                SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED)
-                ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "显示电池功率", null,
+        MaterialSwitch chargingPowerSwitch = activity.addSwitchRow(content, "显示电池功率", null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED,
                 (buttonView, isChecked) -> chargingPowerOptions.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
+        chargingPowerOptions.setVisibility(
+                chargingPowerSwitch.isChecked() ? View.VISIBLE : View.GONE);
         activity.addSwitchRow(chargingPowerOptions, "未充电时也显示", null,
                 SettingsStore.KEY_BATTERY_POWER_ALWAYS_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_POWER_ALWAYS_ENABLED);

@@ -51,6 +51,10 @@ public final class ChargingPowerIconPainter {
     private float layoutHeight;
     private float layoutStrokeWidth;
     private float layoutTextWidth;
+    private String cachedLayoutLabel;
+    private float cachedLayoutPillFraction;
+    private float cachedLayoutTextSizePx;
+    private int cachedLayoutFontWeight;
 
     public ChargingPowerIconPainter() {
         trackPaint.setStyle(Paint.Style.STROKE);
@@ -169,6 +173,12 @@ public final class ChargingPowerIconPainter {
         if (label == null || !Float.isFinite(textSizePx) || textSizePx <= 0f) {
             return false;
         }
+        if (label.equals(cachedLayoutLabel)
+                && pillFraction == cachedLayoutPillFraction
+                && textSizePx == cachedLayoutTextSizePx
+                && fontWeight == cachedLayoutFontWeight) {
+            return true;
+        }
         applyFontWeight(fontWeight);
         textPaint.setTextSize(textSizePx);
 
@@ -195,6 +205,10 @@ public final class ChargingPowerIconPainter {
             desiredWidth = desiredHeight + (pillWidth - desiredHeight) * pillFraction;
         }
 
+        cachedLayoutLabel = label;
+        cachedLayoutPillFraction = pillFraction;
+        cachedLayoutTextSizePx = textSizePx;
+        cachedLayoutFontWeight = fontWeight;
         layoutWidth = desiredWidth;
         layoutHeight = desiredHeight;
         layoutStrokeWidth = strokeWidth;
