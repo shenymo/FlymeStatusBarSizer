@@ -135,6 +135,7 @@ public final class SettingsStore {
     public static final String KEY_CLOCK_BOLD_ENABLED = "clock_bold_enabled";
     public static final String KEY_CLOCK_FONT_WEIGHT = "clock_font_weight";
     public static final String KEY_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT = "clock_and_carrier_text_size_percent";
+    public static final String KEY_CLOCK_LOCKSCREEN_CARRIER_TEXT = "clock_lockscreen_carrier_text";
     public static final String KEY_LOCKSCREEN_CANVAS_CLOCK_ENABLED = "lockscreen_canvas_clock_enabled";
     public static final String KEY_CLOCK_DETAIL_POPUP_ENABLED = "clock_detail_popup_enabled";
     public static final String KEY_CLOCK_DETAIL_LUNAR_DATE_ENABLED = "clock_detail_lunar_date_enabled";
@@ -1242,6 +1243,7 @@ public final class SettingsStore {
             KEY_SIGNAL_MOBILE_TYPE_BADGE_NON_5G_TEXT,
             KEY_CLOCK_CUSTOM_FORMAT,
             KEY_CLOCK_EXPRESSION_TOKEN_ORDER,
+            KEY_CLOCK_LOCKSCREEN_CARRIER_TEXT,
             KEY_CLOCK_DETAIL_ACTION_GRID_ITEMS_JSON,
             KEY_CLOCK_DETAIL_ASSISTANT_ACTION_CACHE_JSON,
             KEY_MBACK_LONG_TOUCH_INTENT_URI,

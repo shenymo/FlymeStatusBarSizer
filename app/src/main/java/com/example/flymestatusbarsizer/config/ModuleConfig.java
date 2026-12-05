@@ -134,6 +134,7 @@ public final class ModuleConfig {
     public int connectionRateShowSampleCount = SettingsStore.DEFAULT_CONNECTION_RATE_SHOW_SAMPLE_COUNT;
     public int connectionRateHideSampleCount = SettingsStore.DEFAULT_CONNECTION_RATE_HIDE_SAMPLE_COUNT;
     public String clockCustomFormat = SettingsStore.DEFAULT_CLOCK_CUSTOM_FORMAT;
+    public String lockscreenCarrierText = "";
     public boolean controlCenterClockSecondsEnabled =
             SettingsStore.DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED;
     public boolean clockBoldEnabled = SettingsStore.DEFAULT_CLOCK_BOLD_ENABLED;
@@ -826,6 +827,8 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_CLOCK_CUSTOM_FORMAT,
                     SettingsStore.DEFAULT_CLOCK_CUSTOM_FORMAT);
+            config.lockscreenCarrierText = SettingsStore.readString(
+                    prefs, SettingsStore.KEY_CLOCK_LOCKSCREEN_CARRIER_TEXT, "").trim();
             config.controlCenterClockSecondsEnabled = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED,

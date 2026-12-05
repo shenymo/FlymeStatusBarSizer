@@ -1797,6 +1797,16 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT,
                 SettingsStore.DEFAULT_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT, 50, 200, "%");
         activity.addDivider(page);
+        activity.addTextSettingRow(page, "锁屏运营商文字",
+                null,
+                SettingsStore.KEY_CLOCK_LOCKSCREEN_CARRIER_TEXT,
+                "",
+                "系统默认",
+                null,
+                true,
+                "恢复默认",
+                "");
+        activity.addDivider(page);
         activity.addSwitchRow(page, "锁屏大时钟",
                 "使用模块绘制锁屏大时钟，目前只替换大数字区域。",
                 SettingsStore.KEY_LOCKSCREEN_CANVAS_CLOCK_ENABLED,

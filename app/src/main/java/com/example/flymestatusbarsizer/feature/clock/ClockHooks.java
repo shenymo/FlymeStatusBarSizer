@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.statusbar.NativeStatusBarTextWeight;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
@@ -11,6 +12,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -61,6 +63,7 @@ public final class ClockHooks {
         }
         hookClockWeekday(module, loader);
         hookClockAndCarrierTextSize(module, loader);
+        hookLockscreenCarrierText(module, loader);
         hookClockTextColor(module);
         hookClockPaddingRefresh(module, loader);
         hookLockscreenCanvasClock(module, loader);
@@ -200,6 +203,38 @@ public final class ClockHooks {
                 applyClockAndCarrierTextSize(textView);
             }
         });
+    }
+
+    private static void hookLockscreenCarrierText(FlymeStatusBarSizer module, ClassLoader loader) {
+        ModuleConfig config = ModuleConfig.load(null);
+        String customText = config.lockscreenCarrierText;
+        if (!config.enabled || customText.isEmpty()) {
+            return;
+        }
+        try {
+            Class<?> callback = Class.forName("com.android.keyguard.CarrierTextController$1",
+                    false, loader);
+            Class<?> info = Class.forName(
+                    "com.android.keyguard.CarrierTextManager$CarrierTextCallbackInfo", false, loader);
+            Class<?> keyguardStatusBar = Class.forName(
+                    "com.android.systemui.statusbar.phone.KeyguardStatusBarView", false, loader);
+            Method method = callback.getDeclaredMethod("updateCarrierInfo", info);
+            module.intercept(method, chain -> {
+                Object controller = ReflectUtils.getField(chain.getThisObject(), "this$0");
+                if (!(ReflectUtils.getField(controller, "mView") instanceof TextView view)
+                        || !keyguardStatusBar.isInstance(view.getParent())
+                        || !"keyguard_carrier_text".equals(
+                                FlymeStatusBarSizer.getSystemUiIdNameCompat(view))) {
+                    return chain.proceed();
+                }
+                if (!TextUtils.equals(view.getText(), customText)) {
+                    view.setText(customText);
+                }
+                return null;
+            });
+        } catch (Throwable t) {
+            FlymeStatusBarSizer.logClockWarning("Failed to hook lockscreen carrier text", t);
+        }
     }
 
     private static void hookClockTextColor(FlymeStatusBarSizer module) {
