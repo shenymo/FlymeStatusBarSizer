@@ -21,7 +21,16 @@ public final class NotificationRules {
     public enum Action { HIDE_ICON, BLOCK }
 
     public record Rule(Action action, String packageName, String channelId,
-                       String titleKeyword, Integer notificationId, String tag) {
+                       String titleKeyword, Integer notificationId, String tag, boolean enabled) {
+        public Rule(Action action, String packageName, String channelId,
+                    String titleKeyword, Integer notificationId, String tag) {
+            this(action, packageName, channelId, titleKeyword, notificationId, tag, true);
+        }
+
+        public Rule withEnabled(boolean enabled) {
+            return new Rule(action, packageName, channelId, titleKeyword, notificationId, tag, enabled);
+        }
+
         public boolean isValid() {
             return action != null
                     && (packageName != null || channelId != null || titleKeyword != null
@@ -46,7 +55,7 @@ public final class NotificationRules {
     private NotificationRules() {}
 
     public static List<Rule> load(Context context) {
-        return parse(SettingsStore.readString(SettingsStore.prefs(context), KEY, ""));
+        return parse(SettingsStore.readString(SettingsStore.prefs(context), KEY, ""), false);
     }
 
     public static void save(Context context, List<Rule> rules) {
@@ -61,6 +70,7 @@ public final class NotificationRules {
                 item.put("title", rule.titleKeyword());
                 item.put("id", rule.notificationId());
                 item.put("tag", rule.tag());
+                item.put("enabled", rule.enabled());
             } catch (JSONException error) {
                 throw new IllegalStateException(error);
             }
@@ -70,7 +80,11 @@ public final class NotificationRules {
         SettingsStore.notifyChanged(context);
     }
 
-    public static List<Rule> parse(String value) {
+    public static List<Rule> parseEnabled(String value) {
+        return parse(value, true);
+    }
+
+    private static List<Rule> parse(String value, boolean enabledOnly) {
         if (value.isEmpty()) return List.of();
         ArrayList<Rule> rules = new ArrayList<>();
         try {
@@ -78,6 +92,8 @@ public final class NotificationRules {
             for (int i = 0; i < json.length(); i++) {
                 JSONObject item = json.optJSONObject(i);
                 if (item == null) continue;
+                boolean enabled = item.optBoolean("enabled", true);
+                if (enabledOnly && !enabled) continue;
                 Action action = switch (item.optString("action")) {
                     case "HIDE_ICON" -> Action.HIDE_ICON;
                     case "BLOCK" -> Action.BLOCK;
@@ -87,7 +103,7 @@ public final class NotificationRules {
                 if (item.has("id") && !(id instanceof Integer)) continue;
                 Rule rule = new Rule(action, item.optString("package", null),
                         item.optString("channel", null), item.optString("title", null),
-                        (Integer) id, item.optString("tag", null));
+                        (Integer) id, item.optString("tag", null), enabled);
                 if (rule.isValid()) rules.add(rule);
             }
         } catch (JSONException ignored) {

@@ -4,9 +4,14 @@ import android.app.Dialog;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -17,6 +22,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
@@ -36,6 +43,7 @@ import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.text.Collator;
 import java.util.ArrayList;
@@ -205,6 +213,8 @@ public final class NotificationRulesEditor {
     }
 
     private View buildRuleCard(int index, NotificationRules.Rule rule) {
+        NotificationRules.Rule[] currentRule = { rule };
+
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(activity.roundRect(activity.surfaceSoftColor(), 16));
@@ -215,8 +225,9 @@ public final class NotificationRulesEditor {
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
         boolean isBlock = rule.action() == NotificationRules.Action.BLOCK;
+        String actionText = isBlock ? "完全屏蔽" : "只隐藏图标";
         TextView actionBadge = new TextView(activity);
-        actionBadge.setText(isBlock ? "完全屏蔽" : "只隐藏图标");
+        actionBadge.setText(actionText);
         actionBadge.setTextSize(11);
         actionBadge.setTypeface(MEDIUM_TYPEFACE);
         actionBadge.setTextColor(isBlock ? activity.errorColor() : activity.primaryDeepColor());
@@ -225,9 +236,10 @@ public final class NotificationRulesEditor {
         actionBadge.setPadding(activity.dp(8), activity.dp(3), activity.dp(8), activity.dp(3));
         topRow.addView(actionBadge, PageViewUtils.wrapWrap());
 
+        String ruleTitle = TextUtils.isEmpty(rule.packageName())
+                ? "不限应用" : resolveAppLabel(rule.packageName());
         TextView title = new TextView(activity);
-        title.setText(TextUtils.isEmpty(rule.packageName())
-                ? "不限应用" : resolveAppLabel(rule.packageName()));
+        title.setText(ruleTitle);
         title.setTextSize(14);
         title.setTypeface(MEDIUM_TYPEFACE);
         title.setTextColor(activity.textColor());
@@ -236,7 +248,17 @@ public final class NotificationRulesEditor {
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.leftMargin = activity.dp(8);
+        titleLp.rightMargin = activity.dp(8);
         topRow.addView(title, titleLp);
+
+        MaterialSwitch enabledSwitch = new MaterialSwitch(activity);
+        activity.styleSwitch(enabledSwitch);
+        enabledSwitch.setContentDescription(ruleTitle + "，" + actionText + "，规则开关");
+        enabledSwitch.setChecked(rule.enabled());
+        LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        switchLp.rightMargin = activity.dp(4);
+        topRow.addView(enabledSwitch, switchLp);
 
         ImageView deleteBtn = new ImageView(activity);
         deleteBtn.setImageResource(R.drawable.ic_delete_24px);
@@ -262,9 +284,49 @@ public final class NotificationRulesEditor {
         }
         card.addView(conditions, PageViewUtils.matchWrapWithTop(activity, 6));
 
-        activity.setTapClickListener(card,
-                v -> showRuleEditorDialog(index, rule, null, this::renderList));
+        applyRuleEnabledVisuals(actionBadge, title, conditions, rule.enabled());
+
+        enabledSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (buttonView.isPressed()) {
+                activity.performTapHaptic(buttonView);
+            }
+            List<NotificationRules.Rule> latestRules = loadRules();
+            if (index >= 0 && index < latestRules.size()) {
+                NotificationRules.Rule latest = latestRules.get(index);
+                if (latest.enabled() != isChecked) {
+                    NotificationRules.Rule updatedRule = latest.withEnabled(isChecked);
+                    latestRules.set(index, updatedRule);
+                    NotificationRules.save(activity, latestRules);
+                    currentRule[0] = updatedRule;
+                } else {
+                    currentRule[0] = latest;
+                }
+            } else {
+                currentRule[0] = currentRule[0].withEnabled(isChecked);
+            }
+            applyRuleEnabledVisuals(actionBadge, title, conditions, isChecked);
+        });
+
+        activity.setTapClickListener(card, v -> {
+            List<NotificationRules.Rule> latestRules = loadRules();
+            NotificationRules.Rule latestRule = (index >= 0 && index < latestRules.size())
+                    ? latestRules.get(index)
+                    : currentRule[0];
+            currentRule[0] = latestRule;
+            showRuleEditorDialog(index, latestRule, null, this::renderList);
+        });
         return card;
+    }
+
+    private static void applyRuleEnabledVisuals(
+            View actionBadge,
+            View title,
+            View conditions,
+            boolean enabled) {
+        float alpha = enabled ? 1f : 0.45f;
+        actionBadge.setAlpha(alpha);
+        title.setAlpha(alpha);
+        conditions.setAlpha(alpha);
     }
 
     private void addConditionSummaryLine(LinearLayout root, String label, String value) {
@@ -309,12 +371,68 @@ public final class NotificationRulesEditor {
                         : NotificationRules.Action.HIDE_ICON
         };
 
+        Dialog editorDialog = new Dialog(activity, R.style.AppTheme);
+        editorDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        FrameLayout backdrop = new FrameLayout(activity);
+        backdrop.setBackgroundColor(0x80000000);
+        backdrop.setOnClickListener(v -> {
+            hideKeyboard(backdrop);
+            editorDialog.dismiss();
+        });
+        backdrop.setOnApplyWindowInsetsListener((view, insets) -> {
+            int left;
+            int top;
+            int right;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Insets barsAndIme = insets.getInsets(
+                        WindowInsets.Type.systemBars()
+                                | WindowInsets.Type.displayCutout()
+                                | WindowInsets.Type.ime());
+                left = barsAndIme.left;
+                top = barsAndIme.top;
+                right = barsAndIme.right;
+                bottom = barsAndIme.bottom;
+            } else {
+                left = insets.getSystemWindowInsetLeft();
+                top = insets.getSystemWindowInsetTop();
+                right = insets.getSystemWindowInsetRight();
+                bottom = insets.getSystemWindowInsetBottom();
+            }
+            int horizontalMargin = activity.dp(20);
+            int verticalMargin = activity.dp(16);
+            view.setPadding(
+                    left + horizontalMargin,
+                    top + verticalMargin,
+                    right + horizontalMargin,
+                    bottom + verticalMargin);
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    ? WindowInsets.CONSUMED
+                    : insets.consumeSystemWindowInsets();
+        });
+        DialogCardLayout card = new DialogCardLayout(activity, activity.dp(440));
+        card.setBackground(activity.roundRect(activity.surfaceSoftColor(), 28));
+        card.setClipToOutline(true);
+        card.setElevation(activity.dp(12));
+        card.setClickable(true);
+        card.setSoundEffectsEnabled(false);
+        card.setFocusableInTouchMode(true);
+
+        TextView titleView = new TextView(activity);
+        titleView.setText(isEdit ? "编辑规则" : "添加规则");
+        titleView.setTextSize(19);
+        titleView.setTypeface(MEDIUM_TYPEFACE);
+        titleView.setTextColor(activity.textColor());
+        titleView.setPadding(activity.dp(22), activity.dp(18), activity.dp(22), activity.dp(10));
+        card.addView(titleView, PageViewUtils.matchWrap());
+
         ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
 
         LinearLayout body = new LinearLayout(activity);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), activity.dp(8));
+        body.setPadding(activity.dp(20), activity.dp(4), activity.dp(20), activity.dp(10));
         scroll.addView(body, PageViewUtils.matchWrap());
 
         body.addView(buildActionSegmentedControl(selectedAction[0],
@@ -378,9 +496,25 @@ public final class NotificationRulesEditor {
                 false);
         body.addView(tagField.card, PageViewUtils.matchWrapWithTop(activity, 8));
 
+        Runnable scrollFocusedIntoView = () -> {
+            View focused = body.findFocus();
+            if (focused == null) {
+                return;
+            }
+            Rect rect = new Rect();
+            focused.getDrawingRect(rect);
+            body.offsetDescendantRectToMyCoords(focused, rect);
+            rect.top = Math.max(0, rect.top - activity.dp(8));
+            rect.bottom += activity.dp(12);
+            scroll.requestChildRectangleOnScreen(body, rect, false);
+        };
+        Runnable scheduleScrollFocused = () -> {
+            scroll.removeCallbacks(scrollFocusedIntoView);
+            scroll.post(scrollFocusedIntoView);
+        };
         View.OnFocusChangeListener focusListener = (v, hasFocus) -> {
             if (hasFocus) {
-                scroll.post(() -> scroll.requestChildFocus(body, v));
+                scheduleScrollFocused.run();
             }
         };
         packageField.input.setOnFocusChangeListener(focusListener);
@@ -388,28 +522,44 @@ public final class NotificationRulesEditor {
         titleField.input.setOnFocusChangeListener(focusListener);
         idField.input.setOnFocusChangeListener(focusListener);
         tagField.input.setOnFocusChangeListener(focusListener);
+        scroll.addOnLayoutChangeListener((v, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            int newHeight = bottom - top;
+            int oldHeight = oldBottom - oldTop;
+            if (oldHeight > 0 && newHeight < oldHeight) {
+                scheduleScrollFocused.run();
+            }
+        });
 
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
-                .setTitle(isEdit ? "编辑规则" : "添加规则")
-                .setView(scroll)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", null);
+        card.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        LinearLayout buttonBar = new LinearLayout(activity);
+        buttonBar.setOrientation(LinearLayout.HORIZONTAL);
+        buttonBar.setGravity(Gravity.CENTER_VERTICAL);
+        buttonBar.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(14));
+
         if (isEdit) {
-            builder.setNeutralButton("删除", null);
+            TextView deleteButton = buildDialogActionButton("删除", activity.errorColor());
+            activity.setTapClickListener(deleteButton, v -> {
+                hideKeyboard(backdrop);
+                confirmDeleteRule(editingIndex, editorDialog::dismiss, onSaved);
+            });
+            buttonBar.addView(deleteButton, PageViewUtils.wrapWrap());
         }
 
-        AlertDialog dialog = builder.create();
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) {
-            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-        }
-        activity.styleDialog(dialog);
-        activity.attachDialogButtonHaptics(dialog);
+        View spacer = new View(activity);
+        buttonBar.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
-        TextView saveButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        saveButton.setOnClickListener(v -> {
+        TextView cancelButton = buildDialogActionButton("取消", activity.primaryColor());
+        activity.setTapClickListener(cancelButton, v -> {
+            hideKeyboard(backdrop);
+            editorDialog.dismiss();
+        });
+        buttonBar.addView(cancelButton, PageViewUtils.wrapWrap());
+
+        TextView saveButton = buildDialogActionButton("保存", activity.primaryColor());
+        activity.setTapClickListener(saveButton, v -> {
             NotificationRules.Rule built = validateAndBuildRule(
                     selectedAction[0], packageField, channelField, titleField, idField, tagField);
             if (built == null) {
@@ -417,24 +567,97 @@ public final class NotificationRulesEditor {
             }
             List<NotificationRules.Rule> updated = loadRules();
             if (isEdit && editingIndex < updated.size()) {
-                updated.set(editingIndex, built);
+                updated.set(editingIndex, built.withEnabled(updated.get(editingIndex).enabled()));
             } else {
-                updated.add(built);
+                updated.add(isEdit ? built.withEnabled(initialRule.enabled()) : built);
             }
             NotificationRules.save(activity, updated);
-            dialog.dismiss();
+            hideKeyboard(backdrop);
+            editorDialog.dismiss();
             activity.showToast("规则已保存");
             if (onSaved != null) {
                 onSaved.run();
             }
         });
+        LinearLayout.LayoutParams saveLp = PageViewUtils.wrapWrap();
+        saveLp.leftMargin = activity.dp(6);
+        buttonBar.addView(saveButton, saveLp);
 
-        if (isEdit) {
-            TextView deleteButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
-            deleteButton.setTextColor(activity.errorColor());
-            deleteButton.setOnClickListener(v ->
-                    confirmDeleteRule(editingIndex, dialog::dismiss, onSaved));
+        card.addView(buttonBar, PageViewUtils.matchWrap());
+        backdrop.addView(card, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER));
+
+        editorDialog.setContentView(backdrop);
+        Window window = editorDialog.getWindow();
+        configureTransparentOverlayWindow(window);
+        editorDialog.show();
+        if (window != null) {
+            window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            applyLightBackdropSystemBarAppearance(window);
         }
+        backdrop.requestApplyInsets();
+    }
+
+    private void configureTransparentOverlayWindow(Window window) {
+        if (window == null) {
+            return;
+        }
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setFormat(PixelFormat.TRANSLUCENT);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION
+                | WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false);
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+    }
+
+    private void applyLightBackdropSystemBarAppearance(Window window) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsAppearance(
+                        0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            }
+        } else {
+            int flags = window.getDecorView().getSystemUiVisibility()
+                    & ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
+    private TextView buildDialogActionButton(String text, int textColor) {
+        TextView button = new TextView(activity);
+        button.setText(text);
+        button.setTextSize(14);
+        button.setTypeface(MEDIUM_TYPEFACE);
+        button.setTextColor(textColor);
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(activity.dp(44));
+        button.setMinWidth(activity.dp(60));
+        button.setPadding(activity.dp(14), activity.dp(8), activity.dp(14), activity.dp(8));
+        button.setBackground(activity.roundRect(Color.TRANSPARENT, 22));
+        return button;
     }
 
     private NotificationRules.Rule validateAndBuildRule(
@@ -635,11 +858,14 @@ public final class NotificationRulesEditor {
                     "选择应用",
                     activity.primaryContainerColor(),
                     activity.primaryDeepColor());
-            activity.setTapClickListener(pickAppBtn, v -> showAppPicker(pkg -> {
-                check.setChecked(true);
-                input.setText(pkg);
-                input.setError(null);
-            }));
+            activity.setTapClickListener(pickAppBtn, v -> {
+                hideKeyboard(pickAppBtn);
+                showAppPicker(pkg -> {
+                    check.setChecked(true);
+                    input.setText(pkg);
+                    input.setError(null);
+                });
+            });
             LinearLayout.LayoutParams pickLp = PageViewUtils.wrapWrap();
             pickLp.leftMargin = activity.dp(8);
             header.addView(pickAppBtn, pickLp);
@@ -991,9 +1217,36 @@ public final class NotificationRulesEditor {
     }
 
     private void hideKeyboard(View view) {
+        if (view == null || view.getWindowToken() == null) {
+            return;
+        }
         InputMethodManager imm = activity.getSystemService(InputMethodManager.class);
         if (imm != null) {
             imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
+    private static final class DialogCardLayout extends LinearLayout {
+        private final int maxWidthPx;
+
+        DialogCardLayout(MainActivity activity, int maxWidthPx) {
+            super(activity);
+            this.maxWidthPx = maxWidthPx;
+            setOrientation(VERTICAL);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int constrainedWidthSpec = widthMeasureSpec;
+            int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+            int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+            if (widthSize > maxWidthPx) {
+                constrainedWidthSpec = MeasureSpec.makeMeasureSpec(
+                        maxWidthPx,
+                        widthMode == MeasureSpec.UNSPECIFIED ? MeasureSpec.AT_MOST : widthMode);
+            }
+
+            super.onMeasure(constrainedWidthSpec, heightMeasureSpec);
         }
     }
 

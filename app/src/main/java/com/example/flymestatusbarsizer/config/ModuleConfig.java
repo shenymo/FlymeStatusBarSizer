@@ -597,7 +597,7 @@ public final class ModuleConfig {
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_HIDDEN_TARGETS, ""));
             config.enabled = SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
             if (config.enabled && notificationRulesEnabledForProcess) {
-                config.notificationRules = NotificationRules.parse(
+                config.notificationRules = NotificationRules.parseEnabled(
                         SettingsStore.readString(prefs, NotificationRules.KEY, ""));
             }
             config.statusBarDoubleTapLockEnabled = SettingsStore.readBoolean(prefs,
