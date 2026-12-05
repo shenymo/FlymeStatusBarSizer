@@ -124,6 +124,8 @@ public final class SettingsStore {
     public static final String KEY_CONNECTION_RATE_HIDE_SAMPLE_COUNT = "connection_rate_hide_sample_count";
     public static final String KEY_CLOCK_CUSTOM_FORMAT = "clock_custom_format";
     public static final String KEY_CLOCK_EXPRESSION_TOKEN_ORDER = "clock_expression_token_order";
+    public static final String KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED =
+            "control_center_clock_seconds_enabled";
     public static final String KEY_CLOCK_BOLD_ENABLED = "clock_bold_enabled";
     public static final String KEY_CLOCK_FONT_WEIGHT = "clock_font_weight";
     public static final String KEY_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT = "clock_and_carrier_text_size_percent";
@@ -717,6 +719,7 @@ public final class SettingsStore {
     public static final int DEFAULT_CONNECTION_RATE_HIDE_SAMPLE_COUNT = 3;
     public static final String DEFAULT_CLOCK_CUSTOM_FORMAT = "";
     public static final String DEFAULT_CLOCK_EXPRESSION_TOKEN_ORDER = "";
+    public static final boolean DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED = false;
     public static final boolean DEFAULT_CLOCK_BOLD_ENABLED = false;
     public static final int DEFAULT_CLOCK_FONT_WEIGHT = 900;
     public static final int DEFAULT_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT = 100;
@@ -1140,6 +1143,7 @@ public final class SettingsStore {
             KEY_BATTERY_HOLLOW_ENABLED,
             KEY_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL,
             KEY_CONNECTION_RATE_AUTO_VISIBILITY_ENABLED,
+            KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED,
             KEY_CLOCK_BOLD_ENABLED,
             KEY_LOCKSCREEN_CANVAS_CLOCK_ENABLED,
             KEY_CLOCK_DETAIL_POPUP_ENABLED,
@@ -1892,6 +1896,8 @@ public final class SettingsStore {
                 return DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL;
             case KEY_CONNECTION_RATE_AUTO_VISIBILITY_ENABLED:
                 return DEFAULT_CONNECTION_RATE_AUTO_VISIBILITY_ENABLED;
+            case KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED:
+                return DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED;
             case KEY_CLOCK_BOLD_ENABLED:
                 return DEFAULT_CLOCK_BOLD_ENABLED;
             case KEY_LOCKSCREEN_CANVAS_CLOCK_ENABLED:

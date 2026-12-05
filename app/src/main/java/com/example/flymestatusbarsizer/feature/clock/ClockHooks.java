@@ -2,6 +2,7 @@ package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.feature.statusbar.NativeStatusBarTextWeight;
+import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
@@ -16,6 +17,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextClock;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -43,6 +45,8 @@ public final class ClockHooks {
             new WeakHashMap<>();
     private static final WeakHashMap<View, Boolean> TRACKED_LOCKSCREEN_CLOCK_VIEWS =
             new WeakHashMap<>();
+    private static final WeakHashMap<View, Boolean> TRACKED_CONTROL_CENTER_CLOCKS =
+            new WeakHashMap<>();
     private static WeakReference<TextView> latestPrimaryStatusBarClockRef =
             new WeakReference<>(null);
     private static final Runnable CLOCK_SECOND_REFRESH_RUNNABLE =
@@ -60,6 +64,7 @@ public final class ClockHooks {
         hookClockTextColor(module);
         hookClockPaddingRefresh(module, loader);
         hookLockscreenCanvasClock(module, loader);
+        hookControlCenterClock(module, loader);
     }
 
     public static void refreshTrackedViews() {
@@ -87,7 +92,66 @@ public final class ClockHooks {
                     syncLockscreenCanvasClock(view);
                 }
             }
+            for (View clock : new ArrayList<>(TRACKED_CONTROL_CENTER_CLOCKS.keySet())) {
+                if (clock == null || !clock.isAttachedToWindow()) {
+                    continue;
+                }
+                boolean enabled = FlymeStatusBarSizer.loadClockConfig(clock.getContext())
+                        .controlCenterClockSecondsEnabled;
+                if (!Boolean.valueOf(enabled).equals(TRACKED_CONTROL_CENTER_CLOCKS.get(clock))) {
+                    FlymeStatusBarSizer.invokeNoArgCompat(clock, "updatePatterns");
+                }
+            }
         });
+    }
+
+    private static void hookControlCenterClock(FlymeStatusBarSizer module, ClassLoader loader) {
+        try {
+            Class<?> clazz = Class.forName(
+                    "com.flyme.systemui.statusbar.phone.SplitClockView", false, loader);
+            Method method = clazz.getDeclaredMethod("updatePatterns");
+            method.setAccessible(true);
+            module.intercept(method, chain -> {
+                Object result = chain.proceed();
+                View clock = (View) chain.getThisObject();
+                if (!isControlCenterClock(clock)
+                        || !(FlymeStatusBarSizer.getFieldCompat(clock, "mTimeView")
+                                instanceof TextClock time)) {
+                    return result;
+                }
+
+                boolean enabled = FlymeStatusBarSizer.loadClockConfig(clock.getContext())
+                        .controlCenterClockSecondsEnabled;
+                TRACKED_CONTROL_CENTER_CLOCKS.put(clock, enabled);
+                if (enabled) {
+                    Locale locale = resolveClockLocale(time);
+                    Class<?>[] formatParameter = {CharSequence.class};
+                    ReflectUtils.invokeMethod(time, "setContentDescriptionFormat12Hour",
+                            formatParameter, DateFormat.getBestDateTimePattern(locale, "hms"));
+                    ReflectUtils.invokeMethod(time, "setContentDescriptionFormat24Hour",
+                            formatParameter, DateFormat.getBestDateTimePattern(locale, "Hms"));
+                    time.setFormat12Hour("h:mm:ss");
+                    time.setFormat24Hour("HH:mm:ss");
+                }
+                return result;
+            });
+        } catch (Throwable t) {
+            FlymeStatusBarSizer.logClockWarning("Failed to hook SplitClockView.updatePatterns", t);
+        }
+    }
+
+    private static boolean isControlCenterClock(View clock) {
+        if (!(clock.getParent() instanceof LinearLayout container)
+                || !"time_container".equals(FlymeStatusBarSizer.getSystemUiIdNameCompat(container))) {
+            return false;
+        }
+        for (View ancestor = container; ancestor.getParent() instanceof View parent;
+                ancestor = parent) {
+            if ("control_center_view".equals(FlymeStatusBarSizer.getSystemUiIdNameCompat(parent))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void hookClockWeekday(FlymeStatusBarSizer module, ClassLoader loader) {

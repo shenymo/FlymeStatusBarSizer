@@ -302,10 +302,15 @@ public final class SettingsCardFactory {
     }
 
     public View createTimeExpressionSettingsCard() {
+        LinearLayout content = activity.clockExpressionEditor().buildPage();
+        activity.addDivider(content);
+        activity.addSwitchRow(content, "控制中心时钟显示秒数", null,
+                SettingsStore.KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED,
+                SettingsStore.DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED);
         return activity.buildSectionCard(
                 "时间显示格式",
                 "通过按钮组合时间格式，并在当前页面排序和应用。",
-                activity.clockExpressionEditor().buildPage());
+                content);
     }
 
     public View createTimeInteractionSettingsCard() {

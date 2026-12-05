@@ -125,6 +125,8 @@ public final class ModuleConfig {
     public int connectionRateShowSampleCount = SettingsStore.DEFAULT_CONNECTION_RATE_SHOW_SAMPLE_COUNT;
     public int connectionRateHideSampleCount = SettingsStore.DEFAULT_CONNECTION_RATE_HIDE_SAMPLE_COUNT;
     public String clockCustomFormat = SettingsStore.DEFAULT_CLOCK_CUSTOM_FORMAT;
+    public boolean controlCenterClockSecondsEnabled =
+            SettingsStore.DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED;
     public boolean clockBoldEnabled = SettingsStore.DEFAULT_CLOCK_BOLD_ENABLED;
     public int clockFontWeight = SettingsStore.DEFAULT_CLOCK_FONT_WEIGHT;
     public int clockAndCarrierTextSizePercent = SettingsStore.DEFAULT_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT;
@@ -782,6 +784,10 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_CLOCK_CUSTOM_FORMAT,
                     SettingsStore.DEFAULT_CLOCK_CUSTOM_FORMAT);
+            config.controlCenterClockSecondsEnabled = SettingsStore.readBoolean(
+                    prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED);
             config.clockBoldEnabled = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_CLOCK_BOLD_ENABLED,

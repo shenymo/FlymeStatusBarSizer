@@ -7499,6 +7499,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     public static final class ClockConfigSnapshot {
         public final boolean enabled;
         public final String clockCustomFormat;
+        public final boolean controlCenterClockSecondsEnabled;
         public final int clockFontWeight;
         public final float clockAndCarrierTextScale;
         public final int clockRightPaddingOffsetPx;
@@ -7512,6 +7513,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         private ClockConfigSnapshot(ModuleConfig config, Context context) {
             enabled = config != null && config.enabled;
             clockCustomFormat = config == null ? "" : config.clockCustomFormat;
+            controlCenterClockSecondsEnabled = enabled && config.controlCenterClockSecondsEnabled;
             clockFontWeight = resolveClockFontWeight(config);
             clockAndCarrierTextScale = enabled ? resolveClockAndCarrierTextScale(config) : 1f;
             clockRightPaddingOffsetPx = enabled && config != null
