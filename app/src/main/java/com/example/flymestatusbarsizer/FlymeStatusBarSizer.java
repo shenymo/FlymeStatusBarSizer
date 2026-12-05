@@ -107,6 +107,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static final String CARLINK = "com.upuphone.carlink";
     private static final String PACKAGE_INSTALLER = "com.android.packageinstaller";
     private static volatile FlymeStatusBarSizer MODULE;
+    private static volatile NotificationConfigSnapshot notificationConfigSnapshot;
     private static volatile ModuleConfig launcherRecentsConfigSource;
     private static volatile LauncherRecentsConfigSnapshot launcherRecentsConfigSnapshot;
 
@@ -638,7 +639,12 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     public static NotificationConfigSnapshot loadNotificationConfig(Context context) {
         ModuleConfig config = ModuleConfig.load(context);
-        return new NotificationConfigSnapshot(config);
+        NotificationConfigSnapshot snapshot = notificationConfigSnapshot;
+        if (snapshot == null || snapshot.source != config) {
+            snapshot = new NotificationConfigSnapshot(config);
+            notificationConfigSnapshot = snapshot;
+        }
+        return snapshot;
     }
 
     public static LauncherRecentsConfigSnapshot loadLauncherRecentsConfig(Context context) {
@@ -7671,6 +7677,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     public static final class NotificationConfigSnapshot {
+        private final ModuleConfig source;
         public final boolean enabled;
         public final boolean notificationAppIconEnabled;
         public final boolean anipIconEnabled;
@@ -7687,6 +7694,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         public final boolean notificationTextFollowStatusBarEnabled;
 
         private NotificationConfigSnapshot(ModuleConfig config) {
+            source = config;
             enabled = config != null && config.enabled;
             notificationAppIconEnabled = config != null && config.notificationAppIconEnabled;
             // ANIP only ever replaces the desktop-icon fallback, so it needs that feature enabled and

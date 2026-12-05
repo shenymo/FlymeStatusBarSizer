@@ -40,6 +40,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -54,6 +55,10 @@ public final class NotificationHooks {
             "com.flyme.systemui.statusbar.policy.FlymeStatusBarIconUtils";
     private static final String MEDIA_CAROUSE_TRANSITION_LAYOUT =
             "com.flyme.systemui.media.controls.ui.view.MediaCarouseTransitionLayout";
+    private static final String MEDIA_CONTROL_PANEL =
+            "com.android.systemui.media.controls.ui.controller.MediaControlPanel";
+    private static final String MEDIA_VIEW_HOLDER =
+            "com.android.systemui.media.controls.ui.view.MediaViewHolder";
     private static final String ACTIVATABLE_NOTIFICATION_VIEW =
             "com.android.systemui.statusbar.notification.row.ActivatableNotificationView";
     private static final String NOTIFICATION_CONTENT_VIEW =
@@ -69,11 +74,8 @@ public final class NotificationHooks {
     private static final int DEFAULT_NOTIFICATION_APP_ICON_SIZE_DP = 20;
     private static final int DEFAULT_NOTIFICATION_APP_ICON_INSET_DP = 1;
     private static final int MAX_RENDERED_NOTIFICATION_APP_ICON_CACHE_SIZE = 64;
-    private static final int NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_FOLLOW_SYSTEM = 0;
     private static final int NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_LIGHT = 1;
     private static final int NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_DARK = 2;
-    private static final int DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR = 0x26FFFFFF;
-    private static final int DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR = 0x331A1A1A;
 
     private static volatile Method flymeGetApplicationIconMethod;
     private static volatile Method flymeClearApplicationIconCacheMethod;
@@ -790,49 +792,43 @@ public final class NotificationHooks {
                     false,
                     loader);
             Method method = clazz.getDeclaredMethod(
-                    "setBlurBackground",
-                    boolean.class,
-                    int.class,
-                    int.class);
+                    "setBlurBackground", boolean.class, int.class, int.class);
+            Field blurColor = clazz.getDeclaredField("mBlurColor");
             method.setAccessible(true);
+            blurColor.setAccessible(true);
             module.intercept(method, chain -> {
-                Object target = chain.getThisObject();
-                if (!(target instanceof View)) {
-                    return chain.proceed();
-                }
-                View view = (View) target;
-                FlymeStatusBarSizer.NotificationConfigSnapshot config =
-                        FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
-                if (!config.notificationSystemBlurOnlyEnabled
-                        && !config.notificationCardCornerRadiusEnabled) {
-                    applyNotificationTextFollowStatusBar(target, false);
-                    return chain.proceed();
-                }
+                View view = (View) chain.getThisObject();
+                int originalColor = (Integer) chain.getArg(1);
+                int originalRadius = (Integer) chain.getArg(2);
+                int color = originalColor;
+                int radius = originalRadius;
                 try {
-                    Object[] args = chain.getArgs().toArray();
+                    var config = FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
+                    applyNotificationTextFollowStatusBar(view, config.notificationTextFollowStatusBarEnabled);
                     if (config.notificationSystemBlurOnlyEnabled) {
-                        applyNotificationTextFollowStatusBar(
-                                target,
-                                config.notificationTextFollowStatusBarEnabled);
-                        args[1] = resolveNotificationSystemBlurOnlyColor(view, config);
-                    } else {
-                        applyNotificationTextFollowStatusBar(target, false);
+                        color = resolveNotificationSystemBlurOnlyColor(view, config);
                     }
                     if (config.notificationCardCornerRadiusEnabled) {
-                        args[2] = notificationCornerRadiusPx(view.getContext(), config);
+                        radius = notificationCornerRadiusPx(view.getContext(), config);
                     }
-                    return chain.proceed(args);
                 } catch (Throwable t) {
                     FlymeStatusBarSizer.logNotificationWarning(
-                            "Failed to apply notification background appearance",
-                            t);
+                            "Failed to apply notification background appearance", t);
+                    color = originalColor;
+                    radius = originalRadius;
+                }
+                if (color == originalColor && radius == originalRadius) {
                     return chain.proceed();
                 }
+                Object result = chain.proceed(new Object[]{chain.getArg(0), color, radius});
+                if (color != originalColor) {
+                    // Flyme uses this field to restore the blur when the view is reattached.
+                    blurColor.setInt(view, originalColor);
+                }
+                return result;
             });
         } catch (Throwable t) {
-            FlymeStatusBarSizer.logNotificationWarning(
-                    "Failed to hook notification blur mask",
-                    t);
+            FlymeStatusBarSizer.logNotificationWarning("Failed to hook notification blur mask", t);
         }
     }
 
@@ -946,11 +942,47 @@ public final class NotificationHooks {
 
     private static void hookNotificationSystemBlurOnly(
             FlymeStatusBarSizer module, ClassLoader loader) {
+        hookActivatableNotificationPushBg(module, loader);
         hookMzBackgroundBlur(module, loader);
         hookWallpaperBackgroundBlur(module, loader);
         hookMediaSystemBlurOnly(module, loader);
+        hookMediaControlPanelAsyncBitmap(module, loader);
         hookMediaPlayerTextColor(module, loader);
         hookMediaSeekBarProgressTint(module, loader);
+    }
+
+    private static void hookActivatableNotificationPushBg(
+            FlymeStatusBarSizer module, ClassLoader loader) {
+        try {
+            Class<?> clazz = Class.forName(ACTIVATABLE_NOTIFICATION_VIEW, false, loader);
+            Method setBackground = clazz.getDeclaredMethod("setBackground");
+            Method isSupportBlur = clazz.getDeclaredMethod("isSupportBlur");
+            Field pushBackground = clazz.getDeclaredField("mPushNotificationBg");
+            setBackground.setAccessible(true);
+            isSupportBlur.setAccessible(true);
+            pushBackground.setAccessible(true);
+            module.intercept(setBackground, chain -> {
+                View row = (View) chain.getThisObject();
+                Object icon = pushBackground.get(row);
+                if (icon == null
+                        || !FlymeStatusBarSizer.loadNotificationConfig(row.getContext())
+                                .notificationSystemBlurOnlyEnabled
+                        || !(Boolean) isSupportBlur.invoke(row)) {
+                    return chain.proceed();
+                }
+                pushBackground.set(row, null);
+                try {
+                    return chain.proceed();
+                } finally {
+                    if (pushBackground.get(row) == null) {
+                        pushBackground.set(row, icon);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            FlymeStatusBarSizer.logNotificationWarning(
+                    "Failed to hook push notification background", t);
+        }
     }
 
     private static void hookMzBackgroundBlur(FlymeStatusBarSizer module, ClassLoader loader) {
@@ -969,21 +1001,9 @@ public final class NotificationHooks {
                     int.class,
                     function0,
                     java.util.function.Consumer.class);
-            method.setAccessible(true);
-            module.intercept(method, chain -> {
-                Object target = chain.getArg(0);
-                applyMediaNotificationTextFollowStatusBar(target);
-                if (!shouldApplyNotificationSystemBlurOnly(target)) {
-                    return chain.proceed();
-                }
-                Object[] args = chain.getArgs().toArray();
-                args[4] = resolveNotificationSystemBlurOnlyColor((View) target);
-                return chain.proceed(args);
-            });
+            hookMediaBlurColor(module, method, 4);
         } catch (Throwable t) {
-            FlymeStatusBarSizer.logNotificationWarning(
-                    "Failed to hook notification live blur",
-                    t);
+            FlymeStatusBarSizer.logNotificationWarning("Failed to hook media live blur", t);
         }
     }
 
@@ -991,53 +1011,35 @@ public final class NotificationHooks {
             FlymeStatusBarSizer module, ClassLoader loader) {
         try {
             Class<?> clazz = Class.forName(
-                    "com.flyme.systemui.wallpaper.WallpaperBlurDrawableManager",
-                    false,
-                    loader);
-            hookWallpaperBlurColorMethod(
-                    module,
-                    clazz.getDeclaredMethod(
-                            "setAllForegroundColor",
-                            View.class,
-                            int.class),
-                    1);
-            hookWallpaperBlurColorMethod(
-                    module,
-                    clazz.getDeclaredMethod(
-                            "addBlurDrawableTo",
-                            View.class,
-                            int.class,
-                            float.class),
-                    1);
-            hookWallpaperBlurColorMethod(
-                    module,
-                    clazz.getDeclaredMethod(
-                            "addBlurDrawableTo",
-                            View.class,
-                            int.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            float.class),
-                    1);
+                    "com.flyme.systemui.wallpaper.WallpaperBlurDrawableManager", false, loader);
+            hookMediaBlurColor(module, clazz.getDeclaredMethod(
+                    "setAllForegroundColor", View.class, int.class), 1);
+            hookMediaBlurColor(module, clazz.getDeclaredMethod(
+                    "addBlurDrawableTo",
+                    View.class, int.class, float.class, float.class, float.class, float.class), 1);
         } catch (Throwable t) {
-            FlymeStatusBarSizer.logNotificationWarning(
-                    "Failed to hook notification wallpaper blur",
-                    t);
+            FlymeStatusBarSizer.logNotificationWarning("Failed to hook media wallpaper blur", t);
         }
     }
 
-    private static void hookWallpaperBlurColorMethod(
+    private static void hookMediaBlurColor(
             FlymeStatusBarSizer module, Method method, int colorArgIndex) {
         method.setAccessible(true);
         module.intercept(method, chain -> {
-            Object target = chain.getArg(0);
-            applyMediaNotificationTextFollowStatusBar(target);
-            if (!shouldApplyNotificationSystemBlurOnly(target)) {
+            View view = (View) chain.getArg(0);
+            if (!isMediaNotificationRoot(view)) {
+                return chain.proceed();
+            }
+            var config = FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
+            if (!config.notificationSystemBlurOnlyEnabled) {
+                return chain.proceed();
+            }
+            int color = resolveNotificationSystemBlurOnlyColor(view, config);
+            if (color == (Integer) chain.getArg(colorArgIndex)) {
                 return chain.proceed();
             }
             Object[] args = chain.getArgs().toArray();
-            args[colorArgIndex] = resolveNotificationSystemBlurOnlyColor((View) target);
+            args[colorArgIndex] = color;
             return chain.proceed(args);
         });
     }
@@ -1045,33 +1047,108 @@ public final class NotificationHooks {
     private static void hookMediaSystemBlurOnly(FlymeStatusBarSizer module, ClassLoader loader) {
         try {
             Class<?> clazz = Class.forName(MEDIA_CAROUSE_TRANSITION_LAYOUT, false, loader);
-            Method method = clazz.getDeclaredMethod("setMediaBackground", BitmapDrawable.class);
-            method.setAccessible(true);
-            module.intercept(method, chain -> {
-                Object target = chain.getThisObject();
-                if (!shouldApplyNotificationSystemBlurOnly(target)) {
-                    applyMediaNotificationTextFollowStatusBar(target);
-                    return chain.proceed();
+            Method setMediaBackground = clazz.getDeclaredMethod("setMediaBackground", BitmapDrawable.class);
+            setMediaBackground.setAccessible(true);
+            module.intercept(setMediaBackground, chain -> {
+                View player = (View) chain.getThisObject();
+                if (chain.getArg(0) != null && FlymeStatusBarSizer.loadNotificationConfig(
+                        player.getContext()).notificationSystemBlurOnlyEnabled) {
+                    return chain.proceed(new Object[]{null});
                 }
-                Object[] args = chain.getArgs().toArray();
-                args[0] = null;
-                Object result = chain.proceed(args);
-                applyMediaNotificationTextFollowStatusBar(target);
+                return chain.proceed();
+            });
+
+            Method setBackground = clazz.getDeclaredMethod("setBackground");
+            setBackground.setAccessible(true);
+            module.intercept(setBackground, chain -> {
+                Object result = chain.proceed();
+                View player = (View) chain.getThisObject();
+                var config = FlymeStatusBarSizer.loadNotificationConfig(player.getContext());
+                applyNotificationTextFollowStatusBar(player, config.notificationTextFollowStatusBarEnabled);
                 return result;
             });
         } catch (Throwable t) {
-            FlymeStatusBarSizer.logNotificationWarning(
-                    "Failed to hook notification media blur",
-                    t);
+            FlymeStatusBarSizer.logNotificationWarning("Failed to hook notification media blur", t);
+        }
+    }
+
+    private static void hookMediaControlPanelAsyncBitmap(
+            FlymeStatusBarSizer module, ClassLoader loader) {
+        try {
+            Class<?> panelClass = Class.forName(MEDIA_CONTROL_PANEL, false, loader);
+            Class<?> holderClass = Class.forName(MEDIA_VIEW_HOLDER, false, loader);
+            Field context = panelClass.getField("mContext");
+            Field holderField = panelClass.getField("mMediaViewHolder");
+            Field mergedArt = panelClass.getField("mMergedArtWork");
+            Field maskColor = panelClass.getField("mCalulatedViewMaskColor");
+            Field notifyAgain = panelClass.getField("mNotifyWhenFinishedForAsyncLoadBitmapAgain");
+            Field needsRefresh = panelClass.getField("mNeedRefreshMergedArtWork");
+            Method getPlayer = holderClass.getMethod("getPlayer");
+            Method getMediaMaskBg = holderClass.getMethod("getMediaMaskBg");
+            Method getViewMask = holderClass.getMethod("getViewMask");
+            Method setMaskVisibility = panelClass.getMethod("setMaskVisibility", boolean.class);
+            Method asyncLoad = panelClass.getMethod("asyncLoadBitmap", boolean.class);
+            Method finishLoad = panelClass.getMethod(
+                    "lambda$asyncLoadBitmap$30",
+                    BitmapDrawable.class, Integer.class, boolean.class, boolean[].class);
+
+            module.intercept(finishLoad, chain -> {
+                Object panel = chain.getThisObject();
+                if (!FlymeStatusBarSizer.loadNotificationConfig((Context) context.get(panel))
+                        .notificationSystemBlurOnlyEnabled) {
+                    return chain.proceed();
+                }
+                Object holder = holderField.get(panel);
+                if (holder == null || !isMediaNotificationRoot((View) getPlayer.invoke(holder))) {
+                    return chain.proceed();
+                }
+                // Let Flyme finish the request without publishing its background-only bitmap.
+                Object result = chain.proceed(new Object[]{null, null, chain.getArg(2), chain.getArg(3)});
+                clearMediaArtworkMask(panel, holder, getMediaMaskBg, getViewMask, setMaskVisibility);
+                boolean[] dirty = (boolean[]) needsRefresh.get(panel);
+                if (dirty != null) {
+                    dirty[0] = true;
+                }
+                return result;
+            });
+
+            module.intercept(asyncLoad, chain -> {
+                Object panel = chain.getThisObject();
+                if (!FlymeStatusBarSizer.loadNotificationConfig((Context) context.get(panel))
+                        .notificationSystemBlurOnlyEnabled) {
+                    return chain.proceed();
+                }
+                Object holder = holderField.get(panel);
+                if (holder == null || !isMediaNotificationRoot((View) getPlayer.invoke(holder))) {
+                    return chain.proceed();
+                }
+                notifyAgain.setBoolean(panel, (Boolean) chain.getArg(0));
+                mergedArt.set(panel, null);
+                maskColor.set(panel, null);
+                clearMediaArtworkMask(panel, holder, getMediaMaskBg, getViewMask, setMaskVisibility);
+                return null;
+            });
+        } catch (Throwable t) {
+            FlymeStatusBarSizer.logNotificationWarning("Failed to hook media background bitmap", t);
+        }
+    }
+
+    private static void clearMediaArtworkMask(
+            Object panel, Object holder, Method getMediaMaskBg, Method getViewMask,
+            Method setMaskVisibility) throws ReflectiveOperationException {
+        ImageView artworkMask = (ImageView) getMediaMaskBg.invoke(holder);
+        if (artworkMask.getDrawable() != null) {
+            artworkMask.setImageDrawable(null);
+        }
+        View gradientMask = (View) getViewMask.invoke(holder);
+        if (gradientMask.getVisibility() != View.GONE) {
+            setMaskVisibility.invoke(panel, false);
         }
     }
 
     private static void hookMediaPlayerTextColor(FlymeStatusBarSizer module, ClassLoader loader) {
         try {
-            Class<?> clazz = Class.forName(
-                    "com.android.systemui.media.controls.ui.controller.MediaControlPanel",
-                    false,
-                    loader);
+            Class<?> clazz = Class.forName(MEDIA_CONTROL_PANEL, false, loader);
             Method method = clazz.getDeclaredMethod("setPlayerTextColor");
             method.setAccessible(true);
             module.intercept(method, chain -> {
@@ -1080,8 +1157,17 @@ public final class NotificationHooks {
                     updateNotificationTextColors(player, false, 0);
                 }
                 Object result = chain.proceed();
-                applyMediaNotificationTextFollowStatusBar(player);
-                applyMediaNotificationButtonTints(chain.getThisObject(), player);
+                if (player != null) {
+                    FlymeStatusBarSizer.NotificationConfigSnapshot config =
+                            FlymeStatusBarSizer.loadNotificationConfig(player.getContext());
+                    if (isMediaNotificationRoot(player)) {
+                        applyNotificationTextFollowStatusBar(
+                                player, config.notificationTextFollowStatusBarEnabled);
+                    }
+                    if (config.notificationTextFollowStatusBarEnabled) {
+                        applyMediaNotificationButtonTints(chain.getThisObject(), player);
+                    }
+                }
                 return result;
             });
         } catch (Throwable t) {
@@ -1145,14 +1231,6 @@ public final class NotificationHooks {
     }
 
     private static void applyMediaNotificationButtonTints(Object controller, View player) {
-        if (player == null) {
-            return;
-        }
-        FlymeStatusBarSizer.NotificationConfigSnapshot config =
-                FlymeStatusBarSizer.loadNotificationConfig(player.getContext());
-        if (!config.enabled || !config.notificationTextFollowStatusBarEnabled) {
-            return;
-        }
         Integer textColor = resolveNotificationTextTintColor(player);
         if (textColor == null) {
             return;
@@ -1186,60 +1264,18 @@ public final class NotificationHooks {
         }
     }
 
-    private static void applyMediaNotificationTextFollowStatusBar(Object target) {
-        if (!(target instanceof View)) {
-            return;
-        }
-        View view = (View) target;
-        if (!isMediaNotificationRoot(view)) {
-            return;
-        }
-        FlymeStatusBarSizer.NotificationConfigSnapshot config =
-                FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
-        applyNotificationTextFollowStatusBar(
-                view,
-                config.enabled && config.notificationTextFollowStatusBarEnabled);
-    }
-
-    private static boolean shouldApplyNotificationSystemBlurOnly(Object target) {
-        if (!(target instanceof View)) {
-            return false;
-        }
-        View view = (View) target;
-        if (!isNotificationBlurTarget(view)) {
-            return false;
-        }
-        FlymeStatusBarSizer.NotificationConfigSnapshot config =
-                FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
-        return config.enabled && config.notificationSystemBlurOnlyEnabled;
-    }
-
-    private static int resolveNotificationSystemBlurOnlyColor(View view) {
-        FlymeStatusBarSizer.NotificationConfigSnapshot config =
-                FlymeStatusBarSizer.loadNotificationConfig(view.getContext());
-        return resolveNotificationSystemBlurOnlyColor(view, config);
-    }
-
     private static int resolveNotificationSystemBlurOnlyColor(
             View view, FlymeStatusBarSizer.NotificationConfigSnapshot config) {
-        int mode = config == null
-                ? NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_FOLLOW_SYSTEM
-                : config.notificationSystemBlurCarrierColorMode;
-        int lightColor = config == null
-                ? DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR
-                : config.notificationSystemBlurLightColor;
-        int darkColor = config == null
-                ? DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR
-                : config.notificationSystemBlurDarkColor;
+        int mode = config.notificationSystemBlurCarrierColorMode;
         if (mode == NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_LIGHT) {
-            return lightColor;
+            return config.notificationSystemBlurLightColor;
         }
         if (mode == NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_DARK) {
-            return darkColor;
+            return config.notificationSystemBlurDarkColor;
         }
         return isNightMode(view)
-                ? darkColor
-                : lightColor;
+                ? config.notificationSystemBlurDarkColor
+                : config.notificationSystemBlurLightColor;
     }
 
     private static boolean isNightMode(View view) {
@@ -1250,22 +1286,6 @@ public final class NotificationHooks {
         int nightMode = context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
         return nightMode == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    private static boolean isNotificationBlurTarget(View view) {
-        Class<?> current = view.getClass();
-        while (current != null) {
-            String name = current.getName();
-            if ("com.android.systemui.statusbar.notification.row.NotificationBackgroundView"
-                    .equals(name)
-                    || "com.android.systemui.statusbar.notification.shelf.NotificationShelfBackgroundView"
-                    .equals(name)
-                    || MEDIA_CAROUSE_TRANSITION_LAYOUT.equals(name)) {
-                return true;
-            }
-            current = current.getSuperclass();
-        }
-        return false;
     }
 
     private static void applyUpdatedNotificationTextFollowStatusBar(Object target) {
