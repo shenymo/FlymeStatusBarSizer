@@ -89,11 +89,12 @@ public final class ShadeChargingPowerHooks {
         void update(View meter, ModuleConfig config) {
             level = ReflectUtils.getIntField(meter, "mLevel", -1);
             textTint = ReflectUtils.getIntField(meter, "mTextColor", Color.BLACK);
-            display.update(config.enabled && config.batteryChargingPowerEnabled && level >= 0 && level < 100
-                    && ReflectUtils.getBooleanField(meter, "mPluggedIn", false)
+            display.update(config.enabled && config.batteryChargingPowerEnabled && level >= 0
                     && !ReflectUtils.getBooleanField(meter, "mBatteryStateUnknown", false)
-                    && !ReflectUtils.getBooleanField(meter, "mIsBatteryDefender", false)
-                    && !ReflectUtils.getBooleanField(meter, "mIsIncompatibleCharging", false), config);
+                    && !ReflectUtils.getBooleanField(meter, "mIsIncompatibleCharging", false)
+                    && (config.batteryPowerAlwaysEnabled || (level < 100
+                            && ReflectUtils.getBooleanField(meter, "mPluggedIn", false)
+                            && !ReflectUtils.getBooleanField(meter, "mIsBatteryDefender", false))), config);
             if (display.isShowing() && ReflectUtils.getField(meter, "mBatteryIconView") instanceof ImageView image) {
                 apply(image);
                 image.invalidate();

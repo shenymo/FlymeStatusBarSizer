@@ -71,6 +71,7 @@ public final class ModuleConfig {
     public final int[] statusBarTintModes = new int[SettingsStore.STATUS_BAR_TINT_KEYS.length];
     public boolean batteryCodeDrawEnabled = SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED;
     public boolean batteryChargingPowerEnabled = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED;
+    public boolean batteryPowerAlwaysEnabled = SettingsStore.DEFAULT_BATTERY_POWER_ALWAYS_ENABLED;
     public int batteryChargingPowerFontWeight = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT;
     public int batteryChargingPowerTextSizeSp = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP;
     public CircleBatteryAnimationConfig circleAnimation = new CircleBatteryAnimationConfig();
@@ -644,6 +645,9 @@ public final class ModuleConfig {
             config.batteryChargingPowerEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
                     SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED);
+            config.batteryPowerAlwaysEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_BATTERY_POWER_ALWAYS_ENABLED,
+                    SettingsStore.DEFAULT_BATTERY_POWER_ALWAYS_ENABLED);
             config.batteryChargingPowerFontWeight = Math.max(100, Math.min(900,
                     SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
                             SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT)));

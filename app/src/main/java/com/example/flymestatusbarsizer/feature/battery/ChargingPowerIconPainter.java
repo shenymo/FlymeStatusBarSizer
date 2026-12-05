@@ -45,24 +45,19 @@ public final class ChargingPowerIconPainter {
     private float cachedPathLength;
     private int cachedLevel = -1;
     private int cachedFontWeight = -1;
+    private int cachedRingColor;
     private float layoutWidth;
     private float layoutHeight;
     private float layoutStrokeWidth;
 
     public ChargingPowerIconPainter() {
-        int trackColor = Color.argb(
-                Math.round(Color.alpha(CHARGING_COLOR) * TRACK_ALPHA_RATIO),
-                Color.red(CHARGING_COLOR),
-                Color.green(CHARGING_COLOR),
-                Color.blue(CHARGING_COLOR));
         trackPaint.setStyle(Paint.Style.STROKE);
         trackPaint.setStrokeJoin(Paint.Join.ROUND);
-        trackPaint.setColor(trackColor);
 
         progressPaint.setStyle(Paint.Style.STROKE);
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
         progressPaint.setStrokeJoin(Paint.Join.ROUND);
-        progressPaint.setColor(CHARGING_COLOR);
+        applyRingColor(CHARGING_COLOR);
 
         textPaint.setStyle(Paint.Style.FILL);
         textPaint.setTextAlign(Paint.Align.CENTER);
@@ -83,7 +78,7 @@ public final class ChargingPowerIconPainter {
     }
 
     public void draw(Canvas canvas, Rect bounds, String label, int level,
-            float textSizePx, int fontWeight, int tint, int drawableAlpha) {
+            float textSizePx, int fontWeight, int tint, int drawableAlpha, boolean charging) {
         if (canvas == null || bounds == null || bounds.isEmpty()) {
             return;
         }
@@ -107,8 +102,9 @@ public final class ChargingPowerIconPainter {
         }
 
         float ringMinDim = Math.min(ringRect.width(), ringRect.height());
-        float cornerRadius = ringMinDim * CORNER_RADIUS_RATIO;
+        float cornerRadius = label.isEmpty() ? ringMinDim * 0.5f : ringMinDim * CORNER_RADIUS_RATIO;
         ensureRingPath(ringRect, cornerRadius);
+        applyRingColor(charging ? CHARGING_COLOR : (tint | 0xFF000000));
 
         int transformSave = canvas.save();
         canvas.translate(bounds.exactCenterX(), bounds.exactCenterY());
@@ -141,19 +137,21 @@ public final class ChargingPowerIconPainter {
             canvas.restoreToCount(layerSave);
         }
 
-        float textX = ringRect.centerX();
-        float textY = refTextBounds.isEmpty()
-                ? ringRect.centerY() - (textPaint.ascent() + textPaint.descent()) * 0.5f
-                : ringRect.centerY() - refTextBounds.exactCenterY();
-        textPaint.setColor(tint);
-        textPaint.setAlpha(Math.round(combinedAlpha * BatteryIconLibrary.BUILT_IN_TEXT_ALPHA / 255f));
-        canvas.drawText(label, textX, textY, textPaint);
+        if (!label.isEmpty()) {
+            float textX = ringRect.centerX();
+            float textY = refTextBounds.isEmpty()
+                    ? ringRect.centerY() - (textPaint.ascent() + textPaint.descent()) * 0.5f
+                    : ringRect.centerY() - refTextBounds.exactCenterY();
+            textPaint.setColor(tint);
+            textPaint.setAlpha(Math.round(combinedAlpha * BatteryIconLibrary.BUILT_IN_TEXT_ALPHA / 255f));
+            canvas.drawText(label, textX, textY, textPaint);
+        }
 
         canvas.restoreToCount(transformSave);
     }
 
     private boolean computeLayout(String label, float textSizePx, int fontWeight) {
-        if (label == null || label.isEmpty() || !Float.isFinite(textSizePx) || textSizePx <= 0f) {
+        if (label == null || !Float.isFinite(textSizePx) || textSizePx <= 0f) {
             return false;
         }
         applyFontWeight(fontWeight);
@@ -171,16 +169,32 @@ public final class ChargingPowerIconPainter {
         float desiredHeight = innerHeight + strokeWidth * 2f;
         strokeWidth = Math.min(strokeWidth, desiredHeight * MAX_STROKE_RATIO);
 
-        float textWidth = textPaint.measureText(label);
-        float horizontalPadding = Math.max(
-                strokeWidth * HORIZONTAL_PADDING_STROKE_MULTIPLIER,
-                innerHeight * HORIZONTAL_PADDING_INNER_HEIGHT_RATIO);
-        float desiredWidth = Math.max(desiredHeight, textWidth + horizontalPadding * 2f + strokeWidth * 2f);
+        float desiredWidth = desiredHeight;
+        if (!label.isEmpty()) {
+            float textWidth = textPaint.measureText(label);
+            float horizontalPadding = Math.max(
+                    strokeWidth * HORIZONTAL_PADDING_STROKE_MULTIPLIER,
+                    innerHeight * HORIZONTAL_PADDING_INNER_HEIGHT_RATIO);
+            desiredWidth = Math.max(desiredHeight, textWidth + horizontalPadding * 2f + strokeWidth * 2f);
+        }
 
         layoutWidth = desiredWidth;
         layoutHeight = desiredHeight;
         layoutStrokeWidth = strokeWidth;
         return true;
+    }
+
+    private void applyRingColor(int color) {
+        if (color == cachedRingColor) {
+            return;
+        }
+        cachedRingColor = color;
+        progressPaint.setColor(color);
+        trackPaint.setColor(Color.argb(
+                Math.round(Color.alpha(color) * TRACK_ALPHA_RATIO),
+                Color.red(color),
+                Color.green(color),
+                Color.blue(color)));
     }
 
     private void ensureRingPath(RectF rect, float radius) {

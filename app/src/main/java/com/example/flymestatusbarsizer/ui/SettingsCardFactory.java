@@ -134,11 +134,14 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED)
                 ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "充电时显示功率", null,
+        activity.addSwitchRow(content, "显示电池功率", null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED,
                 (buttonView, isChecked) -> chargingPowerOptions.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
+        activity.addSwitchRow(chargingPowerOptions, "未充电时也显示", null,
+                SettingsStore.KEY_BATTERY_POWER_ALWAYS_ENABLED,
+                SettingsStore.DEFAULT_BATTERY_POWER_ALWAYS_ENABLED);
         activity.addSliderRow(chargingPowerOptions, "功率字重", null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT,

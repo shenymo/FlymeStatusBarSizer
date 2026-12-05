@@ -63,6 +63,7 @@ public final class SettingsStore {
     public static final String KEY_HIDE_IDLE_CAMERA_CUTOUT = "hide_idle_camera_cutout";
     public static final String KEY_BATTERY_CODE_DRAW_ENABLED = "battery_code_draw_enabled";
     public static final String KEY_BATTERY_CHARGING_POWER_ENABLED = "battery_charging_power_enabled";
+    public static final String KEY_BATTERY_POWER_ALWAYS_ENABLED = "battery_power_always_enabled";
     public static final String KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT = "battery_charging_power_font_weight";
     public static final String KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP =
             "battery_charging_power_text_size_sp";
@@ -677,6 +678,7 @@ public final class SettingsStore {
     public static final boolean DEFAULT_HIDE_IDLE_CAMERA_CUTOUT = false;
     public static final boolean DEFAULT_BATTERY_CODE_DRAW_ENABLED = false;
     public static final boolean DEFAULT_BATTERY_CHARGING_POWER_ENABLED = false;
+    public static final boolean DEFAULT_BATTERY_POWER_ALWAYS_ENABLED = false;
     public static final int DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT = 500;
     public static final int DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP = 10;
     public static final boolean DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED = false;
@@ -1147,6 +1149,7 @@ public final class SettingsStore {
             KEY_HIDE_IDLE_CAMERA_CUTOUT,
             KEY_BATTERY_CODE_DRAW_ENABLED,
             KEY_BATTERY_CHARGING_POWER_ENABLED,
+            KEY_BATTERY_POWER_ALWAYS_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_TINT_ENABLED,
@@ -1899,6 +1902,8 @@ public final class SettingsStore {
                 return DEFAULT_BATTERY_CODE_DRAW_ENABLED;
             case KEY_BATTERY_CHARGING_POWER_ENABLED:
                 return DEFAULT_BATTERY_CHARGING_POWER_ENABLED;
+            case KEY_BATTERY_POWER_ALWAYS_ENABLED:
+                return DEFAULT_BATTERY_POWER_ALWAYS_ENABLED;
             case KEY_CAMERA_CIRCLE_BATTERY_ENABLED:
                 return DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED;
             case KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED:

@@ -10,7 +10,6 @@ import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Display;
@@ -24,7 +23,10 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -32,35 +34,22 @@ import java.util.function.Consumer;
 public final class ChargingPowerDisplay implements View.OnAttachStateChangeListener {
     private static final long SAMPLE_INTERVAL_MS = 1_500;
     private static final File BATTERY_VOLTAGE = new File("/sys/class/power_supply/battery/voltage_now");
-    private static final IntentFilter BATTERY_CHANGED = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
-    private static final Executor SAMPLER = Executors.newSingleThreadExecutor();
-    private static long lastSampleTime = -1;
+    private static final PowerSampler SAMPLER = new PowerSampler();
     private static boolean voltageFileReadable = true;
-    private static double lastReading = Double.NaN;
 
     private final WeakReference<View> target;
     private final Context context;
-    private final BatteryManager battery;
     private final PowerManager power;
     private final Consumer<View> onSizeChanged;
-    private final Handler main = new Handler(Looper.getMainLooper());
     private final ChargingPowerIconPainter painter = new ChargingPowerIconPainter();
     private final Rect bounds = new Rect();
     private final Rect preferredSize = new Rect();
-    private final Runnable sample = this::sample;
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::reconcile;
-    private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            reconcile();
-        }
-    };
 
     private ViewTreeObserver observer;
     private boolean statusBarVisible = true;
-    private boolean sampling;
-    private int generation;
-    private double watts = Double.NaN;
+    private boolean alwaysEnabled;
+    private boolean charging;
     private String label;
     private int fontWeight;
     private float textSizePx;
@@ -68,18 +57,18 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     public ChargingPowerDisplay(View view, Consumer<View> onSizeChanged) {
         target = new WeakReference<>(view);
         context = view.getContext();
-        battery = context.getSystemService(BatteryManager.class);
         power = context.getSystemService(PowerManager.class);
         this.onSizeChanged = onSizeChanged;
         view.addOnAttachStateChangeListener(this);
     }
 
-    public void update(boolean charging, ModuleConfig config) {
+    public void update(boolean enabled, ModuleConfig config) {
         View view = target.get();
-        if (!charging || view == null || !view.isAttachedToWindow()) {
+        if (!enabled || view == null || !view.isAttachedToWindow()) {
             stopObserving();
             return;
         }
+        alwaysEnabled = config.batteryPowerAlwaysEnabled;
         float sizePx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
                 config.batteryChargingPowerTextSizeSp, view.getResources().getDisplayMetrics());
         if (fontWeight != config.batteryChargingPowerFontWeight || textSizePx != sizePx) {
@@ -90,10 +79,9 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         if (observer == null) {
             observer = view.getViewTreeObserver();
             observer.addOnGlobalLayoutListener(layoutListener);
-            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
-            filter.addAction(Intent.ACTION_SCREEN_OFF);
-            context.registerReceiver(screenReceiver, filter);
+            SAMPLER.add(this);
         }
+        setPowerLabel(SAMPLER.label, SAMPLER.charging);
         reconcile();
     }
 
@@ -121,7 +109,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
 
     void draw(Canvas canvas, Rect bounds, int level, int tint, int drawableAlpha) {
         if (label != null) {
-            painter.draw(canvas, bounds, label, level, textSizePx, fontWeight, tint, drawableAlpha);
+            painter.draw(canvas, bounds, label, level, textSizePx, fontWeight, tint, drawableAlpha, charging);
         }
     }
 
@@ -134,14 +122,11 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     }
 
     private void stopObserving() {
-        if (observer != null) {
-            if (observer.isAlive()) observer.removeOnGlobalLayoutListener(layoutListener);
-            observer = null;
-            context.unregisterReceiver(screenReceiver);
-        }
-        stopSampling();
-        watts = Double.NaN;
-        setLabel(null);
+        if (observer == null) return;
+        if (observer.isAlive()) observer.removeOnGlobalLayoutListener(layoutListener);
+        observer = null;
+        SAMPLER.remove(this);
+        setLabel(null, false);
     }
 
     private boolean isVisible() {
@@ -153,53 +138,18 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     }
 
     private void reconcile() {
-        if (!isVisible()) {
-            stopSampling();
-        } else if (!sampling) {
-            sampling = true;
-            main.post(sample);
-        }
+        if (observer != null) SAMPLER.reconcile();
     }
 
-    private void stopSampling() {
-        if (!sampling) return;
-        sampling = false;
-        generation++;
-        main.removeCallbacks(sample);
+    private void setPowerLabel(String powerLabel, boolean charging) {
+        String next = powerLabel == null ? "" : powerLabel;
+        setLabel(alwaysEnabled || charging ? next : null, charging);
     }
 
-    private void sample() {
-        if (!isVisible()) {
-            stopSampling();
-            return;
-        }
-        int requestGeneration = generation;
-        SAMPLER.execute(() -> {
-            double reading = readSharedWatts();
-            main.post(() -> acceptSample(requestGeneration, reading));
-        });
-    }
-
-    private void acceptSample(int requestGeneration, double reading) {
-        if (requestGeneration != generation) return;
-        if (!isVisible()) {
-            stopSampling();
-            return;
-        }
-        watts = Double.isNaN(reading) || Double.isNaN(watts) ? reading : (watts + reading) / 2;
-        String next = null;
-        if (!Double.isNaN(watts)) {
-            double displayWatts = Math.round(watts * 10) / 10.0;
-            next = String.format(Locale.ROOT, Math.abs(displayWatts) < 100 ? "%.1fW" : "%.0fW",
-                    displayWatts);
-        }
-        setLabel(next);
-        main.postDelayed(sample, SAMPLE_INTERVAL_MS);
-    }
-
-    private void setLabel(String next) {
-        if (java.util.Objects.equals(label, next)) return;
+    private void setLabel(String next, boolean charging) {
+        if (Objects.equals(label, next) && this.charging == charging) return;
         label = next;
+        this.charging = charging;
         View view = target.get();
         if (view != null) updateSizeAndInvalidate(view);
     }
@@ -216,30 +166,158 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         view.invalidate();
     }
 
-    private double readSharedWatts() {
-        long now = SystemClock.elapsedRealtime();
-        if (lastSampleTime < 0 || now - lastSampleTime >= 750) {
-            lastReading = readWatts();
-            lastSampleTime = now;
+    private static final class PowerSampler {
+        private final Set<ChargingPowerDisplay> displays = new HashSet<>();
+        private final Handler main = new Handler(Looper.getMainLooper());
+        private final Executor worker = Executors.newSingleThreadExecutor();
+        private final Runnable sample = this::sample;
+        private final BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction())) {
+                    if (isInitialStickyBroadcast()) return;
+                    Intent previous = batteryState;
+                    batteryState = intent;
+                    if (plugType(previous) != plugType(intent)
+                            || batteryStatus(previous) != batteryStatus(intent)) {
+                        stopSampling();
+                        publish(null, isCharging(intent));
+                    }
+                }
+                reconcile();
+            }
+        };
+
+        private Context context;
+        private BatteryManager battery;
+        private Intent batteryState;
+        private boolean sampling;
+        private int generation;
+        private double watts = Double.NaN;
+        private String label;
+        private boolean charging;
+
+        void add(ChargingPowerDisplay display) {
+            if (displays.isEmpty()) {
+                context = display.context;
+                battery = context.getSystemService(BatteryManager.class);
+                IntentFilter filter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+                filter.addAction(Intent.ACTION_SCREEN_ON);
+                filter.addAction(Intent.ACTION_SCREEN_OFF);
+                batteryState = context.registerReceiver(receiver, filter);
+                charging = isCharging(batteryState);
+            }
+            displays.add(display);
         }
-        return lastReading;
+
+        void remove(ChargingPowerDisplay display) {
+            displays.remove(display);
+            if (displays.isEmpty()) {
+                context.unregisterReceiver(receiver);
+                context = null;
+                battery = null;
+                batteryState = null;
+                label = null;
+            }
+            reconcile();
+        }
+
+        void reconcile() {
+            if (!hasVisibleDisplays()) {
+                stopSampling();
+            } else if (!sampling) {
+                sampling = true;
+                main.post(sample);
+            }
+        }
+
+        private boolean hasVisibleDisplays() {
+            for (ChargingPowerDisplay display : displays) {
+                if (display.isVisible()) return true;
+            }
+            return false;
+        }
+
+        private void stopSampling() {
+            watts = Double.NaN;
+            if (!sampling) return;
+            sampling = false;
+            generation++;
+            main.removeCallbacks(sample);
+        }
+
+        private void sample() {
+            if (!hasVisibleDisplays()) {
+                stopSampling();
+                return;
+            }
+            int requestGeneration = generation;
+            Context sampleContext = context;
+            BatteryManager sampleBattery = battery;
+            Intent state = batteryState;
+            worker.execute(() -> {
+                Reading reading = readPower(sampleContext, sampleBattery, state);
+                main.post(() -> acceptSample(requestGeneration, reading));
+            });
+        }
+
+        private void acceptSample(int requestGeneration, Reading reading) {
+            if (requestGeneration != generation) return;
+            if (!hasVisibleDisplays()) {
+                stopSampling();
+                return;
+            }
+            double next = reading.watts();
+            watts = Double.isNaN(next) || Double.isNaN(watts) || charging != reading.charging()
+                    ? next : (watts + next) / 2;
+            String powerLabel = null;
+            if (!Double.isNaN(watts)) {
+                double displayWatts = Math.round(Math.abs(watts) * 10) / 10.0;
+                powerLabel = String.format(Locale.ROOT, displayWatts < 100 ? "%.1fW" : "%.0fW",
+                        displayWatts);
+            }
+            publish(powerLabel, reading.charging());
+            main.postDelayed(sample, SAMPLE_INTERVAL_MS);
+        }
+
+        private void publish(String powerLabel, boolean charging) {
+            label = powerLabel;
+            this.charging = charging;
+            for (ChargingPowerDisplay display : displays) {
+                display.setPowerLabel(label, charging);
+            }
+        }
     }
 
-    private double readWatts() {
+    private static int plugType(Intent state) {
+        return state == null ? 0 : state.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+    }
+
+    private static int batteryStatus(Intent state) {
+        return state == null ? BatteryManager.BATTERY_STATUS_UNKNOWN
+                : state.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
+    }
+
+    private static boolean isCharging(Intent state) {
+        return plugType(state) != 0 && batteryStatus(state) == BatteryManager.BATTERY_STATUS_CHARGING;
+    }
+
+    private record Reading(double watts, boolean charging) {}
+
+    private static Reading readPower(Context context, BatteryManager battery, Intent batteryChanged) {
+        boolean charging = isCharging(batteryChanged);
         try {
-            Intent batteryChanged = context.registerReceiver(null, BATTERY_CHANGED);
             if (batteryChanged == null
-                    || batteryChanged.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                            != BatteryManager.BATTERY_STATUS_CHARGING
                     || Settings.System.getInt(context.getContentResolver(), "mz_charger_bypass_status", 0) == 1) {
-                return Double.NaN;
+                return new Reading(Double.NaN, false);
             }
             long microamps = battery.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
-            if (microamps == Long.MIN_VALUE) return Double.NaN;
+            if (microamps == Long.MIN_VALUE) return new Reading(Double.NaN, charging);
             long microvolts = readVoltage(batteryChanged);
-            return microvolts > 0 ? microamps * (microvolts / 1_000_000_000_000.0) : Double.NaN;
+            double watts = microvolts > 0 ? microamps * (microvolts / 1_000_000_000_000.0) : Double.NaN;
+            return new Reading(watts, charging);
         } catch (RuntimeException unavailable) {
-            return Double.NaN;
+            return new Reading(Double.NaN, charging);
         }
     }
 
