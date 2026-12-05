@@ -222,9 +222,12 @@ public final class ClockHooks {
             module.intercept(method, chain -> {
                 Object controller = ReflectUtils.getField(chain.getThisObject(), "this$0");
                 if (!(ReflectUtils.getField(controller, "mView") instanceof TextView view)
-                        || !keyguardStatusBar.isInstance(view.getParent())
                         || !"keyguard_carrier_text".equals(
-                                FlymeStatusBarSizer.getSystemUiIdNameCompat(view))) {
+                                FlymeStatusBarSizer.getSystemUiIdNameCompat(view))
+                        || !(view.getParent() instanceof View parent)
+                        || !(keyguardStatusBar.isInstance(parent)
+                                || "keyguard_bouncer_header".equals(
+                                        FlymeStatusBarSizer.getSystemUiIdNameCompat(parent)))) {
                     return chain.proceed();
                 }
                 if (!TextUtils.equals(view.getText(), customText)) {
