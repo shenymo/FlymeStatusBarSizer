@@ -126,6 +126,30 @@ public final class SettingsCardFactory {
         hollowSectionLp.leftMargin = activity.dp(12);
         batteryIconOptions.addView(hollowSection, hollowSectionLp);
         content.addView(batteryIconOptions, PageViewUtils.matchWrap());
+        activity.addDivider(content);
+        LinearLayout chargingPowerOptions = new LinearLayout(activity);
+        chargingPowerOptions.setOrientation(LinearLayout.VERTICAL);
+        chargingPowerOptions.setVisibility(SettingsStore.readBoolean(
+                activity.prefs(),
+                SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
+                SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED)
+                ? View.VISIBLE : View.GONE);
+        activity.addSwitchRow(content, "充电时显示功率", null,
+                SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
+                SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED,
+                (buttonView, isChecked) -> chargingPowerOptions.setVisibility(
+                        isChecked ? View.VISIBLE : View.GONE));
+        activity.addSliderRow(chargingPowerOptions, "功率字重", null,
+                SettingsStore.KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
+                SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT,
+                100, 900, "");
+        activity.addSliderRow(chargingPowerOptions, "功率字号", null,
+                SettingsStore.KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
+                SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
+                7, 14, "sp");
+        LinearLayout.LayoutParams chargingPowerOptionsLp = activity.matchWrapWithTop(10);
+        chargingPowerOptionsLp.leftMargin = activity.dp(12);
+        content.addView(chargingPowerOptions, chargingPowerOptionsLp);
         updateBatteryOptionsVisibility();
         return activity.buildSectionCard(
                 "电池图标",

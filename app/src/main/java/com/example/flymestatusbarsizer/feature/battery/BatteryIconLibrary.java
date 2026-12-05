@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class BatteryIconLibrary {
+    static final int BUILT_IN_TEXT_ALPHA = 224;
     public static final String IOS = "builtin:ios";
     public static final String ONEUI = "builtin:oneui";
     public static final String IOS_LEGACY = "builtin:ios_legacy";
@@ -128,7 +129,7 @@ public final class BatteryIconLibrary {
                 JSONObject object = new JSONObject().put("version", 2).put("name", name)
                         .put("fillDirection", "left_to_right")
                         .put("textOffsetX", i == 0 ? -5.25f : 0).put("textOffsetY", 0)
-                        .put("textSize", i == 2 ? 29 : 31).put("textAlpha", 224f / 255)
+                        .put("textSize", i == 2 ? 29 : 31).put("textAlpha", BUILT_IN_TEXT_ALPHA / 255f)
                         .put("textOutline", i == 2 ? 2.9 : 0)
                         .put("shellXml", vector(width, i == 2 ? legacyShell : emptyShell))
                         .put("fillXml", vector(width, filled)).put("backgroundXml", background);

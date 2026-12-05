@@ -70,6 +70,9 @@ public final class ModuleConfig {
     public boolean hideIdleCameraCutout = SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT;
     public final int[] statusBarTintModes = new int[SettingsStore.STATUS_BAR_TINT_KEYS.length];
     public boolean batteryCodeDrawEnabled = SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED;
+    public boolean batteryChargingPowerEnabled = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED;
+    public int batteryChargingPowerFontWeight = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT;
+    public int batteryChargingPowerTextSizeSp = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP;
     public CircleBatteryAnimationConfig circleAnimation = new CircleBatteryAnimationConfig();
     public boolean cameraCircleBatteryEnabled = SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED;
     public boolean cameraCircleBatteryHideIconEnabled =
@@ -638,6 +641,15 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_BATTERY_CODE_DRAW_ENABLED,
                     SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED);
+            config.batteryChargingPowerEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
+                    SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED);
+            config.batteryChargingPowerFontWeight = Math.max(100, Math.min(900,
+                    SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
+                            SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT)));
+            config.batteryChargingPowerTextSizeSp = Math.max(7, Math.min(14,
+                    SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
+                            SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP)));
             config.circleAnimation = CircleBatteryAnimationConfig.load(prefs);
             config.cameraCircleBatteryEnabled = SettingsStore.readBoolean(
                     prefs,

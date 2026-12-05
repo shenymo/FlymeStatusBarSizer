@@ -62,6 +62,10 @@ public final class SettingsStore {
     public static final String KEY_ICON_LIBRARY_DEVICE_ID = "icon_library_device_id";
     public static final String KEY_HIDE_IDLE_CAMERA_CUTOUT = "hide_idle_camera_cutout";
     public static final String KEY_BATTERY_CODE_DRAW_ENABLED = "battery_code_draw_enabled";
+    public static final String KEY_BATTERY_CHARGING_POWER_ENABLED = "battery_charging_power_enabled";
+    public static final String KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT = "battery_charging_power_font_weight";
+    public static final String KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP =
+            "battery_charging_power_text_size_sp";
     public static final String KEY_CAMERA_CIRCLE_BATTERY_ENABLED = "camera_circle_battery_enabled";
     public static final String KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED =
             "camera_circle_battery_hide_icon_enabled";
@@ -672,6 +676,9 @@ public final class SettingsStore {
     public static final int DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT = 902;
     public static final boolean DEFAULT_HIDE_IDLE_CAMERA_CUTOUT = false;
     public static final boolean DEFAULT_BATTERY_CODE_DRAW_ENABLED = false;
+    public static final boolean DEFAULT_BATTERY_CHARGING_POWER_ENABLED = false;
+    public static final int DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT = 500;
+    public static final int DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP = 10;
     public static final boolean DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED = false;
     public static final boolean DEFAULT_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED = false;
     static final boolean DEFAULT_CAMERA_CIRCLE_BATTERY_TINT_ENABLED = false;
@@ -984,6 +991,8 @@ public final class SettingsStore {
             KEY_STATUS_BAR_ICON_SCALE_PERCENT,
             KEY_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT,
             KEY_BATTERY_INNER_TEXT_SCALE_PERCENT,
+            KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
+            KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
             KEY_BATTERY_ICON_Y_OFFSET_DP,
             KEY_BATTERY_BOLT_Y_OFFSET_DP,
             KEY_SIGNAL_SINGLE_Y_OFFSET_DP,
@@ -1137,6 +1146,7 @@ public final class SettingsStore {
             KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED,
             KEY_HIDE_IDLE_CAMERA_CUTOUT,
             KEY_BATTERY_CODE_DRAW_ENABLED,
+            KEY_BATTERY_CHARGING_POWER_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED,
             KEY_CAMERA_CIRCLE_BATTERY_TINT_ENABLED,
@@ -1669,6 +1679,10 @@ public final class SettingsStore {
                 return DEFAULT_STATUS_BAR_ICON_SCALE_PERCENT;
             case KEY_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT:
                 return DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT;
+            case KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT:
+                return DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT;
+            case KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP:
+                return DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP;
             case KEY_BATTERY_INNER_TEXT_SCALE_PERCENT:
                 return DEFAULT_BATTERY_INNER_TEXT_SCALE_PERCENT;
             case KEY_BATTERY_ICON_Y_OFFSET_DP:
@@ -1883,6 +1897,8 @@ public final class SettingsStore {
                 return DEFAULT_HIDE_IDLE_CAMERA_CUTOUT;
             case KEY_BATTERY_CODE_DRAW_ENABLED:
                 return DEFAULT_BATTERY_CODE_DRAW_ENABLED;
+            case KEY_BATTERY_CHARGING_POWER_ENABLED:
+                return DEFAULT_BATTERY_CHARGING_POWER_ENABLED;
             case KEY_CAMERA_CIRCLE_BATTERY_ENABLED:
                 return DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED;
             case KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED:
