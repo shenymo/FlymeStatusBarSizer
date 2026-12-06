@@ -3310,10 +3310,9 @@ public class FlymeStatusBarSizer extends XposedModule {
         boolean enabled = config.enabled && config.batteryChargingPowerEnabled
                 && !shouldHideBatteryIconForCameraCircle(config)
                 && view.isAttachedToWindow()
+                && ReflectUtils.getIntField(view, "mLastLevel", -1) >= 0
                 && (config.batteryPowerAlwaysEnabled
-                        ? ReflectUtils.getIntField(view, "mLastLevel", -1) >= 0
-                        : ReflectUtils.getBooleanField(view, "mLastPlugged", false)
-                                && ReflectUtils.getBooleanField(view, "mCharging", false));
+                        || ReflectUtils.getBooleanField(view, "mLastPlugged", false));
         if (display == null && enabled && isStatusIconsBattery(view)) {
             display = new ChargingPowerDisplay(view, FlymeStatusBarSizer::onChargingPowerSizeChanged);
             state = rememberBatteryViewState(view);

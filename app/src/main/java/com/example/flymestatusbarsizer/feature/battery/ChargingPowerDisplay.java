@@ -98,7 +98,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
             observer.addOnGlobalLayoutListener(layoutListener);
             SAMPLER.add(this);
         }
-        setPowerLabel(SAMPLER.label, SAMPLER.charging);
+        SAMPLER.applyTo(this);
         reconcile();
     }
 
@@ -162,9 +162,9 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         SAMPLER.reconcile();
     }
 
-    private void setPowerLabel(String powerLabel, boolean charging) {
+    private void setPowerLabel(String powerLabel, boolean onExternalPower, boolean charging) {
         String next = powerLabel == null ? "" : powerLabel;
-        setLabel(alwaysEnabled || charging ? next : null, charging);
+        setLabel(alwaysEnabled || onExternalPower ? next : null, charging);
     }
 
     private void setLabel(String next, boolean charging) {
@@ -219,9 +219,11 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
                     if (isInitialStickyBroadcast()) return;
                     Intent previous = batteryState;
                     batteryState = intent;
-                    if (plugType(previous) != plugType(intent)
-                            || batteryStatus(previous) != batteryStatus(intent)) {
+                    if (plugType(previous) != plugType(intent)) {
                         resetPower();
+                    } else if (batteryStatus(previous) != batteryStatus(intent)) {
+                        stopSampling();
+                        publish(label);
                     }
                 }
                 reconcile();
@@ -247,7 +249,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         private int generation;
         private double watts = Double.NaN;
         private String label;
-        private boolean charging;
+        private boolean onExternalPower;
 
         void add(ChargingPowerDisplay display) {
             if (displays.isEmpty()) {
@@ -260,7 +262,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
                 context.getContentResolver().registerContentObserver(
                         Settings.System.getUriFor(BYPASS_CHARGING_SETTING), false, bypassObserver);
                 bypassCharging = readBypassCharging();
-                charging = !bypassCharging && isCharging(batteryState);
+                onExternalPower = !bypassCharging && isPluggedIn(batteryState);
             }
             displays.add(display);
         }
@@ -274,6 +276,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
                 battery = null;
                 batteryState = null;
                 label = null;
+                onExternalPower = false;
             }
             reconcile();
         }
@@ -284,7 +287,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
 
         private void resetPower() {
             stopSampling();
-            charging = !bypassCharging && isCharging(batteryState);
+            onExternalPower = !bypassCharging && isPluggedIn(batteryState);
             publish(null);
         }
 
@@ -300,7 +303,7 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         private boolean hasSamplingDisplays() {
             if (batteryState == null || bypassCharging) return false;
             for (ChargingPowerDisplay display : displays) {
-                if ((charging || display.alwaysEnabled) && display.isVisible()) return true;
+                if ((onExternalPower || display.alwaysEnabled) && display.isVisible()) return true;
             }
             return false;
         }
@@ -347,8 +350,12 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
         private void publish(String powerLabel) {
             label = powerLabel;
             for (ChargingPowerDisplay display : displays) {
-                display.setPowerLabel(label, charging);
+                applyTo(display);
             }
+        }
+
+        void applyTo(ChargingPowerDisplay display) {
+            display.setPowerLabel(label, onExternalPower, onExternalPower && isCharging(batteryState));
         }
     }
 
@@ -359,6 +366,10 @@ public final class ChargingPowerDisplay implements View.OnAttachStateChangeListe
     private static int batteryStatus(Intent state) {
         return state == null ? BatteryManager.BATTERY_STATUS_UNKNOWN
                 : state.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN);
+    }
+
+    private static boolean isPluggedIn(Intent state) {
+        return plugType(state) != 0;
     }
 
     private static boolean isCharging(Intent state) {

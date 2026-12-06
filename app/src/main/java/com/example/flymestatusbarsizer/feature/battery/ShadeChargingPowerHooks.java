@@ -92,9 +92,8 @@ public final class ShadeChargingPowerHooks {
             display.update(config.enabled && config.batteryChargingPowerEnabled && level >= 0
                     && !ReflectUtils.getBooleanField(meter, "mBatteryStateUnknown", false)
                     && !ReflectUtils.getBooleanField(meter, "mIsIncompatibleCharging", false)
-                    && (config.batteryPowerAlwaysEnabled || (level < 100
-                            && ReflectUtils.getBooleanField(meter, "mPluggedIn", false)
-                            && !ReflectUtils.getBooleanField(meter, "mIsBatteryDefender", false))), config);
+                    && (config.batteryPowerAlwaysEnabled
+                            || ReflectUtils.getBooleanField(meter, "mPluggedIn", false)), config);
             if (display.isShowing() && ReflectUtils.getField(meter, "mBatteryIconView") instanceof ImageView image) {
                 apply(image);
                 image.invalidate();
