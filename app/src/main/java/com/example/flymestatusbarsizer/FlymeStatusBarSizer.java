@@ -111,6 +111,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static final String MEIZU_PPS = "com.meizu.pps";
     private static final String CARLINK = "com.upuphone.carlink";
     private static final String PACKAGE_INSTALLER = "com.android.packageinstaller";
+    private static final String CONNECTIVITY_SETTINGS = "com.meizu.connectivitysettings";
     private static volatile FlymeStatusBarSizer MODULE;
     private static volatile NotificationConfigSnapshot notificationConfigSnapshot;
     private static volatile ModuleConfig launcherRecentsConfigSource;
@@ -295,7 +296,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         switch (packageName) {
             case ResolverTargetsHooks.PACKAGE, ResolverTargetsHooks.SYSTEM_PACKAGE, GalleryShareTargetsHooks.PACKAGE,
                     SYSTEM_UI, FLYME_LAUNCHER, "com.meizu.assistant", FLYME_SYSTEMUI_TOOLS, MEIZU_PPS,
-                    CARLINK, "com.meizu.safe", PACKAGE_INSTALLER, PHONE_PACKAGE ->
+                    CARLINK, "com.meizu.safe", PACKAGE_INSTALLER, CONNECTIVITY_SETTINGS, PHONE_PACKAGE ->
                     HookStatusReporter.observeProcess(processName, systemServer, config);
         }
         if (!config.enabled) {
@@ -338,6 +339,9 @@ public class FlymeStatusBarSizer extends XposedModule {
                 installIf("packageInstaller", config, c -> c.packageInstallerSafetyBypassEnabled,
                         () -> com.example.flymestatusbarsizer.feature.mzsafe.PackageInstallerHooks.install(this, loader));
             }
+            case CONNECTIVITY_SETTINGS -> installIf("wifiSharePassword", config,
+                    c -> c.wifiSharePasswordEnabled,
+                    () -> com.example.flymestatusbarsizer.feature.wifi.WifiSharePasswordHooks.install(this, loader));
             case PHONE_PACKAGE -> {
                 installIf("verificationCode", config, c -> c.imeVerificationCodeAutoCopyEnabled,
                         () -> com.example.flymestatusbarsizer.feature.ime.VerificationCodeHooks.install(this, loader));

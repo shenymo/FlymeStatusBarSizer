@@ -450,6 +450,7 @@ public final class ModuleConfig {
     public int imeControlBarYOffsetTenthDp = SettingsStore.DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP * 10;
     public boolean telephonyDebugEnabled = SettingsStore.DEFAULT_TELEPHONY_DEBUG_ENABLED;
     public boolean wifiPerfLoggingEnabled = SettingsStore.DEFAULT_WIFI_PERF_LOGGING_ENABLED;
+    public boolean wifiSharePasswordEnabled = SettingsStore.DEFAULT_WIFI_SHARE_PASSWORD_ENABLED;
     public boolean oneMindPerfDisableEnabled = SettingsStore.DEFAULT_ONEMIND_PERF_DISABLE_ENABLED;
     public boolean mzSafeBackgroundOptimizationEnabled =
             SettingsStore.DEFAULT_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED;
@@ -1508,6 +1509,10 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_WIFI_PERF_LOGGING_ENABLED,
                     SettingsStore.DEFAULT_WIFI_PERF_LOGGING_ENABLED);
+            config.wifiSharePasswordEnabled = SettingsStore.readBoolean(
+                    prefs,
+                    SettingsStore.KEY_WIFI_SHARE_PASSWORD_ENABLED,
+                    SettingsStore.DEFAULT_WIFI_SHARE_PASSWORD_ENABLED);
             config.workspaceFlowLoggingEnabled = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_WORKSPACE_FLOW_LOGGING_ENABLED,
@@ -1671,6 +1676,7 @@ public final class ModuleConfig {
         imeVerificationCodeAutoCopyEnabled = startup.imeVerificationCodeAutoCopyEnabled;
         telephonyDebugEnabled = startup.telephonyDebugEnabled;
         wifiPerfLoggingEnabled = startup.wifiPerfLoggingEnabled;
+        wifiSharePasswordEnabled = startup.wifiSharePasswordEnabled;
         oneMindPerfDisableEnabled = startup.oneMindPerfDisableEnabled;
         oneMindLogcatEnabled = startup.oneMindLogcatEnabled;
         mzSafeBackgroundOptimizationEnabled = startup.mzSafeBackgroundOptimizationEnabled;
