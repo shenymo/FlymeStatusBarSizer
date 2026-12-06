@@ -4094,14 +4094,11 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         ModuleConfig config = ModuleConfig.load(view.getContext());
         if (!isSignalCodeDrawEnabled(config)) {
-            if ("mobile_type".equals(idName)) {
-                setMobileTypeVisibility(view, true);
-            }
             applyStatusBarScaleIfNeeded(view);
             return;
         }
         if ("mobile_type".equals(idName)) {
-            setMobileTypeVisibility(view, false);
+            hideMobileType(view);
             refreshLinkedSignalViews(view);
             return;
         }
@@ -4154,14 +4151,11 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         ModuleConfig config = ModuleConfig.load(view.getContext());
         if (!isSignalCodeDrawEnabled(config)) {
-            if ("mobile_type".equals(idName)) {
-                setMobileTypeVisibility(view, true);
-            }
             applyStatusBarScaleIfNeeded(view);
             return;
         }
         if ("mobile_type".equals(idName)) {
-            setMobileTypeVisibility(view, false);
+            hideMobileType(view);
             refreshLinkedSignalViews(view);
             return;
         }
@@ -5544,15 +5538,11 @@ public class FlymeStatusBarSizer extends XposedModule {
         view.setLayoutParams(lp);
     }
 
-    private static void setMobileTypeVisibility(View view, boolean visible) {
-        if (view == null) {
+    private static void hideMobileType(View view) {
+        if (view == null || view.getVisibility() == View.GONE) {
             return;
         }
-        int targetVisibility = visible ? View.VISIBLE : View.GONE;
-        if (view.getVisibility() == targetVisibility) {
-            return;
-        }
-        view.setVisibility(targetVisibility);
+        view.setVisibility(View.GONE);
         LAST_MOBILE_TYPE_VIEW_VISIBILITY = view.getVisibility();
         ViewParent parent = view.getParent();
         if (parent instanceof View) {
