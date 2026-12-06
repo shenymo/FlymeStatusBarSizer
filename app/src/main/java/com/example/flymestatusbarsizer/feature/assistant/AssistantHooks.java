@@ -1,5 +1,8 @@
 package com.example.flymestatusbarsizer.feature.assistant;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.registerPendingGroup;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -10,6 +13,8 @@ import android.view.MotionEvent;
 import android.view.WindowManager;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
+import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import java.lang.reflect.Method;
 
@@ -22,10 +27,24 @@ public final class AssistantHooks {
         AssistantClient.statusBarTintChanged(color);
     }
 
-    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader,
-            boolean gesturesEnabled, boolean workspaceEnabled) {
-        try { AssistantGestureHooks.install(module, loader, gesturesEnabled, workspaceEnabled); }
+    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
+        try {
+            registerPendingGroup("sideBackAnimation", config, c -> c.assistantGestureEnabled);
+            installIf("assistantGestures", config, c -> c.assistantGestureEnabled,
+                    () -> AssistantGestureHooks.install(module, loader, config, true));
+            installIf("workspaceEdgeTracking", config, c -> c.needsWorkspace() && !c.assistantGestureEnabled,
+                    () -> AssistantGestureHooks.install(module, loader, config, false));
+            if (!config.assistantGestureEnabled) installQuickTools(module, loader, config);
+        }
         catch (Throwable t) { warn("Cannot install assistant edge gesture", t); }
+    }
+
+    static void installQuickTools(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
+        installIf("quickTools", config, c -> c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS),
+                () -> {
+                    try { QuickToolsPanel.install(module, loader); }
+                    catch (Throwable t) { warn("Cannot install quick tools", t); }
+                });
     }
 
     public static void installAssistant(FlymeStatusBarSizer module, ClassLoader loader) {

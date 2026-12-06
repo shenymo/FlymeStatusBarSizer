@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.mback;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepFlowLog;
@@ -38,21 +40,22 @@ public final class MBackHooks {
         if (module == null || loader == null) {
             return;
         }
-        if (config.mbackLongTouchIntentEnabled) {
+        installIf("mbackLongTouch", config, c -> c.mbackLongTouchIntentEnabled, () -> {
             hookLongTouchIntent(module, loader);
             hookMBackControllerTouch(module, loader);
             hookMBackMotionEvents(module, loader);
             hookNavBarPressureEvents(module, loader);
-        }
-        if (config.mbackNavigationEnabled) {
-            if (config.mbackPillInteractionSyncEnabled) hookMBackTouchArea(module, loader);
-            if (config.mbackNavBarTransparent) hookNavBarTransparency(module, loader);
+        });
+        installIf("mbackTouchArea", config, c -> c.mbackNavigationEnabled && c.mbackPillInteractionSyncEnabled,
+                () -> hookMBackTouchArea(module, loader));
+        installIf("mbackTransparency", config, c -> c.mbackNavigationEnabled && c.mbackNavBarTransparent,
+                () -> hookNavBarTransparency(module, loader));
+        installIf("mbackNavigation", config, c -> c.mbackNavigationEnabled, () -> {
             hookInsetOverride(module, loader);
             hookNavBarHeight(module, loader);
-        }
-        if (config.mbackNavigationEnabled || config.mbackLongTouchIntentEnabled) {
-            hookMBackButton(module, loader, config.mbackNavigationEnabled);
-        }
+        });
+        installIf("mbackButton", config, c -> c.mbackNavigationEnabled || c.mbackLongTouchIntentEnabled,
+                () -> hookMBackButton(module, loader, config.mbackNavigationEnabled));
     }
 
     public static String resolveLongTouchIntentUri(Context context, String fromWhere) {

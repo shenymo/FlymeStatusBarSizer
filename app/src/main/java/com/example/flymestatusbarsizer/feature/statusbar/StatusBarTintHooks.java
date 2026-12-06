@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.statusbar;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
@@ -85,7 +87,8 @@ public final class StatusBarTintHooks {
     }
 
     public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader,
-            boolean sceneTintEnabled) {
+            ModuleConfig config) {
+        boolean sceneTintEnabled = config.statusBarTintEnabled;
         try {
             Class<?> type = Class.forName(PHONE + "DarkIconDispatcherImpl", false, loader);
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
@@ -215,7 +218,11 @@ public final class StatusBarTintHooks {
                 return selected == 0 ? nativeResult : chain.proceed();
             }
         });
-        if (!sceneTintEnabled) return;
+        installIf("statusBarTint", config, c -> c.statusBarTintEnabled,
+                () -> installSceneWatchers(module, loader));
+    }
+
+    private static void installSceneWatchers(FlymeStatusBarSizer module, ClassLoader loader) {
         watch(module, loader, "com.android.systemui.shade.NotificationPanelViewController",
                 new String[]{"updateExpansionAndVisibility"}, 0);
         watch(module, loader, "com.flyme.systemui.controlcenter.phone.CenterController",

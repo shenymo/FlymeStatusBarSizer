@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.assistant;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
+
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.BroadcastReceiver;
@@ -33,19 +35,17 @@ final class AssistantGestureHooks {
     private static final Map<Object, Gesture> GESTURES = new WeakHashMap<>();
     private static boolean cornerReceiverInstalled;
 
-    static void install(FlymeStatusBarSizer module, ClassLoader loader, boolean gesturesEnabled,
-            boolean workspaceEnabled) throws ReflectiveOperationException {
+    static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config,
+            boolean gesturesEnabled) throws ReflectiveOperationException {
         Class<?> type = Class.forName("com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler", false, loader);
         if (!gesturesEnabled) {
             hookEdgeHandlerConstructors(module, type, OneHandedTaskHooks::trackEdgeHandler);
             return;
         }
-        if (ModuleConfig.hasGestureHookDependencies(SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS)) {
-            try { QuickToolsPanel.install(module, loader); }
-            catch (Throwable t) { AssistantHooks.warn("Cannot install quick tools", t); }
-        }
+        AssistantHooks.installQuickTools(module, loader, config);
+        boolean workspaceEnabled = config.needsWorkspace();
         Method motion = AssistantReflection.method(type, "onMotionEvent", MotionEvent.class);
-        try { SideBackAnimation.install(module, loader); }
+        try { installTracked("sideBackAnimation", () -> SideBackAnimation.install(module, loader)); }
         catch (Throwable t) { AssistantHooks.warn("Cannot install custom edge back animation", t); }
         Method cancel = AssistantReflection.method(type, "cancelGesture", MotionEvent.class);
         Method pilfer = AssistantReflection.method(type, "pilferPointers");

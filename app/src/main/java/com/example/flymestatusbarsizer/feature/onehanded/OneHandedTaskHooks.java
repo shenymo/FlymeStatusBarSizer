@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.onehanded;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
+
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks;
@@ -107,8 +109,10 @@ public final class OneHandedTaskHooks {
         }
         if (config.oneHandedModeEnabled
                 && config.oneHandedModeAction == SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE) {
-            installOneHandedActivationHook(module, loader);
-            installOneHandedStartHook(module, loader);
+            installTracked("bottomSwipeWorkspace", () -> {
+                installOneHandedActivationHook(module, loader);
+                installOneHandedStartHook(module, loader);
+            });
         }
         // Optional lifecycle hooks must not prevent initialization on another Flyme release.
         installImePositionObserver(module, loader);

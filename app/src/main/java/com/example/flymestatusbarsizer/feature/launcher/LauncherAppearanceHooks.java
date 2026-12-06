@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.launcher;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 
@@ -29,11 +31,12 @@ public final class LauncherAppearanceHooks {
             return;
         }
         hookFolderBackgroundColor(module, loader);
-        if (config.launcherAicyEntryEnabled) {
+        installIf("aicyEntry", config, c -> c.launcherAicyEntryEnabled, () -> {
             hookAicyEntryEnabled(module, loader);
             hookAicyEntryClick(module, loader);
-        }
-        if (config.launcherPageIndicatorSwipeEnabled) LauncherPageIndicatorHooks.install(module, loader);
+        });
+        installIf("pageIndicatorSwipe", config, c -> c.launcherPageIndicatorSwipeEnabled,
+                () -> LauncherPageIndicatorHooks.install(module, loader));
     }
 
     private static void hookFolderBackgroundColor(FlymeStatusBarSizer module, ClassLoader loader) {

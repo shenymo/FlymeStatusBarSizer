@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.windowmode;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
@@ -79,13 +81,9 @@ public final class WindowModeSideGestureHooks {
         if (module == null || loader == null) {
             return;
         }
-        if (config.assistantGestureEnabled && config.windowModeSideGestureEnabled) {
-            installCornerGestureHooks(module, loader);
-        }
-        boolean opensPanel = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL);
-        if (opensPanel || config.windowModeCustomizationEnabled) {
-            installAppLauncherHooks(module, loader, config, opensPanel);
-        }
+        installIf("windowModeCornerGesture", config, c -> c.assistantGestureEnabled && c.windowModeSideGestureEnabled,
+                () -> installCornerGestureHooks(module, loader));
+        installAppLauncherHooks(module, loader, config);
     }
 
     private static void installCornerGestureHooks(FlymeStatusBarSizer module, ClassLoader loader) {
@@ -238,18 +236,31 @@ public final class WindowModeSideGestureHooks {
         }
     }
 
+    private static boolean hasRecentRing(ModuleConfig config) {
+        return config.windowModeCustomizationEnabled && config.windowModeTwoRingLauncherEnabled
+                && config.windowModeRecentInnerRingEnabled;
+    }
+
+    private static boolean needsLauncherPrewarmHooks(ModuleConfig config) {
+        return config.windowModeCustomizationEnabled && (config.windowModeSideGesturePrewarmEnabled
+                || hasRecentRing(config));
+    }
+
+    private static boolean opensPanel(ModuleConfig config) {
+        return config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL);
+    }
+
     private static void installAppLauncherHooks(FlymeStatusBarSizer module, ClassLoader loader,
-            ModuleConfig config, boolean opensPanel) {
+            ModuleConfig config) {
         try {
-            Class<?> clazz = Class.forName(
-                    "com.flyme.systemuitools.windowmode.views.AppLauncherWindow",
-                    false,
-                    loader);
-            appLauncherWindowClass = clazz;
-            if (opensPanel) installNativeAppLauncherShowHook(module, loader, clazz);
-            if (!config.windowModeCustomizationEnabled) return;
-            boolean recentRing = config.windowModeTwoRingLauncherEnabled && config.windowModeRecentInnerRingEnabled;
-            if (config.windowModeSideGesturePrewarmEnabled || recentRing) {
+            Class<?> clazz = opensPanel(config) || config.windowModeCustomizationEnabled
+                    ? Class.forName("com.flyme.systemuitools.windowmode.views.AppLauncherWindow", false, loader)
+                    : null;
+            if (clazz != null) appLauncherWindowClass = clazz;
+            boolean recentRing = hasRecentRing(config);
+            installIf("windowModePanel", config, WindowModeSideGestureHooks::opensPanel,
+                    () -> installNativeAppLauncherShowHook(module, loader, clazz));
+            installIf("windowModePrewarm", config, WindowModeSideGestureHooks::needsLauncherPrewarmHooks, () -> {
                 Method method = clazz.getDeclaredMethod("X");
                 method.setAccessible(true);
                 module.intercept(method, chain -> {
@@ -258,16 +269,20 @@ public final class WindowModeSideGestureHooks {
                     if (recentRing) preloadRecentRingData(chain.getThisObject());
                     return result;
                 });
-            }
-            if (recentRing) installRecentRingPrepareRefreshHook(module, clazz);
-            if (config.windowModeHoverFullscreenEnabled) {
-                installNativeAppLauncherLaunchHook(module, loader, clazz);
-                installNativeAppLauncherHoverFullscreenHook(module, loader);
-            }
-            if (config.windowModeTwoRingLauncherEnabled) installNativeAppLauncherTwoRingHook(module, loader, clazz);
-            if (!config.windowModeSideGesturePrewarmEnabled && !recentRing) return;
-            Method destroyMethod = findNoArgVoidMethod(clazz, "D");
-            if (destroyMethod != null) {
+            });
+            installIf("windowModeRecentRing", config, WindowModeSideGestureHooks::hasRecentRing,
+                    () -> installRecentRingPrepareRefreshHook(module, clazz));
+            installIf("windowModeHover", config,
+                    c -> c.windowModeCustomizationEnabled && c.windowModeHoverFullscreenEnabled, () -> {
+                        installNativeAppLauncherLaunchHook(module, loader, clazz);
+                        installNativeAppLauncherHoverFullscreenHook(module, loader);
+                    });
+            installIf("windowModeTwoRing", config,
+                    c -> c.windowModeCustomizationEnabled && c.windowModeTwoRingLauncherEnabled,
+                    () -> installNativeAppLauncherTwoRingHook(module, loader, clazz));
+            installIf("windowModePrewarm", config, WindowModeSideGestureHooks::needsLauncherPrewarmHooks, () -> {
+                Method destroyMethod = findNoArgVoidMethod(clazz, "D");
+                if (destroyMethod == null) return;
                 destroyMethod.setAccessible(true);
                 module.intercept(destroyMethod, chain -> {
                     try {
@@ -282,7 +297,7 @@ public final class WindowModeSideGestureHooks {
                         }
                     }
                 });
-            }
+            });
         } catch (Throwable t) {
             FlymeStatusBarSizer.logWindowModeWarning(
                     "Failed to hook Flyme window mode app launcher prewarm",

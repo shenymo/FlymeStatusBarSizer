@@ -11,11 +11,13 @@ import com.example.flymestatusbarsizer.feature.ime.ImeToolbarEditor;
 import com.example.flymestatusbarsizer.feature.launcher.organizer.LauncherOrganizerPage;
 import com.example.flymestatusbarsizer.feature.launcher.organizer.LauncherUsageSortPage;
 import com.example.flymestatusbarsizer.feature.onemind.OneMindHookPointDetector;
+import com.example.flymestatusbarsizer.status.ModuleStatusReader;
 import com.example.flymestatusbarsizer.ui.AboutPageController;
 import com.example.flymestatusbarsizer.ui.AdvancedDebugPageController;
 import com.example.flymestatusbarsizer.ui.HomePageController;
 import com.example.flymestatusbarsizer.ui.IconsBatteryPageController;
 import com.example.flymestatusbarsizer.ui.LauncherStackParamsPageController;
+import com.example.flymestatusbarsizer.ui.ModuleStatusPageController;
 import com.example.flymestatusbarsizer.ui.NotificationArchivePageController;
 import com.example.flymestatusbarsizer.ui.NotificationArchiveExportPageController;
 import com.example.flymestatusbarsizer.ui.PageViewUtils;
@@ -33,6 +35,7 @@ import com.example.flymestatusbarsizer.util.ReleaseUpdateChecker;
 
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -125,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
             "ui_long_press_help_hint_shown";
     private static final String STATE_CURRENT_PAGE = "state_current_page";
     private static final String STATE_NAVIGATION_STACK = "state_navigation_stack";
+    private static final String STATE_HOME_SEARCH_EXPANDED = "state_home_search_expanded";
     private static final Pattern SEARCH_TEXT_PATTERN = Pattern.compile("[^\\p{L}\\p{N}]");
     private static final int REQUEST_EXPORT_CONFIG = 1001;
     private static final int REQUEST_IMPORT_CONFIG = 1002;
@@ -136,6 +140,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String CARLINK_APP_MANAGER =
             "com.upuphone.carlink.settings.activity.AppManaActivity";
     private static final long SYSTEM_UI_RESTART_DELAY_MS = 600L;
+    private static final long MODULE_STATUS_REFRESH_INTERVAL_MS = 10_000L;
+    private static final long MODULE_STATUS_POST_RESTART_DELAY_MS = 2_000L;
     private static final String GITHUB_URL = "https://github.com/shenymo/FlymeStatusBarSizer";
     private static final String QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&authKey=WuaHYIEHdI6Y%2Fvn7SvcFMtyuUX%2Bwp%2FMedY0eMgPLq9Bbrz%2FPMRsiIgDttNOMbPWW&busi_data=eyJncm91cENvZGUiOiIxMTAyMTM4MzgxIiwidG9rZW4iOiJIb1hmV2xvaVUxWFk2YjAyOXl5MmIwelljU3A5bFRYejQrb3JtUlJwOXRMK1BLU3pnWWRaSG9VdHZ4M3Fld2xqIiwidWluIjoiMjI4OTU3MTk5MCJ9&data=O3ClX619ry0x93elARpxRoHiwSavPU_N00zhT1jj5d_rR0feICi-g7gudqIpU6sbrKtr1_CCPBpNQ-APojGliw&svctype=4&tempid=h5_group_info";
     private static final String QQ_GROUP_NUMBER = "1102138381";
@@ -194,12 +200,22 @@ public class MainActivity extends AppCompatActivity {
     private Drawable searchPreviousForeground;
     private final Runnable searchHighlightReset = this::clearSearchHighlight;
     private Runnable refreshSearchResults;
+    private boolean homeSearchExpanded;
+    private EditText homeSearchInput;
+    private Runnable closeHomeSearch;
     private LinearLayout restartCardContent;
+    private View moduleStatusCard;
+    private Consumer<ModuleStatusReader.Snapshot> moduleStatusDetailsRenderer;
+    private ModuleStatusReader.Snapshot latestModuleStatus;
     private final Handler scopeHandler = new Handler(Looper.getMainLooper());
     private final Runnable scopeServiceListener = () -> scopeHandler.post(this::refreshRestartScope);
     private boolean scopeRefreshActive;
     private int scopeRefreshGeneration;
+    private Set<String> latestEnabledScope;
+    private int moduleStatusGeneration;
+    private final Runnable moduleStatusRefreshRunnable = () -> requestModuleStatus(latestEnabledScope);
     private boolean batchRestartRunning;
+    private boolean moduleProcessRestartRunning;
     private final ClockExpressionEditor clockExpressionEditor = new ClockExpressionEditor(this);
     private final ClockDetailActionGridEditor clockDetailActionGridEditor =
             new ClockDetailActionGridEditor(this);
@@ -217,6 +233,7 @@ public class MainActivity extends AppCompatActivity {
 
     public enum Page {
         HOME(null, null, null, false),
+        MODULE_STATUS("模块状态", null, null, false),
         ICONS_BATTERY("状态栏图标与电池", "调整状态栏图标、电池、通知图标、移动网络和 Wi-Fi。", null, true),
         TIME_NETWORK("时间与网速", "设置实时网速显示、时间格式、时钟交互和状态栏文字样式。", null, true),
         SYSTEM_APPEARANCE("系统外观", "调整摄像头挖孔、状态栏颜色、桌面整理和系统界面外观。", null, true),
@@ -261,6 +278,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Page restoredPage = restorePage(savedInstanceState);
         restoreNavigationStack(savedInstanceState);
+        homeSearchExpanded = savedInstanceState != null
+                && savedInstanceState.getBoolean(STATE_HOME_SEARCH_EXPANDED, false);
         prefs = SettingsStore.prefs(this);
         SettingsStore.prepareRemoteSync(this);
         workspaceRegistration = ModuleConfig.readWorkspaceRegistration(prefs);
@@ -279,6 +298,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putString(STATE_CURRENT_PAGE, currentPage.name());
+        outState.putBoolean(STATE_HOME_SEARCH_EXPANDED, homeSearchExpanded);
         ArrayList<String> stack = new ArrayList<>(navigationStack.size());
         for (Page page : navigationStack) {
             stack.add(page.name());
@@ -335,6 +355,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         scopeRefreshActive = false;
         scopeRefreshGeneration++;
+        cancelModuleStatusRefresh();
         RemoteSettingsSync.removeServiceListener(scopeServiceListener);
         super.onPause();
     }
@@ -351,6 +372,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         scopeRefreshActive = false;
         scopeRefreshGeneration++;
+        cancelModuleStatusRefresh();
         RemoteSettingsSync.removeServiceListener(scopeServiceListener);
         clearSearchHighlight();
         unregisterSystemBackCallback();
@@ -412,6 +434,11 @@ public class MainActivity extends AppCompatActivity {
         clearSearchHighlight();
         pageViews.clear();
         registerPage(Page.HOME, R.layout.page_home, HomePageController::bind);
+        registerPage(Page.MODULE_STATUS, R.layout.page_module_status, ModuleStatusPageController::bind);
+        View moduleStatusPage = pageViews.get(Page.MODULE_STATUS);
+        if (moduleStatusPage != null) {
+            addSearchItem(moduleStatusPage, Page.MODULE_STATUS.title, "已安装 Hook 点 待重启 Hook 点 运行进程");
+        }
         registerPage(Page.ICONS_BATTERY, R.layout.page_icons_battery, IconsBatteryPageController::bind);
         registerPage(Page.TIME_NETWORK, R.layout.page_time_network, TimeNetworkPageController::bind);
         registerPage(Page.SYSTEM_APPEARANCE, R.layout.page_system_appearance,
@@ -476,25 +503,29 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    public LinearLayout addFeatureSearch(LinearLayout root) {
+    public LinearLayout addFeatureSearch(LinearLayout root, ImageButton searchButton) {
         MaterialCardView card = new MaterialCardView(this);
         card.setCardElevation(0);
         card.setStrokeWidth(0);
         card.setRadius(dp(28));
         card.setCardBackgroundColor(colorSurfaceStrong);
-        card.setContentPadding(dp(16), 0, dp(12), 0);
+        card.setContentPadding(dp(8), 0, dp(8), 0);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setMinimumHeight(dp(56));
+        bar.setMinimumHeight(dp(52));
         card.addView(bar, matchWrap());
 
-        ImageView searchIcon = new ImageView(this);
-        searchIcon.setImageResource(R.drawable.ic_feature_search);
-        searchIcon.setColorFilter(colorSubtext);
-        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        bar.addView(searchIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        ImageView collapse = new ImageView(this);
+        collapse.setImageResource(R.drawable.ic_settings_back);
+        collapse.setColorFilter(colorSubtext);
+        collapse.setContentDescription("收起搜索");
+        collapse.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        collapse.setPadding(dp(10), dp(10), dp(10), dp(10));
+        collapse.setBackground(roundRect(Color.TRANSPARENT, 20));
+        setTapClickListener(collapse, v -> closeHomeSearch.run());
+        bar.addView(collapse, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         EditText input = new EditText(this);
         input.setId(R.id.feature_search_input);
@@ -507,9 +538,10 @@ public class MainActivity extends AppCompatActivity {
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setBackground(null);
-        input.setPadding(dp(12), dp(8), dp(8), dp(8));
+        input.setPadding(dp(4), dp(8), dp(8), dp(8));
         input.setMinHeight(dp(48));
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        homeSearchInput = input;
         bar.addView(input, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView clear = new TextView(this);
@@ -518,8 +550,12 @@ public class MainActivity extends AppCompatActivity {
         clear.setTextColor(colorSubtext);
         clear.setGravity(Gravity.CENTER);
         clear.setContentDescription("清除搜索");
+        clear.setBackground(roundRect(Color.TRANSPARENT, 20));
         clear.setVisibility(View.GONE);
-        setTapClickListener(clear, v -> input.setText(""));
+        setTapClickListener(clear, v -> {
+            input.setText("");
+            input.requestFocus();
+        });
         bar.addView(clear, new LinearLayout.LayoutParams(dp(40), dp(40)));
         root.addView(card, matchWrapWithTop(12));
 
@@ -530,23 +566,66 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         root.addView(content, matchWrap());
+
+        Consumer<Boolean> setSearchExpanded = expanded -> {
+            homeSearchExpanded = expanded;
+            card.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            searchButton.setBackground(roundRect(expanded ? colorPrimaryContainer : colorSurfaceStrong, 24));
+            searchButton.setColorFilter(expanded ? colorPrimaryDeep : colorPrimary);
+            searchButton.setContentDescription(expanded ? "收起搜索" : "搜索设置项");
+            updateSystemBackCallbackRegistration();
+        };
+        setSearchExpanded.accept(homeSearchExpanded);
+        closeHomeSearch = () -> {
+            hideKeyboard(input);
+            input.clearFocus();
+            setSearchExpanded.accept(false);
+            input.setText("");
+            root.requestFocus();
+        };
+        setTapClickListener(searchButton, v -> {
+            if (homeSearchExpanded) {
+                closeHomeSearch.run();
+                return;
+            }
+            setSearchExpanded.accept(true);
+            input.requestFocus();
+            input.post(() -> {
+                if (homeSearchExpanded && currentPage == Page.HOME && input.hasFocus()) {
+                    getSystemService(InputMethodManager.class).showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+                }
+            });
+        });
         refreshSearchResults = () -> updateFeatureSearch(input, results, content);
         input.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
                 clear.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
+                if (s.length() > 0 && !homeSearchExpanded) {
+                    setSearchExpanded.accept(true);
+                }
                 updateFeatureSearch(input, results, content);
             }
             @Override public void afterTextChanged(Editable text) { }
         });
         input.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
-            getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
+            hideKeyboard(input);
             return true;
         });
         root.setFocusableInTouchMode(true);
         root.requestFocus();
         return content;
+    }
+
+    private void hideKeyboard(View view) {
+        if (view == null) {
+            return;
+        }
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
     }
 
     private void updateFeatureSearch(EditText input, LinearLayout results, LinearLayout content) {
@@ -589,7 +668,7 @@ public class MainActivity extends AppCompatActivity {
             path.setTextSize(12);
             row.addView(path, matchWrapWithTop(3));
             card.addView(row, matchWrap());
-            setTapClickListener(card, v -> showSearchResult(input, match));
+            setTapClickListener(card, v -> showSearchResult(match));
             results.addView(card, matchWrapWithTop(8));
         }
     }
@@ -633,7 +712,7 @@ public class MainActivity extends AppCompatActivity {
         return titleMatch ? 1 : detailMatch ? 2 : 3;
     }
 
-    private void showSearchResult(EditText input, SearchResult result) {
+    private void showSearchResult(SearchResult result) {
         View page = pageViews.get(result.page);
         View ancestor = result.target;
         while (ancestor != page && ancestor.getParent() instanceof View) {
@@ -644,9 +723,9 @@ public class MainActivity extends AppCompatActivity {
             showToast("设置列表已更新，请重新选择。");
             return;
         }
-        input.clearFocus();
-        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(), 0);
-        if (result.page == Page.HOME) input.setText("");
+        if (result.page == Page.HOME) {
+            closeHomeSearch.run();
+        }
         openPage(result.page);
         for (View node = result.target; node != page; ) {
             Object expand = node.getTag(R.id.feature_search_expand);
@@ -787,9 +866,21 @@ public class MainActivity extends AppCompatActivity {
                 entry.getValue().setVisibility(entry.getKey() == page ? View.VISIBLE : View.GONE);
             }
         }
+        if (displaysModuleStatus(previousPage) && !displaysModuleStatus(page)) {
+            cancelModuleStatusRefresh();
+        }
+        if (previousPage == Page.HOME && page != Page.HOME) {
+            if (homeSearchInput != null) {
+                homeSearchInput.clearFocus();
+                hideKeyboard(homeSearchInput);
+            }
+        }
         if (page == Page.HOME) {
             if (refreshSearchResults != null) refreshSearchResults.run();
             refreshRestartScope();
+        } else if (page == Page.MODULE_STATUS) {
+            if (latestModuleStatus != null) moduleStatusDetailsRenderer.accept(latestModuleStatus);
+            refreshModuleStatus();
         } else if (page == Page.NOTIFICATION_ARCHIVE) {
             if (previousPage == Page.HOME) {
                 NotificationArchivePageController.enterFromHome(incomingView);
@@ -866,6 +957,10 @@ public class MainActivity extends AppCompatActivity {
     private boolean handleBackNavigation() {
         if (sideGestureZoneOverlay != null) {
             sideGestureZoneOverlay.close(false);
+            return true;
+        }
+        if (currentPage == Page.HOME && homeSearchExpanded) {
+            closeHomeSearch.run();
             return true;
         }
         if (!navigationStack.isEmpty()) {
@@ -1623,7 +1718,7 @@ public class MainActivity extends AppCompatActivity {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             return;
         }
-        boolean shouldIntercept = currentPage != Page.HOME;
+        boolean shouldIntercept = currentPage != Page.HOME || homeSearchExpanded;
         if (shouldIntercept) {
             registerSystemBackCallback();
         } else {
@@ -3482,6 +3577,14 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    public void bindModuleStatusCard(View card) {
+        moduleStatusCard = card;
+    }
+
+    public void bindModuleStatusDetails(Consumer<ModuleStatusReader.Snapshot> renderer) {
+        moduleStatusDetailsRenderer = renderer;
+    }
+
     public void bindRestartCardContent(LinearLayout content) {
         restartCardContent = content;
         HomePageController.renderRestartTargets(this, content, null, true);
@@ -3499,10 +3602,49 @@ public class MainActivity extends AppCompatActivity {
                 if (!scopeRefreshActive || generation != scopeRefreshGeneration) {
                     return;
                 }
+                latestEnabledScope = scope;
                 HomePageController.renderRestartTargets(this, restartCardContent, scope, false);
+                requestModuleStatus(scope);
                 if (refreshSearchResults != null) refreshSearchResults.run();
             });
         }, "module-scope-reader").start();
+    }
+
+    public void refreshModuleStatus() {
+        if (latestEnabledScope != null) {
+            requestModuleStatus(latestEnabledScope);
+        } else {
+            refreshRestartScope();
+        }
+    }
+
+    private void requestModuleStatus(Set<String> scope) {
+        if (!scopeRefreshActive || !displaysModuleStatus(currentPage) || moduleStatusCard == null) {
+            return;
+        }
+        cancelModuleStatusRefresh();
+        int generation = moduleStatusGeneration;
+        ModuleStatusReader.request(this, scope, snapshot -> {
+            if (generation != moduleStatusGeneration) return;
+            latestModuleStatus = snapshot;
+            HomePageController.renderModuleStatus(this, moduleStatusCard,
+                    snapshot.installed(), snapshot.pendingPoints());
+            if (currentPage == Page.MODULE_STATUS) {
+                moduleStatusDetailsRenderer.accept(snapshot);
+            }
+            if (scope != null && !scope.isEmpty()) {
+                scopeHandler.postDelayed(moduleStatusRefreshRunnable, MODULE_STATUS_REFRESH_INTERVAL_MS);
+            }
+        });
+    }
+
+    private static boolean displaysModuleStatus(Page page) {
+        return page == Page.HOME || page == Page.MODULE_STATUS;
+    }
+
+    private void cancelModuleStatusRefresh() {
+        moduleStatusGeneration++;
+        scopeHandler.removeCallbacks(moduleStatusRefreshRunnable);
     }
 
     public boolean isRestartTargetInstalled(RestartTarget target) {
@@ -3515,6 +3657,72 @@ public class MainActivity extends AppCompatActivity {
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
+    }
+
+    public void restartModuleProcess(ModuleStatusReader.RunningProcess process, String label) {
+        if (batchRestartRunning || moduleProcessRestartRunning) {
+            showToast("正在重启，请稍候");
+            return;
+        }
+        if (process.pid() <= 1 || process.pid() == android.os.Process.myPid() || !process.isAlive()) {
+            showToast("进程已退出或无法重启");
+            refreshModuleStatus();
+            return;
+        }
+        if (process.framework()) {
+            confirmDeviceRestart();
+            return;
+        }
+
+        PackageManager packages = getPackageManager();
+        Intent launch = packages.getLaunchIntentForPackage(process.packageName());
+        ActivityInfo entry = launch == null ? null : launch.resolveActivityInfo(packages, 0);
+        Intent relaunch = entry != null && process.name().equals(entry.processName) ? launch : null;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("重启" + label)
+                .setMessage(process.name() + " · PID " + process.pid() + "\n\n"
+                        + (relaunch != null ? "应用将关闭并重新打开。" : "进程将结束，由系统按需重新启动。"))
+                .setNegativeButton("取消", null)
+                .setPositiveButton("重启", (d, which) -> restartReportedProcess(process, label, relaunch))
+                .create();
+        dialog.show();
+        styleDialog(dialog);
+        attachDialogButtonHaptics(dialog);
+    }
+
+    private void restartReportedProcess(ModuleStatusReader.RunningProcess process, String label, Intent relaunch) {
+        if (batchRestartRunning || moduleProcessRestartRunning) {
+            showToast("正在重启，请稍候");
+            return;
+        }
+        moduleProcessRestartRunning = true;
+        showToast("正在重启" + label + "…");
+        int pid = process.pid();
+        String proc = "/proc/" + pid;
+        String name = "'" + process.name().replace("'", "'\\''") + "'";
+        String command = "grep -Eq '^Uid:[[:space:]]+" + process.uid() + "[[:space:]]' " + proc + "/status 2>/dev/null"
+                + " && [ \"$(tr '\\000' '\\n' 2>/dev/null < " + proc + "/cmdline | head -n 1)\" = " + name + " ]"
+                + " || { echo '进程已变更'; exit 1; }; kill -KILL " + pid;
+        new Thread(() -> {
+            RootRestartResult result = process.isAlive()
+                    ? executeRootCommands(new String[]{command}, true)
+                    : new RootRestartResult(false, "进程已退出");
+            scopeHandler.post(() -> {
+                moduleProcessRestartRunning = false;
+                refreshModuleStatusAfterRestart();
+                if (!result.success()) {
+                    showRootRestartFailure(result.error());
+                } else if (relaunch == null || isFinishing() || isDestroyed()) {
+                    showToast("已结束" + label + "进程，等待系统拉起");
+                } else {
+                    try {
+                        startActivity(relaunch);
+                    } catch (ActivityNotFoundException | SecurityException ignored) {
+                        showToast("进程已结束，请重新打开" + label);
+                    }
+                }
+            });
+        }, "module-process-restart").start();
     }
 
     public void restartScopeApp(RestartTarget target) {
@@ -3596,6 +3804,10 @@ public class MainActivity extends AppCompatActivity {
 
     void startRestartBatch(List<RestartTarget> targets, Set<String> enabledScope) {
         if (batchRestartRunning) return;
+        if (moduleProcessRestartRunning) {
+            showToast("正在重启，请稍候");
+            return;
+        }
         batchRestartRunning = true;
         if (restartCardContent != null) {
             HomePageController.renderRestartTargets(this, restartCardContent, enabledScope, false);
@@ -3704,16 +3916,26 @@ public class MainActivity extends AppCompatActivity {
             RootRestartResult result = executeRootCommands(commands, stopOnFirstSuccess);
             boolean finalSuccess = result.success();
             String finalError = result.error();
-            new Handler(Looper.getMainLooper()).post(() -> {
+            scopeHandler.post(() -> {
                 if (finalSuccess) {
                     showToast(label + "\u5df2\u91cd\u542f");
-                } else if (finalError == null || finalError.length() == 0) {
-                    showToast("\u91cd\u542f\u5931\u8d25\uff0c\u8bf7\u786e\u8ba4\u5df2\u6388\u4e88 root \u6743\u9650");
+                    refreshModuleStatusAfterRestart();
                 } else {
-                    showToast("\u91cd\u542f\u5931\u8d25\uff1a" + finalError);
+                    showRootRestartFailure(finalError);
                 }
             });
         }).start();
+    }
+
+    private void showRootRestartFailure(String error) {
+        showToast(TextUtils.isEmpty(error) ? "重启失败，请确认已授予 Root 权限" : "重启失败：" + error);
+    }
+
+    private void refreshModuleStatusAfterRestart() {
+        if (scopeRefreshActive && displaysModuleStatus(currentPage) && latestEnabledScope != null) {
+            cancelModuleStatusRefresh();
+            scopeHandler.postDelayed(moduleStatusRefreshRunnable, MODULE_STATUS_POST_RESTART_DELAY_MS);
+        }
     }
 
     record RootRestartResult(boolean success, String error) {}

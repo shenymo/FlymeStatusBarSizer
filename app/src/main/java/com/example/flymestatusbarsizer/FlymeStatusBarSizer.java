@@ -1,5 +1,9 @@
 package com.example.flymestatusbarsizer;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.registerPendingGroup;
+
 import com.example.flymestatusbarsizer.feature.share.GalleryShareTargetsHooks;
 import com.example.flymestatusbarsizer.feature.share.ResolverTargetsHooks;
 import com.example.flymestatusbarsizer.feature.resolver.ResolverQueryHooks;
@@ -39,6 +43,7 @@ import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.feature.windowmode.WindowModeSideGestureHooks;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepFlowLog;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantHooks;
+import com.example.flymestatusbarsizer.status.HookStatusReporter;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.content.ComponentCallbacks;
@@ -83,6 +88,7 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -239,35 +245,38 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static int ONEMIND_HOOK_INTERCEPT_COUNT;
     private static long ONEMIND_HOOK_LAST_WRITE_UPTIME_MS;
     private String processName;
+    private boolean systemServer;
 
     @Override
     public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
         processName = param.getProcessName();
+        systemServer = param.isSystemServer();
     }
 
     @Override
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
         ModuleConfig config = ModuleConfig.attachToModule(this, true);
+        HookStatusReporter.observeProcess(processName, systemServer, config);
         if (!config.enabled) {
             return;
         }
         MODULE = this;
         ClassLoader loader = param.getClassLoader();
-        if (config.notificationRulesEnabled) {
+        installIf("notificationRules", config, c -> c.notificationRulesEnabled, () -> {
             ModuleConfig.setConfigChangedCallback(NotificationRuleHooks::refreshServer);
             NotificationRuleHooks.installServer(this, loader);
-        }
-        if (config.shareTargetsEnabled || config.openWithTargetsEnabled) {
-            ResolverQueryHooks.install(this, loader);
-        }
-        if (config.needsWorkspace()) {
+        });
+        installIf("resolverQuery", config, c -> c.shareTargetsEnabled || c.openWithTargetsEnabled,
+                () -> ResolverQueryHooks.install(this, loader));
+        installIf("workspacePolicy", config, ModuleConfig::needsWorkspace, () -> {
             OneStepFlowLog.info("server_lifecycle",
                     "phase=onSystemServerStarting pid=" + android.os.Process.myPid());
             com.example.flymestatusbarsizer.feature.onehanded.OneStepImePolicy.install(this, loader);
             com.example.flymestatusbarsizer.feature.onehanded.OneStepSystemResizePolicy.install(this, loader);
-            if (config.workspaceFlowLoggingEnabled) {
-                com.example.flymestatusbarsizer.feature.onehanded.OneStepImeDiagnostics.install(this, loader);
-            }
+        });
+        installIf("workspaceDiagnostics", config, c -> c.needsWorkspace() && c.workspaceFlowLoggingEnabled,
+                () -> com.example.flymestatusbarsizer.feature.onehanded.OneStepImeDiagnostics.install(this, loader));
+        if (config.needsWorkspace()) {
             OneStepFlowLog.hookSummary("system_server.workspace_ime");
         }
     }
@@ -283,24 +292,32 @@ public class FlymeStatusBarSizer extends XposedModule {
             return;
         }
         ModuleConfig config = ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
+        switch (packageName) {
+            case ResolverTargetsHooks.PACKAGE, ResolverTargetsHooks.SYSTEM_PACKAGE, GalleryShareTargetsHooks.PACKAGE,
+                    SYSTEM_UI, FLYME_LAUNCHER, "com.meizu.assistant", FLYME_SYSTEMUI_TOOLS, MEIZU_PPS,
+                    CARLINK, "com.meizu.safe", PACKAGE_INSTALLER, PHONE_PACKAGE ->
+                    HookStatusReporter.observeProcess(processName, systemServer, config);
+        }
         if (!config.enabled) {
             return;
         }
         MODULE = this;
         ClassLoader loader = param.getDefaultClassLoader();
-        if (resolverPackage && (config.shareTargetsEnabled || config.openWithTargetsEnabled)) {
-            ResolverTargetsHooks.install(this, loader, config.shareTargetsEnabled);
+        if (resolverPackage) {
+            installIf("resolverTargets", config, c -> c.shareTargetsEnabled || c.openWithTargetsEnabled,
+                    () -> ResolverTargetsHooks.install(this, loader, config.shareTargetsEnabled));
         }
         switch (packageName) {
             case GalleryShareTargetsHooks.PACKAGE -> {
-                if (config.shareTargetsEnabled) GalleryShareTargetsHooks.install(this, loader);
+                installIf("galleryShare", config, c -> c.shareTargetsEnabled,
+                        () -> GalleryShareTargetsHooks.install(this, loader));
             }
             case SYSTEM_UI -> hookSystemUi(loader, config);
             case FLYME_LAUNCHER -> hookFlymeLauncher(loader, config);
             case "com.meizu.assistant" -> {
-                if (config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT)) {
-                    AssistantHooks.installAssistant(this, loader);
-                }
+                installIf("globalAssistant", config,
+                        c -> c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT),
+                        () -> AssistantHooks.installAssistant(this, loader));
             }
             case FLYME_SYSTEMUI_TOOLS -> WindowModeSideGestureHooks.install(this, loader, config);
             case MEIZU_PPS -> {
@@ -309,23 +326,21 @@ public class FlymeStatusBarSizer extends XposedModule {
                             + ", pid=" + android.os.Process.myPid()
                             + ", loader=" + loader.getClass().getName());
                 }
-                if (config.oneMindPerfDisableEnabled || config.oneMindLogcatEnabled) {
-                    OneMindPerfHooks.install(this, loader);
-                }
+                installIf("oneMind", config, c -> c.oneMindPerfDisableEnabled || c.oneMindLogcatEnabled,
+                        () -> OneMindPerfHooks.install(this, loader));
             }
-            case CARLINK -> CarLinkHooks.install(this, loader);
+            case CARLINK -> CarLinkHooks.install(this, loader, config);
             case "com.meizu.safe" -> {
-                if (config.mzSafeBackgroundOptimizationEnabled) MzSafeOptimizationHooks.install(this, loader);
+                installIf("backgroundOptimization", config, c -> c.mzSafeBackgroundOptimizationEnabled,
+                        () -> MzSafeOptimizationHooks.install(this, loader));
             }
             case PACKAGE_INSTALLER -> {
-                if (config.packageInstallerSafetyBypassEnabled) {
-                    com.example.flymestatusbarsizer.feature.mzsafe.PackageInstallerHooks.install(this, loader);
-                }
+                installIf("packageInstaller", config, c -> c.packageInstallerSafetyBypassEnabled,
+                        () -> com.example.flymestatusbarsizer.feature.mzsafe.PackageInstallerHooks.install(this, loader));
             }
             case PHONE_PACKAGE -> {
-                if (config.imeVerificationCodeAutoCopyEnabled) {
-                    com.example.flymestatusbarsizer.feature.ime.VerificationCodeHooks.install(this, loader);
-                }
+                installIf("verificationCode", config, c -> c.imeVerificationCodeAutoCopyEnabled,
+                        () -> com.example.flymestatusbarsizer.feature.ime.VerificationCodeHooks.install(this, loader));
             }
         }
     }
@@ -337,70 +352,62 @@ public class FlymeStatusBarSizer extends XposedModule {
             return;
         }
         ModuleConfig config = ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
-        if (!config.enabled) return;
-        boolean workspace = config.needsWorkspace();
-        if ((!config.imeToolbarEnabled && !workspace)
-                || !ImeHooks.isInputMethodProcess(packageName, processName)) {
+        if (!ImeHooks.isInputMethodProcess(packageName, processName)) {
             return;
         }
+        HookStatusReporter.observeProcess(processName, systemServer, config);
+        if (!config.enabled) return;
         ClassLoader loader = param.getClassLoader();
-        if (config.imeToolbarEnabled) {
+        installIf("imeToolbar", config, c -> c.imeToolbarEnabled, () -> {
             ImeHooks.install(this, loader);
             if (!SYSTEM_UI.equals(packageName) && !FLYME_LAUNCHER.equals(packageName)) {
                 ModuleConfig.setConfigChangedCallback(ImeHooks::refreshTrackedInputMethodViews);
             }
-        }
-        if (workspace) {
-            com.example.flymestatusbarsizer.feature.onehanded.OneStepImeRegionCollector.install(this, loader);
-        }
+        });
+        installIf("workspaceIme", config, ModuleConfig::needsWorkspace,
+                () -> com.example.flymestatusbarsizer.feature.onehanded.OneStepImeRegionCollector.install(this, loader));
     }
 
     private void hookSystemUi(ClassLoader loader, ModuleConfig config) {
         ModuleConfig.setConfigChangedCallback(FlymeStatusBarSizer::scheduleConfigChangedRefresh);
-        if (config.imeToolbarEnabled || config.weltWindowLinkEnabled) {
-            com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge.install(this, loader,
-                    config.imeToolbarEnabled, config.weltWindowLinkEnabled);
-        }
-        boolean workspace = config.needsWorkspace();
-        if (workspace) {
-            com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader, config);
-        }
-        if (config.hideIdleCameraCutout) CameraCutoutHooks.install(this, loader);
+        installIf("imeWindowMode", config, c -> c.imeToolbarEnabled || c.weltWindowLinkEnabled,
+                () -> com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge.install(this, loader,
+                        config.imeToolbarEnabled, config.weltWindowLinkEnabled));
+        registerPendingGroup("bottomSwipeWorkspace", config, c -> c.oneHandedModeEnabled
+                && c.oneHandedModeAction == SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE);
+        installIf("workspaceSystemUi", config, ModuleConfig::needsWorkspace,
+                () -> com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader, config));
+        installIf("cameraCutout", config, c -> c.hideIdleCameraCutout,
+                () -> CameraCutoutHooks.install(this, loader));
         // The system color opacity slider can change after startup.
-        StatusBarTintHooks.installSystemUi(this, loader, config.statusBarTintEnabled);
+        installTracked("statusBarSystemTint", () -> StatusBarTintHooks.installSystemUi(this, loader, config));
         installStatusBarHooks(loader, config);
         installSignalHooks(loader, config);
         NotificationHooks.install(this, loader, config);
-        if (config.notificationRulesEnabled) {
-            NotificationRuleHooks.installSystemUi(this, loader);
-        }
+        installIf("notificationRules", config, c -> c.notificationRulesEnabled,
+                () -> NotificationRuleHooks.installSystemUi(this, loader));
         MBackHooks.install(this, loader, config);
-        if (config.assistantGestureEnabled || workspace) {
-            AssistantHooks.installSystemUi(this, loader, config.assistantGestureEnabled, workspace);
-        }
+        AssistantHooks.installSystemUi(this, loader, config);
         installBatteryHooks(loader, config);
         ClockHooks.install(this, loader, config);
     }
 
     private void hookFlymeLauncher(ClassLoader loader, ModuleConfig config) {
-        boolean workspace = config.needsWorkspace();
-        boolean taskSwitcher = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER);
-        if (workspace || taskSwitcher
-                || config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK)) {
-            com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper.installLauncher(this, loader);
-        }
-        if (workspace || taskSwitcher) {
-            com.example.flymestatusbarsizer.feature.launcher.RecentLockSyncHooks.install(this, loader);
-        }
-        if (workspace) {
-            com.example.flymestatusbarsizer.feature.onehanded.OneStepLauncherBridge.install(this, loader);
-        }
-        if (config.statusBarTintEnabled) StatusBarTintHooks.installLauncher(this, loader);
-        if (config.assistantGestureEnabled && config.launcherSideGestureEnabled) {
-            com.example.flymestatusbarsizer.feature.launcher.LauncherSideGestureHooks.install(this, loader);
-        }
-        LauncherOrganizer.install(this, loader);
-        LauncherAppearanceHooks.install(this, loader, config);
+        installIf("taskStopper", config, c -> c.needsWorkspace()
+                        || c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER)
+                        || c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK),
+                () -> com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper.installLauncher(this, loader));
+        installIf("recentTaskLock", config, c -> c.needsWorkspace()
+                        || c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER),
+                () -> com.example.flymestatusbarsizer.feature.launcher.RecentLockSyncHooks.install(this, loader));
+        installIf("workspaceLauncher", config, ModuleConfig::needsWorkspace,
+                () -> com.example.flymestatusbarsizer.feature.onehanded.OneStepLauncherBridge.install(this, loader));
+        installIf("statusBarTint", config, c -> c.statusBarTintEnabled,
+                () -> StatusBarTintHooks.installLauncher(this, loader));
+        installIf("launcherSideGesture", config, c -> c.assistantGestureEnabled && c.launcherSideGestureEnabled,
+                () -> com.example.flymestatusbarsizer.feature.launcher.LauncherSideGestureHooks.install(this, loader));
+        installTracked("launcherOrganizer", () -> LauncherOrganizer.install(this, loader));
+        installTracked("launcherAppearance", () -> LauncherAppearanceHooks.install(this, loader, config));
         LauncherRecentsHooks.install(this, loader, config);
         if (config.launcherIosStackRecentsEnabled) {
             ModuleConfig.setConfigChangedCallback(LauncherRecentsHooks::refreshTrackedViews);
@@ -408,31 +415,37 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private void installStatusBarHooks(ClassLoader loader, ModuleConfig config) {
-        ConnectionRateHooks.install(this, loader);
-        StatusBarIconVisibilityHooks.install(this, loader, config.hiddenStatusBarSlots,
-                config.signalWifiSwapEnabled ? FlymeStatusBarSizer::applyStatusIconWifiSignalTranslationSwap : null);
-        if (config.statusBarDoubleTapLockEnabled) StatusBarTapHooks.install(this, loader);
-        if (config.statusBarSilentVectorIconEnabled || config.statusBarVibrateVectorIconEnabled
-                || config.statusBarAlarmVectorIconEnabled || config.statusBarBluetoothVectorIconsEnabled) {
-            com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.install(this, loader);
-        }
-        hookStatusBarIconConstructors(loader);
+        installTracked("connectionRate", () -> ConnectionRateHooks.install(this, loader));
+        installTracked("statusBarIcons", () -> {
+            StatusBarIconVisibilityHooks.install(this, loader, config.hiddenStatusBarSlots,
+                    config.signalWifiSwapEnabled ? FlymeStatusBarSizer::applyStatusIconWifiSignalTranslationSwap : null);
+        });
+        installIf("statusBarDoubleTap", config, c -> c.statusBarDoubleTapLockEnabled,
+                () -> StatusBarTapHooks.install(this, loader));
+        installIf("statusBarVectorIcons", config,
+                c -> c.statusBarSilentVectorIconEnabled || c.statusBarVibrateVectorIconEnabled
+                        || c.statusBarAlarmVectorIconEnabled || c.statusBarBluetoothVectorIconsEnabled,
+                () -> com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.install(this, loader));
+        installTracked("statusBarIconConstructors", () -> hookStatusBarIconConstructors(loader));
     }
 
     private void installSignalHooks(ClassLoader loader, ModuleConfig config) {
-        hookSignalImageAssignments();
-        boolean wifiDrawing = isWifiCodeDrawEnabled(config);
-        if (config.wifiPerfLoggingEnabled) hookFlymeWifiViewPerf(loader);
-        if (wifiDrawing || config.wifiPerfLoggingEnabled) hookWifiSignalControllerState(loader);
-        if (wifiDrawing) hookWifiActivityVisibility(loader);
-        if (config.signalCodeDrawEnabled || config.telephonyDebugEnabled) {
+        installTracked("signalImages", this::hookSignalImageAssignments);
+        installIf("wifiPerfLogging", config, c -> c.wifiPerfLoggingEnabled,
+                () -> hookFlymeWifiViewPerf(loader));
+        installIf("wifiSignalController", config, c -> isWifiCodeDrawEnabled(c) || c.wifiPerfLoggingEnabled,
+                () -> hookWifiSignalControllerState(loader));
+        installIf("wifiActivity", config, FlymeStatusBarSizer::isWifiCodeDrawEnabled,
+                () -> hookWifiActivityVisibility(loader));
+        installIf("telephonySignal", config, c -> c.signalCodeDrawEnabled || c.telephonyDebugEnabled, () -> {
             hookSignalDrawableLevelChanges(loader);
             hookTelephonyGetSignalStrength();
             hookSignalStrengthGetLevel();
             hookSignalStrengthCallbacks(loader);
-        }
-        if (config.signalCodeDrawEnabled) hookLocationBasedMobileActivityVisibility(loader);
-        if (config.signalCodeDrawEnabled || config.telephonyDebugEnabled) {
+        });
+        installIf("mobileActivity", config, c -> c.signalCodeDrawEnabled,
+                () -> hookLocationBasedMobileActivityVisibility(loader));
+        installIf("telephonyState", config, c -> c.signalCodeDrawEnabled || c.telephonyDebugEnabled, () -> {
             hookSubscriptionManager(config.telephonyDebugEnabled);
             hookTelephonyCreateForSubscriptionId();
             hookTelephonyGetServiceState();
@@ -440,21 +453,23 @@ public class FlymeStatusBarSizer extends XposedModule {
             hookTelephonyDisplayInfoAccess();
             hookServiceStateNrAccess();
             hookFlymeFiveGIconDecision(loader);
-        }
-        if (config.telephonyDebugEnabled) hookTelephonyGetDataNetworkType();
+        });
+        installIf("telephonyNetworkType", config, c -> c.telephonyDebugEnabled, this::hookTelephonyGetDataNetworkType);
     }
 
     private void installBatteryHooks(ClassLoader loader, ModuleConfig config) {
-        if (config.batteryChargingPowerEnabled) ShadeChargingPowerHooks.install(this, loader);
-        if (config.cameraCircleBatteryEnabled) hookCameraCircleBatterySwitch(loader);
-        if (config.cameraCircleBatteryEnabled || config.batteryChargingPowerEnabled) {
-            hookStatusBarWindowState(loader);
+        installIf("chargingPower", config, c -> c.batteryChargingPowerEnabled,
+                () -> ShadeChargingPowerHooks.install(this, loader));
+        installIf("cameraCircleBattery", config, c -> c.cameraCircleBatteryEnabled,
+                () -> hookCameraCircleBatterySwitch(loader));
+        installIf("batteryWindowState", config, c -> c.cameraCircleBatteryEnabled || c.batteryChargingPowerEnabled,
+                () -> hookStatusBarWindowState(loader));
+        installIf("batteryMeter", config, FlymeStatusBarSizer::needsBatteryMeterHooks,
+                () -> installBatteryMeterHooks(loader, config));
+        if (!needsBatteryMeterHooks(config)) {
+            installBatteryDrawingHooks(loader, config);
         }
-        if (config.batteryCodeDrawEnabled || config.cameraCircleBatteryEnabled
-                || config.batteryChargingPowerEnabled) {
-            installBatteryMeterHooks(loader, config);
-        }
-        if (config.clockBoldEnabled || config.batteryCodeDrawEnabled) {
+        installIf("batteryText", config, c -> c.clockBoldEnabled || c.batteryCodeDrawEnabled, () -> {
             hookConstructors(loader, "com.flyme.statusbar.battery.FlymeBatteryTextView", view -> {
                 if (!(view instanceof TextView textView)) return;
                 if (config.clockBoldEnabled) NativeStatusBarTextWeight.track(textView);
@@ -464,7 +479,11 @@ public class FlymeStatusBarSizer extends XposedModule {
                     ReflectUtils.setIntField(textView, "mLowColor", Color.WHITE);
                 }
             });
-        }
+        });
+    }
+
+    private static boolean needsBatteryMeterHooks(ModuleConfig config) {
+        return config.batteryCodeDrawEnabled || config.cameraCircleBatteryEnabled || config.batteryChargingPowerEnabled;
     }
 
     private void installBatteryMeterHooks(ClassLoader loader, ModuleConfig startup) {
@@ -482,15 +501,19 @@ public class FlymeStatusBarSizer extends XposedModule {
                 view.setVisibility(View.GONE);
             }
         });
-        if (startup.batteryCodeDrawEnabled) {
-            hookFlymeBatteryMeterViewDraw(loader);
-            hookFlymeBatteryMeterViewMeasure(loader);
-            hookBatteryDrawable(loader);
-        }
+        installBatteryDrawingHooks(loader, startup);
         hookFlymeBatteryMeterViewApply(loader);
         hookFlymeBatteryMeterViewBatteryLevelChanged(loader);
         hookFlymeBatteryMeterViewConfigurationChanged(loader);
         hookFlymeBatteryMeterViewDarkChanged(loader);
+    }
+
+    private void installBatteryDrawingHooks(ClassLoader loader, ModuleConfig config) {
+        installIf("batteryDrawing", config, c -> c.batteryCodeDrawEnabled, () -> {
+            hookFlymeBatteryMeterViewDraw(loader);
+            hookFlymeBatteryMeterViewMeasure(loader);
+            hookBatteryDrawable(loader);
+        });
     }
 
     private void hookCameraCircleBatterySwitch(ClassLoader loader) {
@@ -499,7 +522,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.CircleBatteryLottieAnimationView", false, loader);
             Method draw = clazz.getDeclaredMethod("onDraw", Canvas.class);
             draw.setAccessible(true);
-            hook(draw).intercept(chain -> {
+            installHook(draw, chain -> {
                 if (CircleBatteryDynamics.draw(chain.getThisObject(), (Canvas) chain.getArg(0))) return null;
                 return chain.proceed();
             });
@@ -513,7 +536,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.systemui.camera.CameraStateController", false, loader);
             Method method = clazz.getDeclaredMethod("initBlackWindowLp");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 resetCameraCircleWindowSize(chain.getThisObject());
                 scheduleCameraCircleBatteryRefresh(chain.getThisObject());
@@ -528,7 +551,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.systemui.camera.CameraStateController", false, loader);
             Method method = clazz.getDeclaredMethod("initBatteryWindowLp");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object controller = chain.getThisObject();
                 resetCameraCircleWindowSize(controller);
@@ -545,7 +568,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.systemui.camera.CameraStateController", false, loader);
             Method method = clazz.getDeclaredMethod("isUserRequestCircleBattery");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 CAMERA_STATE_CONTROLLER = chain.getThisObject();
                 ModuleConfig config = ModuleConfig.load(null);
                 applyCameraCircleBatteryGeometry(CAMERA_STATE_CONTROLLER, config);
@@ -561,7 +584,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.FlymeBatteryMeterView", false, loader);
             Method method = clazz.getDeclaredMethod("isShowingCircleBattery");
             method.setAccessible(true);
-            hook(method).intercept(chain ->
+            installHook(method, chain ->
                     isCameraCircleBatteryEnabled(ModuleConfig.load(null)));
         } catch (Throwable t) {
             log(android.util.Log.WARN, TAG,
@@ -572,7 +595,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.CircleBatteryLottieAnimationView", false, loader);
             Method method = clazz.getDeclaredMethod("apply");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 applyCameraCircleBatteryTint(chain.getThisObject(), ModuleConfig.load(null));
                 return result;
@@ -587,7 +610,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Method method = clazz.getDeclaredMethod("onDarkChanged", ArrayList.class, float.class,
                     int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 applyCameraCircleBatteryTint(chain.getThisObject(), ModuleConfig.load(null));
                 return result;
@@ -601,7 +624,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.CircleBatteryLottieAnimationView", false, loader);
             Method method = clazz.getDeclaredMethod("onLockWallpaperColorChanged");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 applyCameraCircleBatteryTint(chain.getThisObject(), ModuleConfig.load(null));
                 return result;
@@ -615,7 +638,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.CircleBatteryLottieAnimationView", false, loader);
             Method method = clazz.getDeclaredMethod("onKeyguardVisibilityChanged", boolean.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 applyCameraCircleBatteryTint(chain.getThisObject(), ModuleConfig.load(null));
                 return result;
@@ -629,7 +652,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.systemui.camera.CameraStateController", false, loader);
             Method method = clazz.getDeclaredMethod("shouldShowCircleBatteryView", boolean.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 return STATUS_BAR_WINDOW_SHOWING && Boolean.TRUE.equals(result);
             });
@@ -642,7 +665,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.systemui.camera.CameraStateController", false, loader);
             Method method = clazz.getDeclaredMethod("updateBatteryViewVisibility", boolean.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 hideTrackedBatteryIconsIfNeeded(ModuleConfig.load(null));
                 return result;
@@ -661,7 +684,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Method method = clazz.getDeclaredMethod("setWindowState", int.class, int.class,
                     int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object windowType = chain.getArg(1);
                 Object windowState = chain.getArg(2);
@@ -1033,14 +1056,19 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     public void intercept(Method method, XposedInterface.Hooker hooker) {
         OneStepFlowLog.hookResolved(method);
-        hook(method).intercept(hooker);
+        installHook(method, hooker);
         OneStepFlowLog.hookInstalled(method);
     }
 
     public <T> void intercept(Constructor<T> constructor, XposedInterface.Hooker hooker) {
         OneStepFlowLog.hookResolved(constructor);
-        hook(constructor).intercept(hooker);
+        installHook(constructor, hooker);
         OneStepFlowLog.hookInstalled(constructor);
+    }
+
+    private void installHook(Executable target, XposedInterface.Hooker hooker) {
+        hook(target).intercept(hooker);
+        HookStatusReporter.installed(target);
     }
 
     @SuppressWarnings("rawtypes")
@@ -1074,7 +1102,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method setImageResource = ImageView.class.getDeclaredMethod("setImageResource", int.class);
             setImageResource.setAccessible(true);
-            hook(setImageResource).intercept(chain -> {
+            installHook(setImageResource, chain -> {
                 Object target = chain.getThisObject();
                 if (target instanceof ImageView
                         && interceptWifiImageAssignment((ImageView) target,
@@ -1093,7 +1121,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method setImageIcon = ImageView.class.getDeclaredMethod("setImageIcon", Icon.class);
             setImageIcon.setAccessible(true);
-            hook(setImageIcon).intercept(chain -> {
+            installHook(setImageIcon, chain -> {
                 Object target = chain.getThisObject();
                 if (target instanceof ImageView
                         && interceptWifiImageAssignment((ImageView) target,
@@ -1112,7 +1140,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method setImageDrawable = ImageView.class.getDeclaredMethod("setImageDrawable", Drawable.class);
             setImageDrawable.setAccessible(true);
-            hook(setImageDrawable).intercept(chain -> {
+            installHook(setImageDrawable, chain -> {
                 Object target = chain.getThisObject();
                 if (target instanceof ImageView
                         && interceptWifiImageAssignment((ImageView) target,
@@ -1152,7 +1180,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method method = clazz.getDeclaredMethod(methodName);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isWifiCodeDrawEnabled(config)) {
@@ -1179,7 +1207,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method applyWifiState = viewClass.getDeclaredMethod("applyWifiState", stateClass);
             applyWifiState.setAccessible(true);
-            hook(applyWifiState).intercept(chain -> {
+            installHook(applyWifiState, chain -> {
                 boolean debug = isWifiPerfLoggingEnabled();
                 long startNs = debug ? SystemClock.elapsedRealtimeNanos() : 0L;
                 Object result = chain.proceed();
@@ -1194,7 +1222,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             });
             Method updateState = viewClass.getDeclaredMethod("updateState", stateClass);
             updateState.setAccessible(true);
-            hook(updateState).intercept(chain -> {
+            installHook(updateState, chain -> {
                 boolean debug = isWifiPerfLoggingEnabled();
                 long startNs = debug ? SystemClock.elapsedRealtimeNanos() : 0L;
                 Object result = chain.proceed();
@@ -1210,7 +1238,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             });
             Method initViewState = viewClass.getDeclaredMethod("initViewState");
             initViewState.setAccessible(true);
-            hook(initViewState).intercept(chain -> {
+            installHook(initViewState, chain -> {
                 boolean debug = isWifiPerfLoggingEnabled();
                 long startNs = debug ? SystemClock.elapsedRealtimeNanos() : 0L;
                 Object result = chain.proceed();
@@ -1241,7 +1269,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method method = clazz.getDeclaredMethod("updateViceWifiIconWithState", stateClass);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isWifiCodeDrawEnabled(config)) {
                     return chain.proceed();
@@ -1269,7 +1297,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method currentMethod = clazz.getDeclaredMethod("getCurrentIconId");
             currentMethod.setAccessible(true);
-            hook(currentMethod).intercept(chain -> {
+            installHook(currentMethod, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isWifiCodeDrawEnabled(config) || !(result instanceof Integer)) {
@@ -1280,7 +1308,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             });
             Method viceMethod = clazz.getDeclaredMethod("getViceCurrentIconId");
             viceMethod.setAccessible(true);
-            hook(viceMethod).intercept(chain -> {
+            installHook(viceMethod, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isWifiCodeDrawEnabled(config) || !(result instanceof Integer)) {
@@ -1400,7 +1428,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method method = clazz.getDeclaredMethod(methodName);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isSignalCodeDrawEnabled(config)) {
@@ -1452,7 +1480,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName("com.android.settingslib.graph.SignalDrawable", false, loader);
             Method method = clazz.getDeclaredMethod("onLevelChange", int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
                 if (target instanceof Drawable) {
@@ -1471,7 +1499,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = SubscriptionManager.class.getDeclaredMethod("getActiveSubscriptionInfoCount");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (isTelephonyDebugEnabled(config)) {
@@ -1491,7 +1519,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = SubscriptionManager.class.getDeclaredMethod("getDefaultDataSubscriptionId");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (isTelephonyDebugEnabled(config)) {
@@ -1508,7 +1536,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyManager.class.getDeclaredMethod("createForSubscriptionId", int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (result instanceof TelephonyManager && chain.getArg(0) instanceof Integer) {
                     TELEPHONY_MANAGER_SUB_IDS.put((TelephonyManager) result, (Integer) chain.getArg(0));
@@ -1524,7 +1552,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyManager.class.getDeclaredMethod("getDataNetworkType");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (!(chain.getThisObject() instanceof TelephonyManager)) {
                     return result;
@@ -1545,7 +1573,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyManager.class.getDeclaredMethod("getSignalStrength");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
@@ -1573,7 +1601,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyManager.class.getDeclaredMethod("getServiceState");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (!(chain.getThisObject() instanceof TelephonyManager) || !(result instanceof ServiceState)) {
                     return result;
@@ -1601,7 +1629,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = SignalStrength.class.getDeclaredMethod("getLevel");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 if (!isSignalCodeDrawEnabled(config)
@@ -1653,7 +1681,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName(className, false, loader);
             Method method = clazz.getDeclaredMethod("onSignalStrengthsChanged", SignalStrength.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object arg = chain.getArg(0);
                 if (!(arg instanceof SignalStrength)) {
@@ -1683,7 +1711,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyDisplayInfo.class.getDeclaredMethod("getNetworkType");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (result instanceof Integer && chain.getThisObject() instanceof TelephonyDisplayInfo) {
                     TelephonyDisplayInfo displayInfo = (TelephonyDisplayInfo) chain.getThisObject();
@@ -1731,7 +1759,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = TelephonyDisplayInfo.class.getDeclaredMethod("getOverrideNetworkType");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (result instanceof Integer && chain.getThisObject() instanceof TelephonyDisplayInfo) {
                     TelephonyDisplayInfo displayInfo = (TelephonyDisplayInfo) chain.getThisObject();
@@ -1802,7 +1830,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName(className, false, loader);
             Method method = clazz.getDeclaredMethod("onDisplayInfoChanged", TelephonyDisplayInfo.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object arg = chain.getArg(0);
                 if (!(arg instanceof TelephonyDisplayInfo)) {
@@ -1831,7 +1859,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName(className, false, loader);
             Method method = clazz.getDeclaredMethod("onActiveDataSubscriptionIdChanged", int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 int subId = chain.getArg(0) instanceof Integer
@@ -1862,7 +1890,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName(className, false, loader);
             Method method = clazz.getDeclaredMethod(methodName, parameterTypes);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
                 int subId = resolveEffectiveTelephonyDebugSubId(
@@ -1885,7 +1913,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = ServiceState.class.getDeclaredMethod("getNrState");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (result instanceof Integer && chain.getThisObject() instanceof ServiceState) {
                     ServiceState serviceState = (ServiceState) chain.getThisObject();
@@ -1938,7 +1966,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         try {
             Method method = ServiceState.class.getDeclaredMethod("getNrCaState");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 if (chain.getThisObject() instanceof ServiceState) {
                     ServiceState serviceState = (ServiceState) chain.getThisObject();
@@ -2000,7 +2028,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method method = clazz.getDeclaredMethod("getFlymeFiveGIcon", int.class, ServiceState.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 LAST_MOBILE_TYPE_RAW_FLYME_ICON_GROUP = describeMobileIconGroup(result);
                 ModuleConfig config = ModuleConfig.load(ModuleConfig.getSystemUiContext());
@@ -2046,7 +2074,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName("com.flyme.statusbar.battery.BatteryMeterDrawable", false, loader);
             for (Constructor<?> constructor : clazz.getDeclaredConstructors()) {
                 constructor.setAccessible(true);
-                hook(constructor).intercept(chain -> {
+                installHook(constructor, chain -> {
                     Object result = chain.proceed();
                     applyIosBatteryStyleIfNeeded(chain.getThisObject());
                     return result;
@@ -2057,7 +2085,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     continue;
                 }
                 method.setAccessible(true);
-                hook(method).intercept(chain -> {
+                installHook(method, chain -> {
                     Object drawable = chain.getThisObject();
                     if (isTrackedBatteryDrawableOwner(drawable)) {
                         applyIosBatteryStyleIfNeeded(drawable);
@@ -2083,7 +2111,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     continue;
                 }
                 method.setAccessible(true);
-                hook(method).intercept(chain -> {
+                installHook(method, chain -> {
                     Object view = chain.getThisObject();
                     if (drawCustomBatteryViewIfNeeded(view, (Canvas) chain.getArg(0))) {
                         return null;
@@ -2104,7 +2132,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     continue;
                 }
                 method.setAccessible(true);
-                hook(method).intercept(chain -> {
+                installHook(method, chain -> {
                     Object view = chain.getThisObject();
                     if (measureCustomBatteryViewIfNeeded(view,
                             (int) chain.getArg(0), (int) chain.getArg(1))) {
@@ -2124,7 +2152,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     "com.flyme.statusbar.battery.FlymeBatteryMeterView", false, loader);
             Method method = clazz.getDeclaredMethod("apply", boolean.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
                 if (target instanceof View view) {
@@ -2154,7 +2182,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     boolean.class,
                     boolean.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object target = chain.getThisObject();
                 if (!(target instanceof View batteryView)) {
                     return chain.proceed();
@@ -2198,7 +2226,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName("com.flyme.statusbar.battery.FlymeBatteryMeterView", false, loader);
             Method method = clazz.getDeclaredMethod("onConfigurationChanged", Configuration.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
                 if (target instanceof View) {
@@ -2216,7 +2244,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName("com.flyme.statusbar.battery.FlymeBatteryMeterView", false, loader);
             Method method = clazz.getDeclaredMethod("onDarkChanged", ArrayList.class, float.class, int.class);
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 Object result = chain.proceed();
                 Object target = chain.getThisObject();
                 if (target instanceof View) {
@@ -3404,7 +3432,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                     loader);
             Method method = clazz.getDeclaredMethod("notifyListenersIfNecessary");
             method.setAccessible(true);
-            hook(method).intercept(chain -> {
+            installHook(method, chain -> {
                 boolean debug = isWifiPerfLoggingEnabled();
                 long eventId = debug ? nextWifiPerfEventId() : 0L;
                 long startNs = debug ? SystemClock.elapsedRealtimeNanos() : 0L;
@@ -3662,7 +3690,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             Class<?> clazz = Class.forName(className, false, loader);
             for (Constructor<?> constructor : clazz.getDeclaredConstructors()) {
                 constructor.setAccessible(true);
-                hook(constructor).intercept(chain -> {
+                installHook(constructor, chain -> {
                     Object result = chain.proceed();
                     Object thisObject = chain.getThisObject();
                     if (thisObject instanceof View) {

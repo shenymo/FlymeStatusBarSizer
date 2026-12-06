@@ -6,12 +6,14 @@ import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.divider.MaterialDivider;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -41,6 +43,15 @@ public final class HomePageController {
         header.addView(titleCol, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
+        ImageButton searchButton = new ImageButton(activity);
+        searchButton.setImageResource(R.drawable.ic_feature_search);
+        searchButton.setScaleType(ImageView.ScaleType.CENTER);
+        searchButton.setPadding(0, 0, 0, 0);
+        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
+                activity.dp(48), activity.dp(48));
+        searchLp.setMarginEnd(activity.dp(8));
+        header.addView(searchButton, searchLp);
+
         MaterialCardView donateCard = new MaterialCardView(activity);
         donateCard.setCardElevation(0);
         donateCard.setStrokeWidth(0);
@@ -60,9 +71,23 @@ public final class HomePageController {
 
         root.addView(header, PageViewUtils.matchWrap());
 
-        LinearLayout content = activity.addFeatureSearch(root);
-        content.addView(buildModuleToggleCard(activity),
-                PageViewUtils.matchWrapWithTop(activity, 12));
+        LinearLayout content = activity.addFeatureSearch(root, searchButton);
+        LinearLayout topCardsRow = new LinearLayout(activity);
+        topCardsRow.setOrientation(LinearLayout.HORIZONTAL);
+        topCardsRow.setBaselineAligned(false);
+
+        LinearLayout.LayoutParams toggleLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        toggleLp.setMarginEnd(activity.dp(10));
+        topCardsRow.addView(buildModuleToggleCard(activity), toggleLp);
+
+        View moduleStatusCard = buildModuleStatusCard(activity);
+        activity.bindModuleStatusCard(moduleStatusCard);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+        topCardsRow.addView(moduleStatusCard, statusLp);
+
+        content.addView(topCardsRow, PageViewUtils.matchWrapWithTop(activity, 12));
         content.addView(buildRestartCard(activity),
                 PageViewUtils.matchWrapWithTop(activity, 10));
 
@@ -85,6 +110,120 @@ public final class HomePageController {
                 R.drawable.ic_settings_info, MainActivity.Page.ABOUT);
     }
 
+    private static View buildModuleStatusCard(MainActivity activity) {
+        MaterialCardView card = new MaterialCardView(activity);
+        card.setCardElevation(0f);
+        card.setStrokeWidth(0);
+        card.setRadius(activity.dp(24));
+        card.setCardBackgroundColor(activity.surfaceSoftColor());
+        card.setContentPadding(activity.dp(12), activity.dp(12), activity.dp(12), activity.dp(12));
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = text(activity, "模块状态", 15, activity.textColor());
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        header.addView(title, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ProgressBar loading = new ProgressBar(activity, null, android.R.attr.progressBarStyleSmall);
+        loading.setIndeterminate(true);
+        loading.setIndeterminateTintList(ColorStateList.valueOf(activity.primaryColor()));
+        loading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams loadingLp = new LinearLayout.LayoutParams(
+                activity.dp(14), activity.dp(14));
+        loadingLp.leftMargin = activity.dp(6);
+        header.addView(loading, loadingLp);
+
+        ImageView chevron = new ImageView(activity);
+        chevron.setImageResource(R.drawable.ic_settings_chevron);
+        chevron.setColorFilter(activity.subtextColor());
+        chevron.setAlpha(0.6f);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(
+                activity.dp(18), activity.dp(18));
+        chevronLp.leftMargin = activity.dp(4);
+        header.addView(chevron, chevronLp);
+        container.addView(header, PageViewUtils.matchWrap());
+
+        LinearLayout metrics = new LinearLayout(activity);
+        metrics.setOrientation(LinearLayout.VERTICAL);
+        TextView installedValue = addStatusMetricRow(activity, metrics, "已安装", false);
+        TextView pendingValue = addStatusMetricRow(activity, metrics, "待重启", true);
+        container.addView(metrics, PageViewUtils.matchWrapWithTop(activity, 8));
+
+        card.addView(container, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        card.setTag(new ModuleStatusViews(installedValue, pendingValue, loading));
+        card.setContentDescription("模块状态，正在获取");
+        activity.setTapClickListener(card, v -> activity.openPage(MainActivity.Page.MODULE_STATUS));
+        return card;
+    }
+
+    private static TextView addStatusMetricRow(MainActivity activity, LinearLayout parent,
+            String label, boolean topSpacing) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView labelView = text(activity, label, 12, activity.subtextColor());
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelLp.rightMargin = activity.dp(8);
+        row.addView(labelView, labelLp);
+
+        TextView valueView = text(activity, "…", 13, activity.subtextColor());
+        valueView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        valueView.setFontFeatureSettings("tnum");
+        valueView.setGravity(Gravity.END);
+        row.addView(valueView, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        parent.addView(row, topSpacing
+                ? PageViewUtils.matchWrapWithTop(activity, 4)
+                : PageViewUtils.matchWrap());
+        return valueView;
+    }
+
+    public static void renderModuleStatus(MainActivity activity, View card,
+            int installed, int pendingPoints) {
+        if (card == null || !(card.getTag() instanceof ModuleStatusViews views)) {
+            return;
+        }
+        views.loadingView.setVisibility(View.GONE);
+        applyStatusValue(activity, views.installedValue, installed);
+        applyStatusValue(activity, views.pendingValue, pendingPoints);
+        card.setContentDescription("模块状态，已安装 " + describeStatusValue(installed)
+                + "，待重启 " + describeStatusValue(pendingPoints));
+    }
+
+    private static void applyStatusValue(MainActivity activity, TextView view, int value) {
+        view.setText(value < 0 ? "—" : String.valueOf(value));
+        view.setTextColor(value < 0 ? activity.subtextColor() : activity.textColor());
+        view.setContentDescription(value < 0 ? "未知" : null);
+    }
+
+    private static String describeStatusValue(int value) {
+        return value < 0 ? "未知" : String.valueOf(value);
+    }
+
+    private static final class ModuleStatusViews {
+        final TextView installedValue;
+        final TextView pendingValue;
+        final ProgressBar loadingView;
+
+        ModuleStatusViews(TextView installedValue, TextView pendingValue, ProgressBar loadingView) {
+            this.installedValue = installedValue;
+            this.pendingValue = pendingValue;
+            this.loadingView = loadingView;
+        }
+    }
+
     private static View buildRestartCard(MainActivity activity) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -103,58 +242,55 @@ public final class HomePageController {
         card.setCardElevation(0);
         card.setStrokeWidth(0);
         card.setRadius(activity.dp(24));
-        card.setContentPadding(activity.dp(16), activity.dp(16), activity.dp(16), activity.dp(16));
-        card.setMinimumHeight(activity.dp(80));
+        card.setContentPadding(activity.dp(12), activity.dp(12), activity.dp(12), activity.dp(12));
 
         boolean enabled = SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
 
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
 
-        ImageView icon = new ImageView(activity);
-        icon.setImageResource(R.drawable.ic_module_power);
-        icon.setPadding(activity.dp(11), activity.dp(11), activity.dp(11), activity.dp(11));
-        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.addView(icon, new LinearLayout.LayoutParams(activity.dp(46), activity.dp(46)));
-
-        LinearLayout copy = new LinearLayout(activity);
-        copy.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        copyLp.leftMargin = activity.dp(16);
-        copyLp.rightMargin = activity.dp(8);
-
-        TextView title = text(activity, enabled ? "模块已启用" : "模块未启用", 17,
+        TextView title = text(activity, "模块总开关", 15,
                 enabled ? activity.primaryDeepColor() : activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        copy.addView(title, PageViewUtils.matchWrap());
+        container.addView(title, PageViewUtils.matchWrap());
 
-        TextView summary = text(activity,
-                enabled ? "进程启动时启用 · 切换后重启手机统一生效"
-                        : "进程启动时不启用 · 切换后重启手机统一生效",
-                12, activity.subtextColor());
-        copy.addView(summary, PageViewUtils.matchWrapWithTop(activity, 2));
+        LinearLayout controlRow = new LinearLayout(activity);
+        controlRow.setGravity(Gravity.CENTER_VERTICAL);
+        controlRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        row.addView(copy, copyLp);
+        TextView status = text(activity, enabled ? "已启用" : "已关闭", 13,
+                enabled ? activity.primaryDeepColor() : activity.subtextColor());
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        statusLp.setMarginEnd(activity.dp(6));
+        controlRow.addView(status, statusLp);
 
         MaterialSwitch toggle = new MaterialSwitch(activity);
         activity.styleSwitch(toggle);
         toggle.setChecked(enabled);
-        toggle.setContentDescription("启用模块，总开关");
-        row.addView(toggle, new LinearLayout.LayoutParams(
+        toggle.setContentDescription("模块总开关");
+        controlRow.addView(toggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        card.addView(row, PageViewUtils.matchWrap());
 
-        applyModuleToggleVisuals(activity, card, icon, title, summary, enabled, false);
+        container.addView(controlRow, PageViewUtils.matchWrapWithTop(activity, 4));
+        container.addView(new View(activity), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        TextView restartHint = text(activity, "重启手机后生效", 12, activity.subtextColor());
+        container.addView(restartHint, PageViewUtils.matchWrapWithTop(activity, 4));
+        card.addView(container, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+
+        applyModuleToggleVisuals(activity, card, title, status, enabled, false);
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (buttonView.isPressed()) {
                 activity.performTapHaptic(buttonView);
             }
             activity.putBooleanSetting(SettingsStore.KEY_ENABLED, isChecked);
-            applyModuleToggleVisuals(activity, card, icon, title, summary, isChecked, true);
+            applyModuleToggleVisuals(activity, card, title, status, isChecked, true);
+            activity.refreshModuleStatus();
             activity.showToast("已保存，重启手机统一生效");
         });
         activity.setTapClickListener(card, v -> toggle.setChecked(!toggle.isChecked()));
@@ -162,31 +298,21 @@ public final class HomePageController {
     }
 
     private static void applyModuleToggleVisuals(MainActivity activity, MaterialCardView card,
-            ImageView icon, TextView title, TextView summary, boolean enabled, boolean animate) {
+            TextView title, TextView status, boolean enabled, boolean animate) {
         int targetBg = enabled ? activity.primaryContainerColor() : activity.surfaceSoftColor();
         card.setCardBackgroundColor(targetBg);
         card.setStrokeWidth(0);
 
         if (enabled) {
-            icon.setBackground(activity.roundRect(activity.primaryColor(), 16));
-            icon.setColorFilter(Color.WHITE);
-            title.setText("模块已启用");
             title.setTextColor(activity.primaryDeepColor());
-            summary.setText(animate
-                    ? "已保存开启 · 重启手机统一生效"
-                    : "进程启动时启用 · 切换后重启手机统一生效");
-            summary.setTextColor(activity.primaryDeepColor());
-            summary.setAlpha(0.75f);
+            status.setText("已启用");
+            status.setTextColor(activity.primaryDeepColor());
+            status.setAlpha(0.8f);
         } else {
-            icon.setBackground(activity.roundRect(activity.surfaceStrongColor(), 16));
-            icon.setColorFilter(activity.subtextColor());
-            title.setText("模块未启用");
             title.setTextColor(activity.textColor());
-            summary.setText(animate
-                    ? "已保存关闭 · 重启手机统一生效"
-                    : "进程启动时不启用 · 切换后重启手机统一生效");
-            summary.setTextColor(activity.subtextColor());
-            summary.setAlpha(1.0f);
+            status.setText("已关闭");
+            status.setTextColor(activity.subtextColor());
+            status.setAlpha(1.0f);
         }
 
         if (animate) {

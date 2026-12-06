@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.carlink;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -14,6 +16,7 @@ import android.os.Handler;
 import android.util.Base64;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Constructor;
@@ -39,10 +42,22 @@ public final class CarLinkHooks {
     private CarLinkHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
-        installStabilityFixes(module, loader);
-        installNeteaseColdStartFix(module, loader);
-        if (!FlymeStatusBarSizer.isCarLinkExpandAppsEnabled()) return;
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
+        installIf("carLinkDayNight", config, c -> c.carLinkDayNightIsolationEnabled,
+                () -> installDayNightIsolation(module, loader));
+        installIf("carLinkPeriodicRedraw", config, c -> c.carLinkPeriodicRedrawDisabled,
+                () -> installPeriodicRedrawSuppression(module, loader));
+        installIf("carLinkTouchLogs", config, c -> c.carLinkTouchLogFilterEnabled,
+                () -> installTouchLogFilter(module, loader));
+        installIf("carLinkTaskListener", config, c -> c.carLinkTaskListenerCleanupEnabled,
+                () -> installFusionTaskListenerCleanup(module, loader));
+        installIf("carLinkNetease", config, c -> c.carLinkNeteaseColdStartFixEnabled,
+                () -> installNeteaseColdStartFix(module, loader));
+        installIf("carLinkApps", config, c -> c.carLinkExpandAppsEnabled,
+                () -> installAppExpansion(module, loader));
+    }
+
+    private static void installAppExpansion(FlymeStatusBarSizer module, ClassLoader loader) {
         try {
             Class<?> appListClass = Class.forName(
                     "com.upuphone.carlink.appgrid.ext.AppListExtKt", false, loader);
@@ -190,19 +205,8 @@ public final class CarLinkHooks {
         }
     }
 
-    private static void installStabilityFixes(
-            FlymeStatusBarSizer module, ClassLoader loader) {
-        installDayNightIsolation(module, loader);
-        installPeriodicRedrawSuppression(module, loader);
-        installTouchLogFilter(module, loader);
-        installFusionTaskListenerCleanup(module, loader);
-    }
-
     private static void installDayNightIsolation(
             FlymeStatusBarSizer module, ClassLoader loader) {
-        if (!FlymeStatusBarSizer.isCarLinkDayNightIsolationEnabled()) {
-            return;
-        }
         try {
             Class<?> connectionManagerClass = Class.forName(
                     "com.upuphone.carlink.application.ICCOAConnectManager", false, loader);
@@ -223,9 +227,6 @@ public final class CarLinkHooks {
 
     private static void installPeriodicRedrawSuppression(
             FlymeStatusBarSizer module, ClassLoader loader) {
-        if (!FlymeStatusBarSizer.isCarLinkPeriodicRedrawDisabled()) {
-            return;
-        }
         try {
             Class<?> mainActivityClass = Class.forName(
                     "com.upuphone.carlink.MainActivity", false, loader);
@@ -243,9 +244,6 @@ public final class CarLinkHooks {
 
     private static void installTouchLogFilter(
             FlymeStatusBarSizer module, ClassLoader loader) {
-        if (!FlymeStatusBarSizer.isCarLinkTouchLogFilterEnabled()) {
-            return;
-        }
         try {
             Class<?> logClass = Class.forName("s3.a", false, loader);
             Method debugLog = logClass.getDeclaredMethod("b", String.class, String.class);
@@ -265,9 +263,6 @@ public final class CarLinkHooks {
 
     private static void installFusionTaskListenerCleanup(
             FlymeStatusBarSizer module, ClassLoader loader) {
-        if (!FlymeStatusBarSizer.isCarLinkTaskListenerCleanupEnabled()) {
-            return;
-        }
         try {
             Class<?> fusionActivityClass = Class.forName(
                     "com.upuphone.carlink.FusionMainActivity", false, loader);
@@ -328,9 +323,6 @@ public final class CarLinkHooks {
 
     private static void installNeteaseColdStartFix(
             FlymeStatusBarSizer module, ClassLoader loader) {
-        if (!FlymeStatusBarSizer.isCarLinkNeteaseColdStartFixEnabled()) {
-            return;
-        }
         try {
             Class<?> musicManagerClass = Class.forName(
                     "com.upuphone.carlink.music.MusicManager", false, loader);

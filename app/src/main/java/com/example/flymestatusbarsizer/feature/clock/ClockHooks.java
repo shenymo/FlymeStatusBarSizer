@@ -1,5 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.statusbar.NativeStatusBarTextWeight;
@@ -61,13 +64,15 @@ public final class ClockHooks {
         if (module == null || loader == null) {
             return;
         }
-        hookClockWeekday(module, loader);
+        installTracked("clockExpression", () -> hookClockWeekday(module, loader));
         hookClockAndCarrierTextSize(module, loader);
-        hookLockscreenCarrierText(module, loader);
-        if (config.signalCodeDrawEnabled) hookClockTextColor(module);
-        hookClockPaddingRefresh(module, loader);
-        if (config.lockscreenCanvasClockEnabled) hookLockscreenCanvasClock(module, loader);
-        if (config.controlCenterClockSecondsEnabled) hookControlCenterClock(module, loader);
+        installTracked("lockscreenCarrier", () -> hookLockscreenCarrierText(module, loader));
+        installIf("signalClockTint", config, c -> c.signalCodeDrawEnabled, () -> hookClockTextColor(module));
+        installTracked("clockView", () -> hookClockPaddingRefresh(module, loader));
+        installIf("lockscreenClock", config, c -> c.lockscreenCanvasClockEnabled,
+                () -> hookLockscreenCanvasClock(module, loader));
+        installIf("controlCenterClock", config, c -> c.controlCenterClockSecondsEnabled,
+                () -> hookControlCenterClock(module, loader));
     }
 
     public static void refreshTrackedViews() {
@@ -184,25 +189,25 @@ public final class ClockHooks {
     }
 
     private static void hookClockAndCarrierTextSize(FlymeStatusBarSizer module, ClassLoader loader) {
-        hookConstructors(module, loader, "com.android.systemui.statusbar.policy.Clock", view -> {
-            if (view instanceof TextView) {
-                TextView textView = (TextView) view;
-                trackClockAndCarrierTextView(textView);
-                installClockDetailPopupIfNeeded(textView);
-                scheduleClockAndCarrierTextRelayout(textView);
-                applyClockFontWeight(textView);
-                applyClockAndCarrierTextSize(textView);
-            }
-        });
-        hookConstructors(module, loader, "com.android.keyguard.CarrierText", view -> {
-            if (view instanceof TextView) {
-                TextView textView = (TextView) view;
-                NativeStatusBarTextWeight.track(textView);
-                trackClockAndCarrierTextView(textView);
-                scheduleClockAndCarrierTextRelayout(textView);
-                applyClockAndCarrierTextSize(textView);
-            }
-        });
+        installTracked("clockView", () -> hookConstructors(module, loader,
+                "com.android.systemui.statusbar.policy.Clock", view -> {
+                    if (view instanceof TextView textView) {
+                        trackClockAndCarrierTextView(textView);
+                        installClockDetailPopupIfNeeded(textView);
+                        scheduleClockAndCarrierTextRelayout(textView);
+                        applyClockFontWeight(textView);
+                        applyClockAndCarrierTextSize(textView);
+                    }
+                }));
+        installTracked("carrierTypography", () -> hookConstructors(module, loader,
+                "com.android.keyguard.CarrierText", view -> {
+                    if (view instanceof TextView textView) {
+                        NativeStatusBarTextWeight.track(textView);
+                        trackClockAndCarrierTextView(textView);
+                        scheduleClockAndCarrierTextRelayout(textView);
+                        applyClockAndCarrierTextSize(textView);
+                    }
+                }));
     }
 
     private static void hookLockscreenCarrierText(FlymeStatusBarSizer module, ClassLoader loader) {

@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.notification;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
@@ -166,7 +168,8 @@ public final class NotificationHooks {
         if (module == null || loader == null) {
             return;
         }
-        if (config.notificationSystemBlurOnlyEnabled && config.notificationTextFollowStatusBarEnabled) {
+        installIf("notificationTextTint", config,
+                c -> c.notificationSystemBlurOnlyEnabled && c.notificationTextFollowStatusBarEnabled, () -> {
             hookNotificationTextTintDispatcher(module, loader);
             hookNotificationTextViewTint(module);
             hookNotificationContentUpdateTextTint(module, loader);
@@ -174,13 +177,16 @@ public final class NotificationHooks {
             hookLandscapeHeadsUpNotificationTextTint(module, loader);
             hookNotificationStatusBarTint(module, loader);
             hookNotificationShadeState(module, loader);
-        }
-        if (config.notificationCardCornerRadiusEnabled) hookNotificationCardCornerRadius(module, loader);
-        if (config.notificationCardCornerRadiusEnabled || config.notificationSystemBlurOnlyEnabled) {
-            hookNotificationBlurMask(module, loader);
-        }
-        if (config.notificationSystemBlurOnlyEnabled) hookNotificationSystemBlurOnly(module, loader);
-        if (config.notificationAppIconEnabled) hookNotificationAppIcons(module, loader);
+        });
+        installIf("notificationCorners", config, c -> c.notificationCardCornerRadiusEnabled,
+                () -> hookNotificationCardCornerRadius(module, loader));
+        installIf("notificationBlurMask", config,
+                c -> c.notificationCardCornerRadiusEnabled || c.notificationSystemBlurOnlyEnabled,
+                () -> hookNotificationBlurMask(module, loader));
+        installIf("notificationBlur", config, c -> c.notificationSystemBlurOnlyEnabled,
+                () -> hookNotificationSystemBlurOnly(module, loader));
+        installIf("notificationAppIcons", config, c -> c.notificationAppIconEnabled,
+                () -> hookNotificationAppIcons(module, loader));
     }
 
     public static void clearNotificationAppIconTintIfNeeded(Object target) {

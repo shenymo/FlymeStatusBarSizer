@@ -507,7 +507,7 @@ public final class ModuleConfig {
                 remotePrefs = module.getRemotePreferences(SettingsStore.PREFS);
                 if (SettingsStore.readBoolean(remotePrefs,
                         SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED)) {
-                    startupConfig = fromSharedPreferences(remotePrefs);
+                    startupConfig = fromSharedPreferences(remotePrefs, null, readsNotificationRules);
                 }
             } catch (Throwable t) {
                 Log.w(TAG, "Failed to obtain remote preferences from Xposed runtime", t);
@@ -635,7 +635,12 @@ public final class ModuleConfig {
         return systemUiContext;
     }
 
-    private static ModuleConfig fromSharedPreferences(SharedPreferences prefs) {
+    public static ModuleConfig readDesiredHookSettings() {
+        return fromSharedPreferences(remotePrefs, null, false);
+    }
+
+    private static ModuleConfig fromSharedPreferences(SharedPreferences prefs, ModuleConfig startup,
+            boolean readNotificationRules) {
         if (prefs == null) {
             return null;
         }
@@ -656,7 +661,6 @@ public final class ModuleConfig {
             config.openWithTargetRules = ShareTargetRules.parse(
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_TARGET_ORDER, ""),
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_HIDDEN_TARGETS, ""));
-            ModuleConfig startup = startupConfig;
             config.enabled = startup == null
                     ? SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED)
                     : startup.enabled;
@@ -664,7 +668,7 @@ public final class ModuleConfig {
                     ? SettingsStore.readBoolean(prefs, SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
                             SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED)
                     : startup.notificationRulesEnabled;
-            if (readsNotificationRules && config.enabled && config.notificationRulesEnabled) {
+            if (readNotificationRules && config.enabled && config.notificationRulesEnabled) {
                 config.notificationRules = NotificationRules.parseEnabled(
                         SettingsStore.readString(prefs, NotificationRules.KEY, ""));
             }
@@ -1676,7 +1680,7 @@ public final class ModuleConfig {
 
     private static void refreshFromPreferences(SharedPreferences prefs) {
         synchronized (CACHE_LOCK) {
-            ModuleConfig refreshed = fromSharedPreferences(prefs);
+            ModuleConfig refreshed = fromSharedPreferences(prefs, startupConfig, readsNotificationRules);
             if (refreshed == null) {
                 return;
             }

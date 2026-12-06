@@ -1,5 +1,7 @@
 package com.example.flymestatusbarsizer.feature.launcher;
 
+import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
+
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 
@@ -15,14 +17,16 @@ public final class LauncherRecentsHooks {
         if (module == null || loader == null) {
             return;
         }
-        if (config.launcherRecentsCardCornerRadiusEnabled) hookTaskCornerRadius(module, loader);
-        if (!config.launcherIosStackRecentsEnabled) return;
-        LauncherRecentsLayoutEngine.installHooks(module, loader);
-        LauncherRecentsAttachController.installHooks(module, loader);
-        LauncherRecentsStateAnimationController.installHooks(module, loader);
-        LauncherRecentsLaunchController.installHooks(module, loader);
-        LauncherRecentsTouchController.installHooks(module, loader);
-        LauncherRecentsTransitionController.installHooks(module, loader);
+        installIf("recentsCorners", config, c -> c.launcherRecentsCardCornerRadiusEnabled,
+                () -> hookTaskCornerRadius(module, loader));
+        installIf("recentsStack", config, c -> c.launcherIosStackRecentsEnabled, () -> {
+            LauncherRecentsLayoutEngine.installHooks(module, loader);
+            LauncherRecentsAttachController.installHooks(module, loader);
+            LauncherRecentsStateAnimationController.installHooks(module, loader);
+            LauncherRecentsLaunchController.installHooks(module, loader);
+            LauncherRecentsTouchController.installHooks(module, loader);
+            LauncherRecentsTransitionController.installHooks(module, loader);
+        });
     }
 
     public static void refreshTrackedViews() {
