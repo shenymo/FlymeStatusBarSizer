@@ -878,6 +878,8 @@ public class MainActivity extends AppCompatActivity {
         if (page == Page.HOME) {
             if (refreshSearchResults != null) refreshSearchResults.run();
             refreshRestartScope();
+        } else if (page == Page.ADVANCED_DEBUG) {
+            refreshModuleStatus();
         } else if (page == Page.MODULE_STATUS) {
             if (latestModuleStatus != null) moduleStatusDetailsRenderer.accept(latestModuleStatus);
             refreshModuleStatus();
@@ -3627,7 +3629,7 @@ public class MainActivity extends AppCompatActivity {
         ModuleStatusReader.request(this, scope, snapshot -> {
             if (generation != moduleStatusGeneration) return;
             latestModuleStatus = snapshot;
-            HomePageController.renderModuleStatus(this, moduleStatusCard,
+            AdvancedDebugPageController.renderModuleStatus(this, moduleStatusCard,
                     snapshot.installed(), snapshot.pendingPoints());
             if (currentPage == Page.MODULE_STATUS) {
                 moduleStatusDetailsRenderer.accept(snapshot);
@@ -3639,7 +3641,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static boolean displaysModuleStatus(Page page) {
-        return page == Page.HOME || page == Page.MODULE_STATUS;
+        return page == Page.ADVANCED_DEBUG || page == Page.MODULE_STATUS;
     }
 
     private void cancelModuleStatusRefresh() {
