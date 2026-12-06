@@ -89,7 +89,7 @@ public final class IconsBatteryPageController {
             activity.addSwitchRow(content, "隐藏" + icon.title, icon.description, icon.key, false);
         }
         root.addView(activity.buildSectionCard("隐藏状态图标",
-                "开启后隐藏对应图标并释放占位，作用于状态栏、锁屏和下拉面板。时间、电池、网速、通知和权限提示仍由各自设置控制。",
+                "开启后隐藏对应图标并释放占位，作用于状态栏、锁屏和下拉面板。时间、电池、网速、通知和权限提示仍由各自设置控制。切换后需重启 SystemUI 生效。",
                 content), PageViewUtils.matchWrapWithTop(activity, 8));
     }
 }

@@ -671,8 +671,9 @@ public final class ModuleConfig {
             config.statusBarDoubleTapLockEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
                     SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED);
-            config.hiddenStatusBarSlots = StatusBarIconVisibility.readHiddenSlots(
-                    key -> SettingsStore.readBoolean(prefs, key, false));
+            config.hiddenStatusBarSlots = startup == null
+                    ? StatusBarIconVisibility.readHiddenSlots(key -> SettingsStore.readBoolean(prefs, key, false))
+                    : startup.hiddenStatusBarSlots;
             config.statusBarTintEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_STATUS_BAR_TINT_ENABLED, SettingsStore.DEFAULT_STATUS_BAR_TINT_ENABLED);
             config.statusBarSystemColorOpacityTenthPercent = Math.max(0, Math.min(1000,

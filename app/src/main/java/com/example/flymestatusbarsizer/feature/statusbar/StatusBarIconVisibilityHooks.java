@@ -1,67 +1,43 @@
 package com.example.flymestatusbarsizer.feature.statusbar;
 
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
-import android.view.View;
 import android.view.ViewGroup;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
-import com.example.flymestatusbarsizer.config.ModuleConfig;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** Uses the container's own measurement and visibility logic for every kind of system icon. */
 public final class StatusBarIconVisibilityHooks {
     private static final String TAG = "StatusBarIconVisibility";
-    private static final Map<View, Boolean> CONTAINERS = Collections.synchronizedMap(new WeakHashMap<>());
-
     private StatusBarIconVisibilityHooks() {}
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader,
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, Set<String> hiddenSlots,
             Consumer<ViewGroup> updateTranslations) {
+        if (hiddenSlots.isEmpty() && updateTranslations == null) return;
         try {
             Class<?> type = Class.forName(
                     "com.android.systemui.statusbar.phone.StatusIconContainer", false, loader);
-            Binding binding = new Binding(type);
-            Method measure = type.getDeclaredMethod("onMeasure", int.class, int.class);
             Method translate = type.getDeclaredMethod("calculateIconTranslations");
-            for (Method method : new Method[]{measure, translate}) {
-                boolean updateOrder = method == translate && updateTranslations != null;
-                module.intercept(method, chain -> {
-                    View container = (View) chain.getThisObject();
-                    CONTAINERS.put(container, Boolean.TRUE);
-                    return binding.withHiddenSlots(container, ModuleConfig.load(container.getContext()), () -> {
-                        Object result = chain.proceed();
-                        if (updateOrder && container instanceof ViewGroup group) updateTranslations.accept(group);
-                        return result;
-                    });
-                });
+            Binding binding = hiddenSlots.isEmpty() ? null : new Binding(type);
+            if (binding != null) {
+                Method measure = type.getDeclaredMethod("onMeasure", int.class, int.class);
+                module.intercept(measure, chain ->
+                        binding.withHiddenSlots(chain.getThisObject(), hiddenSlots, chain::proceed));
             }
+            module.intercept(translate, chain -> {
+                ViewGroup container = (ViewGroup) chain.getThisObject();
+                Object result = binding == null ? chain.proceed()
+                        : binding.withHiddenSlots(container, hiddenSlots, chain::proceed);
+                if (updateTranslations != null) updateTranslations.accept(container);
+                return result;
+            });
         } catch (Throwable error) {
-            Log.w(TAG, "Status icon hiding unavailable", error);
-        }
-    }
-
-    public static void refresh() {
-        if (CONTAINERS.isEmpty()) return;
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            new Handler(Looper.getMainLooper()).post(StatusBarIconVisibilityHooks::refresh);
-            return;
-        }
-        ArrayList<View> containers;
-        synchronized (CONTAINERS) {
-            containers = new ArrayList<>(CONTAINERS.keySet());
-        }
-        for (View container : containers) {
-            container.requestLayout();
-            container.invalidate();
+            Log.w(TAG, "Status icon layout hooks unavailable", error);
         }
     }
 
@@ -78,13 +54,12 @@ public final class StatusBarIconVisibilityHooks {
             ignoredSlots.setAccessible(true);
         }
 
-        Object withHiddenSlots(Object container, ModuleConfig config, LayoutPass layout) throws Throwable {
-            if (!config.enabled || config.hiddenStatusBarSlots.isEmpty()) return layout.run();
+        Object withHiddenSlots(Object container, Set<String> hiddenSlots, LayoutPass layout) throws Throwable {
             Object original = ignoredSlots.get(container);
             if (!(original instanceof ArrayList<?> nativeSlots)) return layout.run();
-            if (nativeSlots.containsAll(config.hiddenStatusBarSlots)) return layout.run();
+            if (nativeSlots.containsAll(hiddenSlots)) return layout.run();
             ArrayList<Object> effective = new ArrayList<>(nativeSlots);
-            for (String slot : config.hiddenStatusBarSlots) {
+            for (String slot : hiddenSlots) {
                 if (!effective.contains(slot)) effective.add(slot);
             }
             // Both hooked methods only read this list. Overlay it for the synchronous layout pass;

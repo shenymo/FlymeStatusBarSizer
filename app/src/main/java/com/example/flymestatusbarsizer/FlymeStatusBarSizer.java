@@ -409,7 +409,7 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     private void installStatusBarHooks(ClassLoader loader, ModuleConfig config) {
         ConnectionRateHooks.install(this, loader);
-        StatusBarIconVisibilityHooks.install(this, loader,
+        StatusBarIconVisibilityHooks.install(this, loader, config.hiddenStatusBarSlots,
                 config.signalWifiSwapEnabled ? FlymeStatusBarSizer::applyStatusIconWifiSignalTranslationSwap : null);
         if (config.statusBarDoubleTapLockEnabled) StatusBarTapHooks.install(this, loader);
         if (config.statusBarSilentVectorIconEnabled || config.statusBarVibrateVectorIconEnabled
@@ -475,12 +475,10 @@ public class FlymeStatusBarSizer extends XposedModule {
             if (!config.enabled) {
                 return;
             }
-            BatteryViewState state = rememberBatteryViewState(view);
             if (isBatteryCodeDrawEnabled(config)) {
                 syncBatteryViewLayoutIfNeeded(view, config, true);
             }
             if (shouldHideBatteryIconForCameraCircle(config)) {
-                state.hiddenByCameraCircle = true;
                 view.setVisibility(View.GONE);
             }
         });
@@ -2132,7 +2130,6 @@ public class FlymeStatusBarSizer extends XposedModule {
                 if (target instanceof View view) {
                     ModuleConfig config = ModuleConfig.load(view.getContext());
                     if (shouldHideBatteryIconForCameraCircle(config)) {
-                        rememberBatteryViewState(view).hiddenByCameraCircle = true;
                         view.setVisibility(View.GONE);
                     }
                     BatteryViewState state = BATTERY_VIEW_STATES.get(view);
@@ -3238,9 +3235,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             refreshBatteryViewRuntimeSnapshot(batteryView, rememberBatteryViewState(batteryView));
             syncBatteryViewLayoutIfNeeded(batteryView, config, true);
             batteryView.invalidate();
-            return;
         }
-        syncBatteryViewLayoutIfNeeded(batteryView, config, true);
     }
 
     private static BatteryViewState rememberBatteryViewState(View view) {
@@ -3467,23 +3462,13 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static boolean syncBatteryViewLayoutIfNeeded(View view, ModuleConfig config, boolean force) {
-        if (view == null) {
+        if (view == null || !isBatteryCodeDrawEnabled(config)) {
             return false;
         }
         BatteryViewState state = rememberBatteryViewState(view);
-        captureOriginalBatteryViewLayoutIfNeeded(view, state);
-        boolean codeDrawEnabled = isBatteryCodeDrawEnabled(config);
-        boolean changed = false;
-        if (!codeDrawEnabled) {
-            if (restoreOriginalBatteryViewLayoutIfNeeded(view, state)) {
-                changed = true;
-            }
-            if (restoreOriginalBatteryViewMarginsIfNeeded(view, state)) {
-                changed = true;
-            }
-            state.codeDrawEnabled = false;
-            state.hasLayoutSignature = false;
-            return changed;
+        if (state.originalMarginStart == Integer.MIN_VALUE
+                && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
+            state.originalMarginStart = margins.getMarginStart();
         }
         ensureBatteryViewRuntimeSnapshot(view, state);
         boolean showBolt = state.showBolt;
@@ -3495,6 +3480,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         int marginStart = resolveEffectiveBatteryMarginStart(view, state, config);
         int marginEnd = resolveBatteryMarginEnd(view, config);
         long layoutSignature = getBatteryLayoutSignature(config, showBolt, width, height, marginStart, marginEnd);
+        boolean changed = false;
         if (force || !state.hasLayoutSignature || state.layoutSignature != layoutSignature) {
             boolean hasLayoutParams = view.getLayoutParams() != null;
             if (resizeCustomBatteryView(view, width, height)) {
@@ -3509,90 +3495,6 @@ public class FlymeStatusBarSizer extends XposedModule {
             } else {
                 state.hasLayoutSignature = false;
             }
-        }
-        state.codeDrawEnabled = true;
-        return changed;
-    }
-
-    private static void captureOriginalBatteryViewLayoutIfNeeded(View view, BatteryViewState state) {
-        if (view == null || state == null || state.originalLayoutCaptured) {
-            return;
-        }
-        ViewGroup.LayoutParams lp = view.getLayoutParams();
-        if (lp == null) {
-            return;
-        }
-        state.originalLayoutWidth = lp.width;
-        state.originalLayoutHeight = lp.height;
-        if (lp instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            state.originalMarginStart = mlp.getMarginStart();
-            state.originalMarginEnd = mlp.getMarginEnd();
-            state.originalLeftMargin = mlp.leftMargin;
-            state.originalTopMargin = mlp.topMargin;
-            state.originalRightMargin = mlp.rightMargin;
-            state.originalBottomMargin = mlp.bottomMargin;
-            state.originalMarginsCaptured = true;
-        }
-        state.originalLayoutCaptured = true;
-    }
-
-    private static boolean restoreOriginalBatteryViewLayoutIfNeeded(View view, BatteryViewState state) {
-        if (view == null || state == null || !state.originalLayoutCaptured) {
-            return false;
-        }
-        ViewGroup.LayoutParams lp = view.getLayoutParams();
-        if (lp == null) {
-            return false;
-        }
-        boolean changed = false;
-        if (lp.width != state.originalLayoutWidth) {
-            lp.width = state.originalLayoutWidth;
-            changed = true;
-        }
-        if (lp.height != state.originalLayoutHeight) {
-            lp.height = state.originalLayoutHeight;
-            changed = true;
-        }
-        if (changed) {
-            view.setLayoutParams(lp);
-            view.requestLayout();
-        }
-        return changed;
-    }
-
-    private static boolean restoreOriginalBatteryViewMarginsIfNeeded(View view, BatteryViewState state) {
-        if (view == null || state == null || !state.originalMarginsCaptured) {
-            return false;
-        }
-        ViewGroup.LayoutParams lp = view.getLayoutParams();
-        if (!(lp instanceof ViewGroup.MarginLayoutParams)) {
-            return false;
-        }
-        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-        boolean changed = false;
-        if (mlp.leftMargin != state.originalLeftMargin
-                || mlp.topMargin != state.originalTopMargin
-                || mlp.rightMargin != state.originalRightMargin
-                || mlp.bottomMargin != state.originalBottomMargin) {
-            mlp.setMargins(
-                    state.originalLeftMargin,
-                    state.originalTopMargin,
-                    state.originalRightMargin,
-                    state.originalBottomMargin);
-            changed = true;
-        }
-        if (mlp.getMarginStart() != state.originalMarginStart) {
-            mlp.setMarginStart(state.originalMarginStart);
-            changed = true;
-        }
-        if (mlp.getMarginEnd() != state.originalMarginEnd) {
-            mlp.setMarginEnd(state.originalMarginEnd);
-            changed = true;
-        }
-        if (changed) {
-            view.setLayoutParams(mlp);
-            view.requestLayout();
         }
         return changed;
     }
@@ -3709,8 +3611,7 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     private static int resolveEffectiveBatteryMarginStart(View batteryView, BatteryViewState state,
             ModuleConfig config) {
-        if (state != null && state.originalMarginsCaptured
-                && state.originalMarginStart != Integer.MIN_VALUE) {
+        if (state != null && state.originalMarginStart != Integer.MIN_VALUE) {
             return state.originalMarginStart;
         }
         return resolveBatteryMarginStart(batteryView, config);
@@ -6713,7 +6614,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         AssistantHooks.refresh();
         com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.refresh();
         StatusBarTintHooks.refresh();
-        StatusBarIconVisibilityHooks.refresh();
         if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
             NotificationRuleHooks.refreshSystemUi();
         }
@@ -6768,42 +6668,24 @@ public class FlymeStatusBarSizer extends XposedModule {
         BatteryViewState state = rememberBatteryViewState(batteryView);
         state.deferringChargingPowerSync = true;
         try {
-            ReflectUtils.setBooleanField(batteryView, "mShowingCircleBattery",
-                    isCameraCircleBatteryEnabled(config));
-            boolean hideBatteryIcon = shouldHideBatteryIconForCameraCircle(config);
-            boolean wasHiddenByCameraCircle = state.hiddenByCameraCircle;
-            state.hiddenByCameraCircle = hideBatteryIcon;
-            if (!hideBatteryIcon && wasHiddenByCameraCircle) {
-                ReflectUtils.invokeMethod(batteryView, "apply", new Class[]{boolean.class}, true);
-                batteryView.requestLayout();
+            if (isCameraCircleBatteryEnabled(config)) {
+                ReflectUtils.setBooleanField(batteryView, "mShowingCircleBattery", true);
             }
+            boolean hideBatteryIcon = shouldHideBatteryIconForCameraCircle(config);
             if (!config.batteryPowerAlwaysEnabled && state.chargingPower != null) {
                 clearStaleBatteryChargingStateIfNeeded(batteryView, config);
             }
             syncChargingPowerView(batteryView, config);
             if (showingChargingPower(batteryView) != null) batteryView.invalidate();
-            boolean wasCodeDrawEnabled = state.codeDrawEnabled;
-            long previousRenderConfigSignature = state.renderConfigSignature;
-            boolean hadRenderConfigSignature = state.hasRenderConfigSignature;
-            boolean snapshotChanged = false;
             if (isBatteryCodeDrawEnabled(config)) {
-                snapshotChanged = refreshBatteryViewRuntimeSnapshot(batteryView, state);
-            }
-            boolean layoutChanged = syncBatteryViewLayoutIfNeeded(batteryView, config, false);
-            if (!isBatteryCodeDrawEnabled(config)) {
-                state.hasRenderConfigSignature = false;
-                state.renderConfigSignature = 0L;
-                if (wasCodeDrawEnabled || layoutChanged) {
-                    ReflectUtils.invokeMethod(batteryView, "apply", new Class[]{boolean.class}, true);
-                    batteryView.invalidate();
-                }
-            } else {
+                boolean snapshotChanged = refreshBatteryViewRuntimeSnapshot(batteryView, state);
+                boolean layoutChanged = syncBatteryViewLayoutIfNeeded(batteryView, config, false);
                 long renderConfigSignature = getBatteryRenderConfigSignature(config);
-                boolean renderConfigChanged = !hadRenderConfigSignature
-                        || previousRenderConfigSignature != renderConfigSignature;
+                boolean renderConfigChanged = !state.hasRenderConfigSignature
+                        || state.renderConfigSignature != renderConfigSignature;
                 state.renderConfigSignature = renderConfigSignature;
                 state.hasRenderConfigSignature = true;
-                if (snapshotChanged || layoutChanged || renderConfigChanged || !wasCodeDrawEnabled) {
+                if (snapshotChanged || layoutChanged || renderConfigChanged) {
                     batteryView.invalidate();
                 }
             }
@@ -6822,7 +6704,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         ArrayList<View> batteryViews = new ArrayList<>(TRACKED_BATTERY_VIEWS.keySet());
         for (View batteryView : batteryViews) {
             if (batteryView != null) {
-                rememberBatteryViewState(batteryView).hiddenByCameraCircle = true;
                 batteryView.setVisibility(View.GONE);
             }
         }
@@ -7499,19 +7380,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         boolean hasLayoutSignature;
         long renderConfigSignature;
         boolean hasRenderConfigSignature;
-        boolean codeDrawEnabled;
-        boolean hiddenByCameraCircle;
         boolean hasRuntimeSnapshot;
-        boolean originalLayoutCaptured;
-        boolean originalMarginsCaptured;
-        int originalLayoutWidth = Integer.MIN_VALUE;
-        int originalLayoutHeight = Integer.MIN_VALUE;
         int originalMarginStart = Integer.MIN_VALUE;
-        int originalMarginEnd = Integer.MIN_VALUE;
-        int originalLeftMargin = Integer.MIN_VALUE;
-        int originalTopMargin = Integer.MIN_VALUE;
-        int originalRightMargin = Integer.MIN_VALUE;
-        int originalBottomMargin = Integer.MIN_VALUE;
         int level;
         boolean pluggedIn;
         boolean charging;
