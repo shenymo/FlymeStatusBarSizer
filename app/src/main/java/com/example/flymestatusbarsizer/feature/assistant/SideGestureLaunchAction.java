@@ -7,11 +7,10 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 
-import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.SideGestureTargetStore;
-import com.example.flymestatusbarsizer.feature.onehanded.ImeWeltWindowProtocol;
+import com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge;
 
 final class SideGestureLaunchAction {
     private SideGestureLaunchAction() { }
@@ -19,6 +18,7 @@ final class SideGestureLaunchAction {
     static SideGestureActions.Action action(Context context, int actionId) {
         return new SideGestureActions.Action() {
             @Override public boolean isReady() {
+                if (actionId == SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW) return true;
                 SideGestureTargetStore.Target target = findTarget(context, actionId);
                 if (target != null && target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
                         && target.root) {
@@ -30,6 +30,11 @@ final class SideGestureLaunchAction {
             }
 
             @Override public void execute(boolean fromLeft, Runnable onSuccess) {
+                if (actionId == SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW) {
+                    ImeWindowModeBridge.requestFromGesture(context);
+                    if (onSuccess != null) onSuccess.run();
+                    return;
+                }
                 SideGestureTargetStore.Target target = findTarget(context, actionId);
                 if (target != null && target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
                         && target.root) {
@@ -67,10 +72,6 @@ final class SideGestureLaunchAction {
     }
 
     private static Intent resolveIntent(Context context, int actionId) {
-        if (actionId == SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW) {
-            return new Intent(Intent.ACTION_VIEW, Uri.parse(ImeWeltWindowProtocol.URI))
-                    .setPackage(BuildConfig.APPLICATION_ID);
-        }
         SideGestureTargetStore.Target target = findTarget(context, actionId);
         if (target != null) return resolveTargetIntent(context, target);
         ModuleConfig config = ModuleConfig.load(context);

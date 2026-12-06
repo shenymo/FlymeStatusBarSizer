@@ -42,6 +42,7 @@ public final class CarLinkHooks {
     public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
         installStabilityFixes(module, loader);
         installNeteaseColdStartFix(module, loader);
+        if (!FlymeStatusBarSizer.isCarLinkExpandAppsEnabled()) return;
         try {
             Class<?> appListClass = Class.forName(
                     "com.upuphone.carlink.appgrid.ext.AppListExtKt", false, loader);

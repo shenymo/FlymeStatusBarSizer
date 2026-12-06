@@ -57,17 +57,17 @@ public final class ClockHooks {
     private ClockHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
         hookClockWeekday(module, loader);
         hookClockAndCarrierTextSize(module, loader);
         hookLockscreenCarrierText(module, loader);
-        hookClockTextColor(module);
+        if (config.signalCodeDrawEnabled) hookClockTextColor(module);
         hookClockPaddingRefresh(module, loader);
-        hookLockscreenCanvasClock(module, loader);
-        hookControlCenterClock(module, loader);
+        if (config.lockscreenCanvasClockEnabled) hookLockscreenCanvasClock(module, loader);
+        if (config.controlCenterClockSecondsEnabled) hookControlCenterClock(module, loader);
     }
 
     public static void refreshTrackedViews() {

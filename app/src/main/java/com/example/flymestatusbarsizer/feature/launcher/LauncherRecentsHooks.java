@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.launcher;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 
 import android.content.Context;
 
@@ -10,11 +11,12 @@ public final class LauncherRecentsHooks {
     private LauncherRecentsHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
-        hookTaskCornerRadius(module, loader);
+        if (config.launcherRecentsCardCornerRadiusEnabled) hookTaskCornerRadius(module, loader);
+        if (!config.launcherIosStackRecentsEnabled) return;
         LauncherRecentsLayoutEngine.installHooks(module, loader);
         LauncherRecentsAttachController.installHooks(module, loader);
         LauncherRecentsStateAnimationController.installHooks(module, loader);

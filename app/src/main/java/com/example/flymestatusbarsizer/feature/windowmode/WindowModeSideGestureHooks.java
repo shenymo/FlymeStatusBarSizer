@@ -75,10 +75,20 @@ public final class WindowModeSideGestureHooks {
         };
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
+        if (config.assistantGestureEnabled && config.windowModeSideGestureEnabled) {
+            installCornerGestureHooks(module, loader);
+        }
+        boolean opensPanel = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL);
+        if (opensPanel || config.windowModeCustomizationEnabled) {
+            installAppLauncherHooks(module, loader, config, opensPanel);
+        }
+    }
+
+    private static void installCornerGestureHooks(FlymeStatusBarSizer module, ClassLoader loader) {
         try {
             Class<?> clazz = Class.forName(
                     "com.flyme.systemuitools.windowmode.views.SlideGestureForwarding",
@@ -133,7 +143,6 @@ public final class WindowModeSideGestureHooks {
                     "Failed to hook Flyme window mode side gesture",
                     t);
         }
-        installAppLauncherPrewarmHook(module, loader);
     }
 
     private static final class CornerGesture {
@@ -229,26 +238,34 @@ public final class WindowModeSideGestureHooks {
         }
     }
 
-    private static void installAppLauncherPrewarmHook(FlymeStatusBarSizer module, ClassLoader loader) {
+    private static void installAppLauncherHooks(FlymeStatusBarSizer module, ClassLoader loader,
+            ModuleConfig config, boolean opensPanel) {
         try {
             Class<?> clazz = Class.forName(
                     "com.flyme.systemuitools.windowmode.views.AppLauncherWindow",
                     false,
                     loader);
             appLauncherWindowClass = clazz;
-            installNativeAppLauncherShowHook(module, loader, clazz);
-            Method method = clazz.getDeclaredMethod("X");
-            method.setAccessible(true);
-            module.intercept(method, chain -> {
-                Object result = chain.proceed();
-                prewarmAppLauncherWindow(chain.getThisObject());
-                preloadRecentRingData(chain.getThisObject());
-                return result;
-            });
-            installRecentRingPrepareRefreshHook(module, clazz);
-            installNativeAppLauncherLaunchHook(module, loader, clazz);
-            installNativeAppLauncherHoverFullscreenHook(module, loader);
-            installNativeAppLauncherTwoRingHook(module, loader, clazz);
+            if (opensPanel) installNativeAppLauncherShowHook(module, loader, clazz);
+            if (!config.windowModeCustomizationEnabled) return;
+            boolean recentRing = config.windowModeTwoRingLauncherEnabled && config.windowModeRecentInnerRingEnabled;
+            if (config.windowModeSideGesturePrewarmEnabled || recentRing) {
+                Method method = clazz.getDeclaredMethod("X");
+                method.setAccessible(true);
+                module.intercept(method, chain -> {
+                    Object result = chain.proceed();
+                    if (config.windowModeSideGesturePrewarmEnabled) prewarmAppLauncherWindow(chain.getThisObject());
+                    if (recentRing) preloadRecentRingData(chain.getThisObject());
+                    return result;
+                });
+            }
+            if (recentRing) installRecentRingPrepareRefreshHook(module, clazz);
+            if (config.windowModeHoverFullscreenEnabled) {
+                installNativeAppLauncherLaunchHook(module, loader, clazz);
+                installNativeAppLauncherHoverFullscreenHook(module, loader);
+            }
+            if (config.windowModeTwoRingLauncherEnabled) installNativeAppLauncherTwoRingHook(module, loader, clazz);
+            if (!config.windowModeSideGesturePrewarmEnabled && !recentRing) return;
             Method destroyMethod = findNoArgVoidMethod(clazz, "D");
             if (destroyMethod != null) {
                 destroyMethod.setAccessible(true);

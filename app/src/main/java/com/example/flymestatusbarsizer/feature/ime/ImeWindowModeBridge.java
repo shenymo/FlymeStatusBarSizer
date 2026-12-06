@@ -24,6 +24,8 @@ public final class ImeWindowModeBridge {
     private static final String SYSTEM_UI_PACKAGE = "com.android.systemui";
     private static final String ACTION_WELT_WINDOW =
             "com.fiyme.statusbarsizer.action.IME_WELT_WINDOW";
+    private static final String ACTION_WELT_WINDOW_LINK =
+            BuildConfig.APPLICATION_ID + ".action.WELT_WINDOW_LINK";
     private static final int FULLSCREEN_WINDOW_MODE = 1;
     private static final int MINI_WINDOW_MODE = 11;
     private static final int PINNED_WINDOW_MODE = 12;
@@ -43,15 +45,23 @@ public final class ImeWindowModeBridge {
     private ImeWindowModeBridge() {
     }
 
-    public static void request(Context context) {
-        request(context, null);
+    public static void request(Context context, String targetPackage) {
+        sendRequest(context, targetPackage, ACTION_WELT_WINDOW);
     }
 
-    public static void request(Context context, String targetPackage) {
+    public static void requestFromLink(Context context, String targetPackage) {
+        sendRequest(context, targetPackage, ACTION_WELT_WINDOW_LINK);
+    }
+
+    public static void requestFromGesture(Context context) {
+        MAIN.post(() -> handleRequest(context, null));
+    }
+
+    private static void sendRequest(Context context, String targetPackage, String action) {
         if (context == null) {
             return;
         }
-        Intent intent = new Intent(ACTION_WELT_WINDOW).setPackage(SYSTEM_UI_PACKAGE);
+        Intent intent = new Intent(action).setPackage(SYSTEM_UI_PACKAGE);
         if (targetPackage != null && !targetPackage.isEmpty()) {
             intent.putExtra(EXTRA_TARGET_PACKAGE, targetPackage);
         }
@@ -63,7 +73,8 @@ public final class ImeWindowModeBridge {
         }
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader,
+            boolean imeToolbarEnabled, boolean linkEnabled) {
         if (module == null || loader == null) {
             return;
         }
@@ -75,7 +86,7 @@ public final class ImeWindowModeBridge {
             module.intercept(onCreate, chain -> {
                 Object result = chain.proceed();
                 try {
-                    register((Context) chain.getThisObject());
+                    register((Context) chain.getThisObject(), imeToolbarEnabled, linkEnabled);
                 } catch (Throwable error) {
                     FlymeStatusBarSizer.logWindowModeWarning(
                             "Failed to register IME welt request receiver", error);
@@ -88,7 +99,7 @@ public final class ImeWindowModeBridge {
         }
     }
 
-    private static void register(Context context) {
+    private static void register(Context context, boolean imeToolbarEnabled, boolean linkEnabled) {
         if (context == null || receiverRegistered) {
             return;
         }
@@ -97,15 +108,16 @@ public final class ImeWindowModeBridge {
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context receiverContext, Intent intent) {
-                if (intent == null || !ACTION_WELT_WINDOW.equals(intent.getAction())
-                        || !isAuthorizedSender(this)) {
+                if (intent == null || !isAuthorizedSender(this)) {
                     return;
                 }
                 String targetPackage = intent.getStringExtra(EXTRA_TARGET_PACKAGE);
                 handleRequest(receiverContext, targetPackage);
             }
         };
-        IntentFilter filter = new IntentFilter(ACTION_WELT_WINDOW);
+        IntentFilter filter = new IntentFilter();
+        if (imeToolbarEnabled) filter.addAction(ACTION_WELT_WINDOW);
+        if (linkEnabled) filter.addAction(ACTION_WELT_WINDOW_LINK);
         if (Build.VERSION.SDK_INT >= 33) {
             appContext.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
         } else {

@@ -162,19 +162,25 @@ public final class NotificationHooks {
     private NotificationHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
-        hookNotificationTextTintDispatcher(module, loader);
-        hookNotificationTextViewTint(module);
-        hookNotificationContentUpdateTextTint(module, loader);
-        hookLiveNotificationTextTint(module, loader);
-        hookLandscapeHeadsUpNotificationTextTint(module, loader);
-        hookNotificationCardCornerRadius(module, loader);
-        hookNotificationBlurMask(module, loader);
-        hookNotificationSystemBlurOnly(module, loader);
-        hookNotificationAppIcons(module, loader);
+        if (config.notificationSystemBlurOnlyEnabled && config.notificationTextFollowStatusBarEnabled) {
+            hookNotificationTextTintDispatcher(module, loader);
+            hookNotificationTextViewTint(module);
+            hookNotificationContentUpdateTextTint(module, loader);
+            hookLiveNotificationTextTint(module, loader);
+            hookLandscapeHeadsUpNotificationTextTint(module, loader);
+            hookNotificationStatusBarTint(module, loader);
+            hookNotificationShadeState(module, loader);
+        }
+        if (config.notificationCardCornerRadiusEnabled) hookNotificationCardCornerRadius(module, loader);
+        if (config.notificationCardCornerRadiusEnabled || config.notificationSystemBlurOnlyEnabled) {
+            hookNotificationBlurMask(module, loader);
+        }
+        if (config.notificationSystemBlurOnlyEnabled) hookNotificationSystemBlurOnly(module, loader);
+        if (config.notificationAppIconEnabled) hookNotificationAppIcons(module, loader);
     }
 
     public static void clearNotificationAppIconTintIfNeeded(Object target) {
@@ -313,7 +319,7 @@ public final class NotificationHooks {
         });
     }
 
-    private static void hookNotificationAppIcons(FlymeStatusBarSizer module, ClassLoader loader) {
+    private static void hookNotificationStatusBarTint(FlymeStatusBarSizer module, ClassLoader loader) {
         hookStatusBarDarkReceiverTint(module, loader,
                 "com.android.systemui.statusbar.policy.Clock");
         hookStatusBarDarkReceiverTint(module, loader,
@@ -328,7 +334,9 @@ public final class NotificationHooks {
                 "com.android.systemui.statusbar.phone.KeyguardStatusBarView");
         hookKeyguardStatusBarTint(module, loader,
                 "com.flyme.statusbar.bouncer.KeyguardBouncerStatusBarView");
-        hookNotificationShadeState(module, loader);
+    }
+
+    private static void hookNotificationAppIcons(FlymeStatusBarSizer module, ClassLoader loader) {
         hookNotificationIconTint(module, loader);
         hookNotificationStatusBarIconUpdate(module, loader);
         hookNotificationTickerIcons(module, loader);

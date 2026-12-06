@@ -84,7 +84,8 @@ public final class StatusBarTintHooks {
         return tint instanceof Integer ? (Integer) tint : null;
     }
 
-    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader,
+            boolean sceneTintEnabled) {
         try {
             Class<?> type = Class.forName(PHONE + "DarkIconDispatcherImpl", false, loader);
             for (Constructor<?> constructor : type.getDeclaredConstructors()) {
@@ -96,7 +97,7 @@ public final class StatusBarTintHooks {
                         tintActive = false;
                         restorePending = false;
                         syncEnabled();
-                        registerSceneReceiver((Context) chain.getArg(1));
+                        if (sceneTintEnabled) registerSceneReceiver((Context) chain.getArg(1));
                     }
                     return result;
                 });
@@ -214,6 +215,7 @@ public final class StatusBarTintHooks {
                 return selected == 0 ? nativeResult : chain.proceed();
             }
         });
+        if (!sceneTintEnabled) return;
         watch(module, loader, "com.android.systemui.shade.NotificationPanelViewController",
                 new String[]{"updateExpansionAndVisibility"}, 0);
         watch(module, loader, "com.flyme.systemui.controlcenter.phone.CenterController",

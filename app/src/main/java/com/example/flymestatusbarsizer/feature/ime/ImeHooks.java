@@ -2,13 +2,20 @@ package com.example.flymestatusbarsizer.feature.ime;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 
+import android.Manifest;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.inputmethodservice.InputMethodService;
+import android.os.Build;
+import android.os.UserHandle;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethod;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -17,11 +24,10 @@ import android.widget.TextView;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.WeakHashMap;
 
 public final class ImeHooks {
-    private static final String PACKAGE_ANDROID = "android";
-    private static final String PACKAGE_SYSTEM = "system";
     private static final int TOOLBAR_HEIGHT_DP = 40;
     private static final int TEXT_ROW_HEIGHT_DP = 20;
 
@@ -31,11 +37,40 @@ public final class ImeHooks {
     private ImeHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader, String packageName) {
-        if (module == null || loader == null || packageName == null
-                || PACKAGE_ANDROID.equals(packageName) || PACKAGE_SYSTEM.equals(packageName)) {
-            return;
+    public static boolean isInputMethodProcess(String packageName, String processName) {
+        if (processName == null) return false;
+        try {
+            Object manager = Class.forName("android.app.AppGlobals")
+                    .getMethod("getPackageManager").invoke(null);
+            if (manager == null) return false;
+            Class<?> type = Class.forName("android.content.pm.IPackageManager");
+            int userId = (Integer) UserHandle.class.getMethod("myUserId").invoke(null);
+            Intent intent = new Intent(InputMethod.SERVICE_INTERFACE).setPackage(packageName);
+            int flags = PackageManager.MATCH_DIRECT_BOOT_AWARE | PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
+            Object result;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                result = type.getMethod("queryIntentServices", Intent.class, String.class, long.class, int.class)
+                        .invoke(manager, intent, null, (long) flags, userId);
+            } else {
+                result = type.getMethod("queryIntentServices", Intent.class, String.class, int.class, int.class)
+                        .invoke(manager, intent, null, flags, userId);
+            }
+            if (result == null) return false;
+            List<?> services = (List<?>) result.getClass().getMethod("getList").invoke(result);
+            for (Object item : services) {
+                if (item instanceof ResolveInfo info && info.serviceInfo != null
+                        && Manifest.permission.BIND_INPUT_METHOD.equals(info.serviceInfo.permission)
+                        && processName.equals(info.serviceInfo.processName)) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (ReflectiveOperationException error) {
+            return false;
         }
+    }
+
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
         hookInputMethodService(module, loader);
     }
 

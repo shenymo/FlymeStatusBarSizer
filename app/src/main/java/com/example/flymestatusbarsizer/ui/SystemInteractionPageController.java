@@ -20,6 +20,8 @@ public final class SystemInteractionPageController {
         root.addView(activity.buildSectionCard("其他手势", null, otherGestures),
                 PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createOneHandedModeSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(activity.createWorkspaceLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(activity.createWeltWindowLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWindowModeSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createCarLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createShareTargetsSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));

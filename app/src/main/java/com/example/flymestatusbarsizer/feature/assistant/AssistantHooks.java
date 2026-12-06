@@ -22,8 +22,9 @@ public final class AssistantHooks {
         AssistantClient.statusBarTintChanged(color);
     }
 
-    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader) {
-        try { AssistantGestureHooks.install(module, loader); }
+    public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader,
+            boolean gesturesEnabled, boolean workspaceEnabled) {
+        try { AssistantGestureHooks.install(module, loader, gesturesEnabled, workspaceEnabled); }
         catch (Throwable t) { warn("Cannot install assistant edge gesture", t); }
     }
 

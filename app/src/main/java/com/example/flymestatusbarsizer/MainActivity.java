@@ -1,5 +1,6 @@
 package com.example.flymestatusbarsizer;
 
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.SideGestureTargetStore;
 import com.example.flymestatusbarsizer.config.RemoteSettingsSync;
@@ -209,6 +210,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean updateCheckRunning;
     private SideGestureZoneOverlay sideGestureZoneOverlay;
     private Runnable sideGestureActionsChangedListener;
+    private ModuleConfig.WorkspaceRegistration workspaceRegistration;
     private final Map<String, Integer> assistantGestureZoneDraft = new HashMap<>();
     private boolean keepAssistantGestureZoneDraft;
     private final Set<String> pendingExportGroups = new LinkedHashSet<>();
@@ -261,6 +263,7 @@ public class MainActivity extends AppCompatActivity {
         restoreNavigationStack(savedInstanceState);
         prefs = SettingsStore.prefs(this);
         SettingsStore.prepareRemoteSync(this);
+        workspaceRegistration = ModuleConfig.readWorkspaceRegistration(prefs);
         initPalette();
         configureSystemBars();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -884,6 +887,7 @@ public class MainActivity extends AppCompatActivity {
         if (sideGestureActionsChangedListener != null) {
             sideGestureActionsChangedListener.run();
         }
+        checkWorkspaceRegistrationChange();
     }
 
     public void openSideGestureZoneOverlay() {
@@ -2500,9 +2504,24 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void putBooleanSetting(String key, boolean value) {
+        boolean weltWindowLinkChanged = SettingsStore.KEY_WELT_WINDOW_LINK_ENABLED.equals(key)
+                && value != SettingsStore.readBoolean(prefs, key, SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED);
         prefs.edit().putBoolean(key, value).apply();
         SettingsStore.notifyChanged(this);
         invalidatePreview();
+        switch (key) {
+            case SettingsStore.KEY_WORKSPACE_LINK_ENABLED,
+                 SettingsStore.KEY_ONE_HANDED_MODE_ENABLED,
+                 SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED,
+                 SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
+                 SettingsStore.KEY_ASSISTANT_GESTURE_FAR_ENABLED,
+                 SettingsStore.KEY_WINDOWMODE_SIDE_GESTURE_ENABLED,
+                 SettingsStore.KEY_CORNER_GESTURE_SPLIT_ENABLED,
+                 SettingsStore.KEY_CORNER_GESTURE_FAR_ENABLED -> checkWorkspaceRegistrationChange();
+        }
+        if (weltWindowLinkChanged) {
+            confirmSystemUiRestart("贴边链接设置已保存，重启 SystemUI 后生效。");
+        }
     }
 
     public void putIntSetting(String key, int value) {
@@ -2518,6 +2537,28 @@ public class MainActivity extends AppCompatActivity {
         editor.apply();
         SettingsStore.notifyChanged(this);
         invalidatePreview();
+        if (SettingsStore.KEY_ONE_HANDED_MODE_ACTION.equals(key)
+                || SettingsStore.KEY_SIDE_GESTURE_MODE.equals(key)) {
+            checkWorkspaceRegistrationChange();
+        }
+    }
+
+    private void checkWorkspaceRegistrationChange() {
+        ModuleConfig.WorkspaceRegistration current = ModuleConfig.readWorkspaceRegistration(prefs);
+        ModuleConfig.WorkspaceRegistration previous = workspaceRegistration;
+        workspaceRegistration = current;
+        if (previous.equals(current) || isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (previous.required() != current.required()) {
+            confirmDeviceRestart(current.required()
+                    ? "已开启多应用工作台，重启手机后生效。"
+                    : "已关闭多应用工作台，重启手机后生效。", "稍后");
+            return;
+        }
+        if (previous.oneHanded() != current.oneHanded() || previous.link() != current.link()) {
+            confirmSystemUiRestart("工作台入口设置已保存，重启 SystemUI 后生效。");
+        }
     }
 
     public void beginAssistantGestureZoneDraft() {
@@ -2700,13 +2741,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable ignored) {
             return "";
         }
-    }
-
-    public void disableTelephonyDebug() {
-        prefs.edit().putBoolean(SettingsStore.KEY_TELEPHONY_DEBUG_ENABLED, false).apply();
-        SettingsStore.notifyChanged(this);
-        invalidatePreview();
-        showToast("已恢复真实移动网络状态");
     }
 
     public void testLaunchMBackIntent() {
@@ -3602,14 +3636,32 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void confirmDeviceRestart() {
+        confirmDeviceRestart(
+                "系统框架需要重启整部手机才能重新加载模块。请先保存正在进行的操作，是否立即重启？", "取消");
+    }
+
+    private void confirmDeviceRestart(String message, String negativeText) {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("重启手机")
-                .setMessage("系统框架需要重启整部手机才能重新加载模块。请先保存正在进行的操作，是否立即重启？")
-                .setNegativeButton("取消", null)
+                .setMessage(message)
+                .setNegativeButton(negativeText, null)
                 .setPositiveButton("重启手机", (d, which) ->
                         restartRootCommands("手机", new String[]{"reboot"}))
                 .create();
         dialog.show();
+        styleDialog(dialog);
+        attachDialogButtonHaptics(dialog);
+    }
+
+    private void confirmSystemUiRestart(String message) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("重启 SystemUI")
+                .setMessage(message)
+                .setNegativeButton("稍后", null)
+                .setPositiveButton("重启 SystemUI", (d, which) -> restartSystemUi())
+                .create();
+        dialog.show();
+        styleDialog(dialog);
         attachDialogButtonHaptics(dialog);
     }
 
@@ -3864,6 +3916,14 @@ public class MainActivity extends AppCompatActivity {
 
     public View createOneHandedModeSettingsCard() {
         return settingsCardFactory.createOneHandedModeSettingsCard();
+    }
+
+    public View createWorkspaceLinkSettingsCard() {
+        return settingsCardFactory.createWorkspaceLinkSettingsCard();
+    }
+
+    public View createWeltWindowLinkSettingsCard() {
+        return settingsCardFactory.createWeltWindowLinkSettingsCard();
     }
 
     public View createShareTargetsSettingsCard() {

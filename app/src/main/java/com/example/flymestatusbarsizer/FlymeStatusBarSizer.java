@@ -1,8 +1,7 @@
 package com.example.flymestatusbarsizer;
 
-import com.example.flymestatusbarsizer.feature.share.ShareTargetsHooks;
 import com.example.flymestatusbarsizer.feature.share.GalleryShareTargetsHooks;
-import com.example.flymestatusbarsizer.feature.openwith.OpenWithTargetsHooks;
+import com.example.flymestatusbarsizer.feature.share.ResolverTargetsHooks;
 import com.example.flymestatusbarsizer.feature.resolver.ResolverQueryHooks;
 
 import com.example.flymestatusbarsizer.config.ModuleConfig;
@@ -239,155 +238,236 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static long WIFI_PERF_EVENT_SEQ;
     private static int ONEMIND_HOOK_INTERCEPT_COUNT;
     private static long ONEMIND_HOOK_LAST_WRITE_UPTIME_MS;
+    private String processName;
+
+    @Override
+    public void onModuleLoaded(XposedModuleInterface.ModuleLoadedParam param) {
+        processName = param.getProcessName();
+    }
 
     @Override
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
-        MODULE = this;
-        ModuleConfig.attachToModule(this, true);
-        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
-            ModuleConfig.setConfigChangedCallback(NotificationRuleHooks::refreshServer);
-            NotificationRuleHooks.installServer(this, param.getClassLoader());
+        ModuleConfig config = ModuleConfig.attachToModule(this, true);
+        if (!config.enabled) {
+            return;
         }
-        ResolverQueryHooks.install(this, param.getClassLoader());
-        OneStepFlowLog.info("server_lifecycle",
-                "phase=onSystemServerStarting pid=" + android.os.Process.myPid());
-        com.example.flymestatusbarsizer.feature.onehanded.OneStepImePolicy.install(
-                this, param.getClassLoader());
-        com.example.flymestatusbarsizer.feature.onehanded.OneStepImeDiagnostics.install(
-                this, param.getClassLoader());
-        com.example.flymestatusbarsizer.feature.onehanded.OneStepSystemResizePolicy.install(
-                this, param.getClassLoader());
-        OneStepFlowLog.hookSummary("system_server.workspace_ime");
+        MODULE = this;
+        ClassLoader loader = param.getClassLoader();
+        if (config.notificationRulesEnabled) {
+            ModuleConfig.setConfigChangedCallback(NotificationRuleHooks::refreshServer);
+            NotificationRuleHooks.installServer(this, loader);
+        }
+        if (config.shareTargetsEnabled || config.openWithTargetsEnabled) {
+            ResolverQueryHooks.install(this, loader);
+        }
+        if (config.needsWorkspace()) {
+            OneStepFlowLog.info("server_lifecycle",
+                    "phase=onSystemServerStarting pid=" + android.os.Process.myPid());
+            com.example.flymestatusbarsizer.feature.onehanded.OneStepImePolicy.install(this, loader);
+            com.example.flymestatusbarsizer.feature.onehanded.OneStepSystemResizePolicy.install(this, loader);
+            if (config.workspaceFlowLoggingEnabled) {
+                com.example.flymestatusbarsizer.feature.onehanded.OneStepImeDiagnostics.install(this, loader);
+            }
+            OneStepFlowLog.hookSummary("system_server.workspace_ime");
+        }
     }
 
     @Override
     public void onPackageLoaded(XposedModuleInterface.PackageLoadedParam param) {
         String packageName = param.getPackageName();
+        boolean resolverPackage = ResolverTargetsHooks.PACKAGE.equals(packageName)
+                || ResolverTargetsHooks.SYSTEM_PACKAGE.equals(packageName);
         if (!param.isFirstPackage() && !MEIZU_PPS.equals(packageName)
-                && !PHONE_PACKAGE.equals(packageName) && !"android".equals(packageName)
-                && !ShareTargetsHooks.PACKAGE.equals(packageName)
+                && !PHONE_PACKAGE.equals(packageName) && !resolverPackage
                 && !PACKAGE_INSTALLER.equals(packageName)) {
             return;
         }
-        MODULE = this;
-        ModuleConfig.setConfigChangedCallback(FlymeStatusBarSizer::scheduleConfigChangedRefresh);
-        ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
-        if (PACKAGE_INSTALLER.equals(packageName) && !isPackageInstallerSafetyBypassEnabled()) {
+        ModuleConfig config = ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
+        if (!config.enabled) {
             return;
         }
+        MODULE = this;
         ClassLoader loader = param.getDefaultClassLoader();
-        if (ShareTargetsHooks.PACKAGE.equals(packageName)) {
-            ShareTargetsHooks.install(this, loader);
+        if (resolverPackage && (config.shareTargetsEnabled || config.openWithTargetsEnabled)) {
+            ResolverTargetsHooks.install(this, loader, config.shareTargetsEnabled);
         }
-        if (ShareTargetsHooks.SYSTEM_PACKAGE.equals(packageName)) {
-            ShareTargetsHooks.install(this, loader);
+        switch (packageName) {
+            case GalleryShareTargetsHooks.PACKAGE -> {
+                if (config.shareTargetsEnabled) GalleryShareTargetsHooks.install(this, loader);
+            }
+            case SYSTEM_UI -> hookSystemUi(loader, config);
+            case FLYME_LAUNCHER -> hookFlymeLauncher(loader, config);
+            case "com.meizu.assistant" -> {
+                if (config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT)) {
+                    AssistantHooks.installAssistant(this, loader);
+                }
+            }
+            case FLYME_SYSTEMUI_TOOLS -> WindowModeSideGestureHooks.install(this, loader, config);
+            case MEIZU_PPS -> {
+                if (config.oneMindLogcatEnabled) {
+                    logOneMindConfigSnapshot("package loaded, firstPackage=" + param.isFirstPackage()
+                            + ", pid=" + android.os.Process.myPid()
+                            + ", loader=" + loader.getClass().getName());
+                }
+                if (config.oneMindPerfDisableEnabled || config.oneMindLogcatEnabled) {
+                    OneMindPerfHooks.install(this, loader);
+                }
+            }
+            case CARLINK -> CarLinkHooks.install(this, loader);
+            case "com.meizu.safe" -> {
+                if (config.mzSafeBackgroundOptimizationEnabled) MzSafeOptimizationHooks.install(this, loader);
+            }
+            case PACKAGE_INSTALLER -> {
+                if (config.packageInstallerSafetyBypassEnabled) {
+                    com.example.flymestatusbarsizer.feature.mzsafe.PackageInstallerHooks.install(this, loader);
+                }
+            }
+            case PHONE_PACKAGE -> {
+                if (config.imeVerificationCodeAutoCopyEnabled) {
+                    com.example.flymestatusbarsizer.feature.ime.VerificationCodeHooks.install(this, loader);
+                }
+            }
         }
-        if (OpenWithTargetsHooks.PACKAGE.equals(packageName)) {
-            OpenWithTargetsHooks.install(this, loader);
+    }
+
+    @Override
+    public void onPackageReady(XposedModuleInterface.PackageReadyParam param) {
+        String packageName = param.getPackageName();
+        if (!param.isFirstPackage() || "android".equals(packageName) || "system".equals(packageName)) {
+            return;
         }
-        if (OpenWithTargetsHooks.CHOOSER_PACKAGE.equals(packageName)) {
-            OpenWithTargetsHooks.install(this, loader);
+        ModuleConfig config = ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
+        if (!config.enabled) return;
+        boolean workspace = config.needsWorkspace();
+        if ((!config.imeToolbarEnabled && !workspace)
+                || !ImeHooks.isInputMethodProcess(packageName, processName)) {
+            return;
         }
-        if (GalleryShareTargetsHooks.PACKAGE.equals(packageName)) {
-            GalleryShareTargetsHooks.install(this, loader);
+        ClassLoader loader = param.getClassLoader();
+        if (config.imeToolbarEnabled) {
+            ImeHooks.install(this, loader);
+            if (!SYSTEM_UI.equals(packageName) && !FLYME_LAUNCHER.equals(packageName)) {
+                ModuleConfig.setConfigChangedCallback(ImeHooks::refreshTrackedInputMethodViews);
+            }
         }
-        if (SYSTEM_UI.equals(packageName)) {
-            hookSystemUi(loader);
-        }
-        if (FLYME_LAUNCHER.equals(packageName)) {
-            hookFlymeLauncher(loader);
-        }
-        if ("com.meizu.assistant".equals(packageName)) {
-            AssistantHooks.installAssistant(this, loader);
-        }
-        if (FLYME_SYSTEMUI_TOOLS.equals(packageName)) {
-            WindowModeSideGestureHooks.install(this, loader);
-        }
-        if (MEIZU_PPS.equals(packageName)) {
-            logOneMindConfigSnapshot("package loaded, firstPackage=" + param.isFirstPackage()
-                    + ", pid=" + android.os.Process.myPid()
-                    + ", loader=" + loader.getClass().getName());
-            OneMindPerfHooks.install(this, loader);
-        }
-        if (CARLINK.equals(packageName)) {
-            CarLinkHooks.install(this, loader);
-        }
-        if ("com.meizu.safe".equals(packageName)) {
-            MzSafeOptimizationHooks.install(this, loader);
-        }
-        if (PACKAGE_INSTALLER.equals(packageName)) {
-            com.example.flymestatusbarsizer.feature.mzsafe.PackageInstallerHooks.install(this, loader);
-        }
-        if (PHONE_PACKAGE.equals(packageName)) {
-            com.example.flymestatusbarsizer.feature.ime.VerificationCodeHooks.install(this, loader);
-        }
-        ImeHooks.install(this, loader, packageName);
-        if (!"android".equals(packageName) && !"system".equals(packageName)) {
+        if (workspace) {
             com.example.flymestatusbarsizer.feature.onehanded.OneStepImeRegionCollector.install(this, loader);
         }
     }
 
-    private void hookSystemUi(ClassLoader loader) {
-        com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge.install(this, loader);
-        com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader);
-        CameraCutoutHooks.install(this, loader);
-        StatusBarTintHooks.installSystemUi(this, loader);
-        installStatusBarHooks(loader);
-        installSignalHooks(loader);
-        NotificationHooks.install(this, loader);
-        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
+    private void hookSystemUi(ClassLoader loader, ModuleConfig config) {
+        ModuleConfig.setConfigChangedCallback(FlymeStatusBarSizer::scheduleConfigChangedRefresh);
+        if (config.imeToolbarEnabled || config.weltWindowLinkEnabled) {
+            com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge.install(this, loader,
+                    config.imeToolbarEnabled, config.weltWindowLinkEnabled);
+        }
+        boolean workspace = config.needsWorkspace();
+        if (workspace) {
+            com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader, config);
+        }
+        if (config.hideIdleCameraCutout) CameraCutoutHooks.install(this, loader);
+        // The system color opacity slider can change after startup.
+        StatusBarTintHooks.installSystemUi(this, loader, config.statusBarTintEnabled);
+        installStatusBarHooks(loader, config);
+        installSignalHooks(loader, config);
+        NotificationHooks.install(this, loader, config);
+        if (config.notificationRulesEnabled) {
             NotificationRuleHooks.installSystemUi(this, loader);
         }
-        MBackHooks.install(this, loader);
-        AssistantHooks.installSystemUi(this, loader);
-        installBatteryHooks(loader);
-        ClockHooks.install(this, loader);
+        MBackHooks.install(this, loader, config);
+        if (config.assistantGestureEnabled || workspace) {
+            AssistantHooks.installSystemUi(this, loader, config.assistantGestureEnabled, workspace);
+        }
+        installBatteryHooks(loader, config);
+        ClockHooks.install(this, loader, config);
     }
 
-    private void hookFlymeLauncher(ClassLoader loader) {
-        com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper.installLauncher(this, loader);
-        com.example.flymestatusbarsizer.feature.launcher.RecentLockSyncHooks.install(this, loader);
-        com.example.flymestatusbarsizer.feature.onehanded.OneStepLauncherBridge.install(this, loader);
-        StatusBarTintHooks.installLauncher(this, loader);
-        com.example.flymestatusbarsizer.feature.launcher.LauncherSideGestureHooks.install(this, loader);
+    private void hookFlymeLauncher(ClassLoader loader, ModuleConfig config) {
+        boolean workspace = config.needsWorkspace();
+        boolean taskSwitcher = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER);
+        if (workspace || taskSwitcher
+                || config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK)) {
+            com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper.installLauncher(this, loader);
+        }
+        if (workspace || taskSwitcher) {
+            com.example.flymestatusbarsizer.feature.launcher.RecentLockSyncHooks.install(this, loader);
+        }
+        if (workspace) {
+            com.example.flymestatusbarsizer.feature.onehanded.OneStepLauncherBridge.install(this, loader);
+        }
+        if (config.statusBarTintEnabled) StatusBarTintHooks.installLauncher(this, loader);
+        if (config.assistantGestureEnabled && config.launcherSideGestureEnabled) {
+            com.example.flymestatusbarsizer.feature.launcher.LauncherSideGestureHooks.install(this, loader);
+        }
         LauncherOrganizer.install(this, loader);
-        LauncherAppearanceHooks.install(this, loader);
-        LauncherRecentsHooks.install(this, loader);
+        LauncherAppearanceHooks.install(this, loader, config);
+        LauncherRecentsHooks.install(this, loader, config);
+        if (config.launcherIosStackRecentsEnabled) {
+            ModuleConfig.setConfigChangedCallback(LauncherRecentsHooks::refreshTrackedViews);
+        }
     }
 
-    private void installStatusBarHooks(ClassLoader loader) {
+    private void installStatusBarHooks(ClassLoader loader, ModuleConfig config) {
         ConnectionRateHooks.install(this, loader);
-        StatusBarIconVisibilityHooks.install(this, loader);
-        StatusBarTapHooks.install(this, loader);
-        com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.install(this, loader);
-        hookStatusIconContainerTranslations(loader);
+        StatusBarIconVisibilityHooks.install(this, loader,
+                config.signalWifiSwapEnabled ? FlymeStatusBarSizer::applyStatusIconWifiSignalTranslationSwap : null);
+        if (config.statusBarDoubleTapLockEnabled) StatusBarTapHooks.install(this, loader);
+        if (config.statusBarSilentVectorIconEnabled || config.statusBarVibrateVectorIconEnabled
+                || config.statusBarAlarmVectorIconEnabled || config.statusBarBluetoothVectorIconsEnabled) {
+            com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.install(this, loader);
+        }
         hookStatusBarIconConstructors(loader);
     }
 
-    private void installSignalHooks(ClassLoader loader) {
+    private void installSignalHooks(ClassLoader loader, ModuleConfig config) {
         hookSignalImageAssignments();
-        hookSignalDrawableLevelChanges(loader);
-        hookFlymeWifiViewPerf(loader);
-        hookWifiSignalControllerState(loader);
-        hookWifiActivityVisibility(loader);
-        hookLocationBasedMobileActivityVisibility(loader);
-        hookSubscriptionManagerDebug();
-        hookTelephonyCreateForSubscriptionId();
-        hookTelephonyGetDataNetworkType();
-        hookTelephonyGetSignalStrength();
-        hookTelephonyGetServiceState();
-        hookSignalStrengthGetLevel();
-        hookSignalStrengthCallbacks(loader);
-        hookTelephonyDisplayInfoCallbacks(loader);
-        hookTelephonyDisplayInfoAccess();
-        hookServiceStateNrAccess();
-        hookFlymeFiveGIconDecision(loader);
+        boolean wifiDrawing = isWifiCodeDrawEnabled(config);
+        if (config.wifiPerfLoggingEnabled) hookFlymeWifiViewPerf(loader);
+        if (wifiDrawing || config.wifiPerfLoggingEnabled) hookWifiSignalControllerState(loader);
+        if (wifiDrawing) hookWifiActivityVisibility(loader);
+        if (config.signalCodeDrawEnabled || config.telephonyDebugEnabled) {
+            hookSignalDrawableLevelChanges(loader);
+            hookTelephonyGetSignalStrength();
+            hookSignalStrengthGetLevel();
+            hookSignalStrengthCallbacks(loader);
+        }
+        if (config.signalCodeDrawEnabled) hookLocationBasedMobileActivityVisibility(loader);
+        if (config.signalCodeDrawEnabled || config.telephonyDebugEnabled) {
+            hookSubscriptionManager(config.telephonyDebugEnabled);
+            hookTelephonyCreateForSubscriptionId();
+            hookTelephonyGetServiceState();
+            hookTelephonyDisplayInfoCallbacks(loader);
+            hookTelephonyDisplayInfoAccess();
+            hookServiceStateNrAccess();
+            hookFlymeFiveGIconDecision(loader);
+        }
+        if (config.telephonyDebugEnabled) hookTelephonyGetDataNetworkType();
     }
 
-    private void installBatteryHooks(ClassLoader loader) {
-        ShadeChargingPowerHooks.install(this, loader);
-        hookCameraCircleBatterySwitch(loader);
-        hookStatusBarWindowState(loader);
+    private void installBatteryHooks(ClassLoader loader, ModuleConfig config) {
+        if (config.batteryChargingPowerEnabled) ShadeChargingPowerHooks.install(this, loader);
+        if (config.cameraCircleBatteryEnabled) hookCameraCircleBatterySwitch(loader);
+        if (config.cameraCircleBatteryEnabled || config.batteryChargingPowerEnabled) {
+            hookStatusBarWindowState(loader);
+        }
+        if (config.batteryCodeDrawEnabled || config.cameraCircleBatteryEnabled
+                || config.batteryChargingPowerEnabled) {
+            installBatteryMeterHooks(loader, config);
+        }
+        if (config.clockBoldEnabled || config.batteryCodeDrawEnabled) {
+            hookConstructors(loader, "com.flyme.statusbar.battery.FlymeBatteryTextView", view -> {
+                if (!(view instanceof TextView textView)) return;
+                if (config.clockBoldEnabled) NativeStatusBarTextWeight.track(textView);
+                if (config.batteryCodeDrawEnabled) {
+                    textView.setTextColor(Color.WHITE);
+                    ReflectUtils.setIntField(textView, "mNormalColor", Color.WHITE);
+                    ReflectUtils.setIntField(textView, "mLowColor", Color.WHITE);
+                }
+            });
+        }
+    }
+
+    private void installBatteryMeterHooks(ClassLoader loader, ModuleConfig startup) {
         hookConstructors(loader, "com.flyme.statusbar.battery.FlymeBatteryMeterView", view -> {
             ModuleConfig config = ModuleConfig.load(view.getContext());
             TRACKED_BATTERY_VIEWS.put(view, Boolean.TRUE);
@@ -404,26 +484,15 @@ public class FlymeStatusBarSizer extends XposedModule {
                 view.setVisibility(View.GONE);
             }
         });
-        hookFlymeBatteryMeterViewDraw(loader);
-        hookFlymeBatteryMeterViewMeasure(loader);
+        if (startup.batteryCodeDrawEnabled) {
+            hookFlymeBatteryMeterViewDraw(loader);
+            hookFlymeBatteryMeterViewMeasure(loader);
+            hookBatteryDrawable(loader);
+        }
         hookFlymeBatteryMeterViewApply(loader);
         hookFlymeBatteryMeterViewBatteryLevelChanged(loader);
         hookFlymeBatteryMeterViewConfigurationChanged(loader);
         hookFlymeBatteryMeterViewDarkChanged(loader);
-        hookConstructors(loader, "com.flyme.statusbar.battery.FlymeBatteryTextView", view -> {
-            if (view instanceof TextView) {
-                NativeStatusBarTextWeight.track((TextView) view);
-            }
-            ModuleConfig config = ModuleConfig.load(view.getContext());
-            if (!isBatteryCodeDrawEnabled(config) || !(view instanceof TextView)) {
-                return;
-            }
-            TextView textView = (TextView) view;
-            textView.setTextColor(Color.WHITE);
-            ReflectUtils.setIntField(textView, "mNormalColor", Color.WHITE);
-            ReflectUtils.setIntField(textView, "mLowColor", Color.WHITE);
-        });
-        hookBatteryDrawable(loader);
     }
 
     private void hookCameraCircleBatterySwitch(ClassLoader loader) {
@@ -1063,28 +1132,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
     }
 
-    private void hookStatusIconContainerTranslations(ClassLoader loader) {
-        try {
-            Class<?> clazz = Class.forName(
-                    "com.android.systemui.statusbar.phone.StatusIconContainer",
-                    false,
-                    loader);
-            Method method = clazz.getDeclaredMethod("calculateIconTranslations");
-            method.setAccessible(true);
-            hook(method).intercept(chain -> {
-                Object result = chain.proceed();
-                Object target = chain.getThisObject();
-                if (target instanceof ViewGroup) {
-                    applyStatusIconWifiSignalTranslationSwap((ViewGroup) target);
-                }
-                return result;
-            });
-        } catch (Throwable t) {
-            log(android.util.Log.WARN, TAG,
-                    "Failed to hook StatusIconContainer.calculateIconTranslations", t);
-        }
-    }
-
     private void hookLocationBasedMobileActivityVisibility(ClassLoader loader) {
         hookLocationBasedMobileActivityVisibility(loader, "getActivityInVisible");
         hookLocationBasedMobileActivityVisibility(loader, "getActivityOutVisible");
@@ -1422,7 +1469,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
     }
 
-    private void hookSubscriptionManagerDebug() {
+    private void hookSubscriptionManager(boolean simulateSubscriptions) {
         try {
             Method method = SubscriptionManager.class.getDeclaredMethod("getActiveSubscriptionInfoCount");
             method.setAccessible(true);
@@ -1442,6 +1489,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         } catch (Throwable t) {
             log(android.util.Log.WARN, TAG, "Failed to hook SubscriptionManager.getActiveSubscriptionInfoCount", t);
         }
+        if (!simulateSubscriptions) return;
         try {
             Method method = SubscriptionManager.class.getDeclaredMethod("getDefaultDataSubscriptionId");
             method.setAccessible(true);
@@ -6527,7 +6575,9 @@ public class FlymeStatusBarSizer extends XposedModule {
             }
             MAIN_HANDLER = new Handler(Looper.getMainLooper());
             registerConfigurationCallbacks(context);
-            registerDefaultNetworkCallback(context);
+            if (isSignalCodeDrawEnabled(ModuleConfig.load(context))) {
+                registerDefaultNetworkCallback(context);
+            }
             CONFIG_REFRESH_REGISTERED = true;
             NotificationHooks.syncAnipBundle();
             scheduleInitialRuntimeRefreshes();
@@ -6654,9 +6704,6 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static void scheduleConfigChangedRefresh() {
-        if (ModuleConfig.areNotificationRulesEnabledForProcess()) {
-            NotificationRuleHooks.refreshServer();
-        }
         NotificationHooks.syncAnipBundle();
         NotificationHooks.clearRenderedNotificationAppIconCache();
         // The artwork for a package can switch between ANIP and the desktop icon, so the icons already

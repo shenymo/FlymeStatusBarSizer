@@ -61,6 +61,7 @@ public final class SideGestureActions {
 
     static Action resolve(int action, Action globalAssistant, Action taskScale, Action taskSwitcher,
             Action quickTools, Action appLauncher, Context context) {
+        if (!ModuleConfig.hasGestureHookDependencies(action)) return null;
         switch (action) {
             case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN:
             case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK:

@@ -18,6 +18,7 @@ import android.view.ViewConfiguration;
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks;
 import com.example.flymestatusbarsizer.util.HapticFeedbackUtils;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
@@ -26,14 +27,23 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 final class AssistantGestureHooks {
     private static final Map<Object, Gesture> GESTURES = new WeakHashMap<>();
     private static boolean cornerReceiverInstalled;
 
-    static void install(FlymeStatusBarSizer module, ClassLoader loader) throws ReflectiveOperationException {
-        QuickToolsPanel.install(module, loader);
+    static void install(FlymeStatusBarSizer module, ClassLoader loader, boolean gesturesEnabled,
+            boolean workspaceEnabled) throws ReflectiveOperationException {
         Class<?> type = Class.forName("com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler", false, loader);
+        if (!gesturesEnabled) {
+            hookEdgeHandlerConstructors(module, type, OneHandedTaskHooks::trackEdgeHandler);
+            return;
+        }
+        if (ModuleConfig.hasGestureHookDependencies(SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS)) {
+            try { QuickToolsPanel.install(module, loader); }
+            catch (Throwable t) { AssistantHooks.warn("Cannot install quick tools", t); }
+        }
         Method motion = AssistantReflection.method(type, "onMotionEvent", MotionEvent.class);
         try { SideBackAnimation.install(module, loader); }
         catch (Throwable t) { AssistantHooks.warn("Cannot install custom edge back animation", t); }
@@ -55,28 +65,21 @@ final class AssistantGestureHooks {
             }
             return chain.proceed();
         });
-        for (Constructor<?> constructor : type.getDeclaredConstructors()) {
-            constructor.setAccessible(true);
-            module.intercept(constructor, chain -> {
-                Object result = chain.proceed();
-                Object owner = chain.getThisObject();
-                com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.trackEdgeHandler(owner);
-                Object c = ReflectUtils.getField(owner, "mContext");
-                if (c instanceof Context) {
-                    AssistantClient.get((Context) c);
-                    synchronized (GESTURES) {
-                        if (!GESTURES.containsKey(owner)) {
-                            GESTURES.put(owner, new Gesture(owner, (Context) c, cancel, pilfer, sendEvent,
-                                    AssistantClient.get((Context) c)));
-                        }
+        hookEdgeHandlerConstructors(module, type, owner -> {
+            if (workspaceEnabled) OneHandedTaskHooks.trackEdgeHandler(owner);
+            Object c = ReflectUtils.getField(owner, "mContext");
+            if (c instanceof Context context) {
+                AssistantClient client = AssistantClient.get(context);
+                synchronized (GESTURES) {
+                    if (!GESTURES.containsKey(owner)) {
+                        GESTURES.put(owner, new Gesture(owner, context, cancel, pilfer, sendEvent, client));
                     }
                 }
-                return result;
-            });
-        }
+            }
+        });
         module.intercept(motion, chain -> {
             Object owner = chain.getThisObject();
-            com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.trackEdgeHandler(owner);
+            if (workspaceEnabled) OneHandedTaskHooks.trackEdgeHandler(owner);
             MotionEvent event = (MotionEvent) chain.getArg(0);
             Gesture gesture;
             synchronized (GESTURES) {
@@ -120,6 +123,18 @@ final class AssistantGestureHooks {
             if (action == MotionEvent.ACTION_MOVE) gesture.updateAnimationProgress();
             return result;
         });
+    }
+
+    private static void hookEdgeHandlerConstructors(FlymeStatusBarSizer module, Class<?> type,
+            Consumer<Object> onConstructed) {
+        for (Constructor<?> constructor : type.getDeclaredConstructors()) {
+            constructor.setAccessible(true);
+            module.intercept(constructor, chain -> {
+                Object result = chain.proceed();
+                onConstructed.accept(chain.getThisObject());
+                return result;
+            });
+        }
     }
 
     static void refreshPanels() {
@@ -220,7 +235,7 @@ final class AssistantGestureHooks {
             this.appLauncher = AppLauncherPanel.action(context);
             this.actionOverlay = new AssistantGestureActionOverlay(context);
             this.zoneOverlay = new AssistantGestureZoneOverlay(context);
-            registerCornerReceiver(context);
+            if (ModuleConfig.load(context).windowModeSideGestureEnabled) registerCornerReceiver(context);
             handler.post(syncPanels);
         }
 
@@ -233,8 +248,9 @@ final class AssistantGestureHooks {
                 releasePanels();
                 return;
             }
-            prepareTaskSwitcher = usesPanel(config, SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER);
-            prepareAppLauncher = usesPanel(config, SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER);
+            prepareTaskSwitcher = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER)
+                    && ModuleConfig.hasGestureHookDependencies(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER);
+            prepareAppLauncher = config.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER);
             if (!prepareTaskSwitcher) taskSwitcher.release();
             if (!prepareAppLauncher) appLauncher.release();
             if (!prewarmPending && (prepareTaskSwitcher || prepareAppLauncher)) {
@@ -247,23 +263,6 @@ final class AssistantGestureHooks {
             prewarmPending = false;
             if (prepareTaskSwitcher) taskSwitcher.prepare();
             if (prepareAppLauncher) appLauncher.prepare();
-            return false;
-        }
-
-        private boolean usesPanel(ModuleConfig config, int actionId) {
-            int[][] actions = config.sideGestureMode == SettingsStore.SIDE_GESTURE_MODE_FAN
-                    ? config.sideGestureFanActions : config.sideGestureActions;
-            int tiers = config.sideGestureMode == SettingsStore.SIDE_GESTURE_MODE_FAN ? actions.length
-                    : !config.assistantGestureDistanceSplitEnabled ? 1
-                    : config.assistantGestureFarEnabled ? 3 : 2;
-            for (int tier = 0; tier < tiers; tier++) {
-                for (int action : actions[tier]) if (action == actionId) return true;
-            }
-            if (config.windowModeSideGestureEnabled) {
-                for (int[] tier : config.cornerGestureActions) {
-                    for (int action : tier) if (action == actionId) return true;
-                }
-            }
             return false;
         }
 

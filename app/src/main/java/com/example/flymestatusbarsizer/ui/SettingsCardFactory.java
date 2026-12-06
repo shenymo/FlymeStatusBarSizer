@@ -11,6 +11,7 @@ import com.example.flymestatusbarsizer.feature.notification.anip.AnipBundleStore
 import com.example.flymestatusbarsizer.feature.notification.anip.AnipIconLibrary;
 import com.example.flymestatusbarsizer.feature.notification.anip.AnipIconLibraryEditor;
 import com.example.flymestatusbarsizer.feature.notification.anip.AnipIconMode;
+import com.example.flymestatusbarsizer.feature.onehanded.ImeWeltWindowProtocol;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepWorkspaceProtocol;
 import com.example.flymestatusbarsizer.feature.signal.SignalAppearancePreviewView;
 import com.example.flymestatusbarsizer.feature.wifi.WifiAppearancePreviewView;
@@ -705,6 +706,38 @@ public final class SettingsCardFactory {
                 SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
     }
 
+    public View createWorkspaceLinkSettingsCard() {
+        return createDeepLinkSettingsCard(
+                "工作台链接", null, OneStepWorkspaceProtocol.URI,
+                SettingsStore.KEY_WORKSPACE_LINK_ENABLED,
+                SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED);
+    }
+
+    public View createWeltWindowLinkSettingsCard() {
+        return createDeepLinkSettingsCard(
+                "贴边链接", "切换后需重启 SystemUI。", ImeWeltWindowProtocol.URI,
+                SettingsStore.KEY_WELT_WINDOW_LINK_ENABLED,
+                SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED);
+    }
+
+    private View createDeepLinkSettingsCard(String title, String subtitle, String uri,
+            String switchKey, boolean defaultValue) {
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        activity.addActionButtonRow(content, uri, null, "复制链接", () -> {
+            ClipboardManager clipboard = (ClipboardManager)
+                    activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) {
+                activity.showToast("剪贴板不可用");
+                return;
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText(title, uri));
+            activity.showToast(title + "已复制");
+        });
+        return activity.buildSectionCard(title, subtitle, content, false,
+                switchKey, defaultValue);
+    }
+
     private void updateOneHandedWorkbenchVisibility(LinearLayout options, int action) {
         View existing = options.findViewWithTag("one_handed_workbench_options");
         if (existing == null) {
@@ -734,17 +767,6 @@ public final class SettingsCardFactory {
                         : SettingsStore.KEY_WORKSPACE_DEFAULT_SIDEBAR_ENABLED,
                 oneHanded ? SettingsStore.DEFAULT_ONE_HANDED_WORKSPACE_DEFAULT_SIDEBAR_ENABLED
                         : SettingsStore.DEFAULT_WORKSPACE_DEFAULT_SIDEBAR_ENABLED);
-        activity.addActionButtonRow(options, "工作台链接", null, "复制链接", () -> {
-            ClipboardManager clipboard = (ClipboardManager)
-                    activity.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard == null) {
-                activity.showToast("剪贴板不可用");
-                return;
-            }
-            clipboard.setPrimaryClip(ClipData.newPlainText(
-                    "task_workbench_url", OneStepWorkspaceProtocol.URI));
-            activity.showToast("工作台链接已复制");
-        });
         return options;
     }
 
@@ -756,7 +778,7 @@ public final class SettingsCardFactory {
                         + "首次使用请在 LSPosed 中启用系统分享范围并重启分享进程或手机。",
                 "管理", () -> new ShareTargetsEditor(activity).show());
         return activity.buildSectionCard("分享面板",
-                "仅控制系统的“分享”弹窗（发送或转发内容），不影响“打开方式”。默认跟随系统顺序，可按内容类型隐藏和排序。",
+                "可按内容类型隐藏和排序分享目标。切换开关后重启分享进程，启用了系统框架范围时需重启手机。",
                 content, false, SettingsStore.KEY_SHARE_TARGETS_ENABLED,
                 SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED);
     }
@@ -765,10 +787,10 @@ public final class SettingsCardFactory {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         activity.addActionButtonRow(content, "管理打开方式",
-                "按网页链接、图片、视频、音频、文档和安装包等类型隐藏或排序候选应用。规则保存后立即写入；Hook 已激活时，重开“打开方式”弹窗即可生效。",
+                "按网页链接、图片、视频、音频、文档和安装包等类型隐藏或排序候选应用。规则内容可即时更新；功能已生效时，重开“打开方式”弹窗即可生效。",
                 "管理", () -> new ResolverTargetsEditor(activity).show());
         return activity.buildSectionCard("打开方式",
-                "仅控制系统的“打开方式”弹窗（用其他应用打开文件或链接），不影响“分享面板”。需在 LSPosed 启用本模块及“系统框架（android）”范围并重启手机加载 Hook；Hook 已激活时，开关更改在重新打开弹窗后生效。",
+                "仅控制系统的“打开方式”弹窗（用其他应用打开文件或链接），不影响“分享面板”。需在 LSPosed 启用本模块及“系统框架（android）”范围并重启手机加载 Hook；规则内容可即时更新，功能开关涉及系统框架，更改后需重启手机生效。",
                 content, false, ResolverTargetsUiApi.getProvider().isEnabled(activity),
                 (buttonView, isChecked) -> ResolverTargetsUiApi.getProvider().setEnabled(activity, isChecked));
     }
@@ -1361,9 +1383,8 @@ public final class SettingsCardFactory {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         LinearLayout content = addSection(root, "模拟开关",
-                "开启后，模拟状态会立即同步到 SystemUI。请先设置测试卡，再选择 SIM 卡数量和默认上网卡。");
-        activity.addSwitchRow(content, "启用移动网络状态模拟",
-                "关闭后恢复真实移动网络状态，已保存的模拟参数会保留。",
+                "切换开关后需重启 SystemUI。模拟生效后，参数可即时调整。");
+        MaterialSwitch debugSwitch = activity.addSwitchRow(content, "启用移动网络状态模拟", null,
                 SettingsStore.KEY_TELEPHONY_DEBUG_ENABLED,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_ENABLED);
         activity.addDivider(content);
@@ -1403,8 +1424,11 @@ public final class SettingsCardFactory {
 
         content = addSection(root, "恢复设置", "");
         activity.addActionButtonRow(content, "恢复真实移动网络状态",
-                "关闭状态模拟，但保留两张测试卡的模拟参数。",
-                "恢复", activity::disableTelephonyDebug);
+                "保留模拟参数，重启 SystemUI 后恢复。",
+                "恢复", () -> {
+                    debugSwitch.setChecked(false);
+                    activity.showToast("已保存关闭，重启 SystemUI 后生效");
+                });
         return root;
     }
 

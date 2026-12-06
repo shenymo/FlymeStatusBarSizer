@@ -81,7 +81,7 @@ public final class OneHandedTaskHooks {
         if (current != null) current.refresh();
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (Build.VERSION.SDK_INT < 33 || installed) return;
         OneStepStatusBar.install(module, loader);
         try {
@@ -105,8 +105,11 @@ public final class OneHandedTaskHooks {
             OneStepFlowLog.hookSummary("systemui.workspace");
             return;
         }
-        installOneHandedActivationHook(module, loader);
-        installOneHandedStartHook(module, loader);
+        if (config.oneHandedModeEnabled
+                && config.oneHandedModeAction == SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE) {
+            installOneHandedActivationHook(module, loader);
+            installOneHandedStartHook(module, loader);
+        }
         // Optional lifecycle hooks must not prevent initialization on another Flyme release.
         installImePositionObserver(module, loader);
         try {
@@ -385,7 +388,9 @@ public final class OneHandedTaskHooks {
                 registerEnvironment(context, handler);
                 controller = current;
                 OneStepFlowLog.hookTriggered("OneStepWorkspace.attach");
-                registerWorkspaceTriggerReceiver(context, handler);
+                if (ModuleConfig.load(context).workspaceLinkEnabled) {
+                    registerWorkspaceTriggerReceiver(context, handler);
+                }
                 OneStepFlowLog.i(TAG, "OneStep Shell workspace ready in SystemUI");
             } catch (Throwable e) { OneStepFlowLog.w(TAG, "Cannot initialize OneStep workspace", e); }
         });

@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.mback;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepFlowLog;
 import com.example.flymestatusbarsizer.feature.clock.ClockDetailPopupBridge;
 
@@ -33,17 +34,25 @@ public final class MBackHooks {
     private MBackHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
-        hookLongTouchIntent(module, loader);
-        hookMBackControllerTouch(module, loader);
-        hookMBackMotionEvents(module, loader);
-        hookMBackTouchArea(module, loader);
-        hookNavBarPressureEvents(module, loader);
-        hookNavBarExperiments(module, loader);
-        hookPillVisibility(module, loader);
+        if (config.mbackLongTouchIntentEnabled) {
+            hookLongTouchIntent(module, loader);
+            hookMBackControllerTouch(module, loader);
+            hookMBackMotionEvents(module, loader);
+            hookNavBarPressureEvents(module, loader);
+        }
+        if (config.mbackNavigationEnabled) {
+            if (config.mbackPillInteractionSyncEnabled) hookMBackTouchArea(module, loader);
+            if (config.mbackNavBarTransparent) hookNavBarTransparency(module, loader);
+            hookInsetOverride(module, loader);
+            hookNavBarHeight(module, loader);
+        }
+        if (config.mbackNavigationEnabled || config.mbackLongTouchIntentEnabled) {
+            hookMBackButton(module, loader, config.mbackNavigationEnabled);
+        }
     }
 
     public static String resolveLongTouchIntentUri(Context context, String fromWhere) {
@@ -89,7 +98,7 @@ public final class MBackHooks {
 
     public static void refreshTrackedView() {
         View view = resolveMBackButtonAnchor();
-        if (view != null) {
+        if (view != null && ModuleConfig.load(view.getContext()).mbackNavigationEnabled) {
             applyConfiguredPillSize(
                     view,
                     FlymeStatusBarSizer.loadMBackConfig(view.getContext()));
@@ -648,13 +657,7 @@ public final class MBackHooks {
         }
     }
 
-    private static void hookNavBarExperiments(FlymeStatusBarSizer module, ClassLoader loader) {
-        hookNavBarTransparency(module, loader);
-        hookInsetOverride(module, loader);
-        hookNavBarHeight(module, loader);
-    }
-
-    private static void hookPillVisibility(FlymeStatusBarSizer module, ClassLoader loader) {
+    private static void hookMBackButton(FlymeStatusBarSizer module, ClassLoader loader, boolean customizePill) {
         try {
             Class<?> clazz = Class.forName(
                     "com.flyme.systemui.navigationbar.MBackButtonView",
@@ -662,12 +665,10 @@ public final class MBackHooks {
                     loader);
             for (Method method : clazz.getDeclaredMethods()) {
                 String name = method.getName();
-                if (!"onDraw".equals(name)
-                        && !"setDarkIntensity".equals(name)
-                        && !"updateResources".equals(name)
-                        && !"onAttachedToWindow".equals(name)) {
-                    continue;
-                }
+                boolean tracksAnchor = "onAttachedToWindow".equals(name);
+                boolean changesPill = customizePill && ("onDraw".equals(name)
+                        || "setDarkIntensity".equals(name) || "updateResources".equals(name));
+                if (!tracksAnchor && !changesPill) continue;
                 method.setAccessible(true);
                 module.intercept(method, chain -> {
                     Object thisObject = chain.getThisObject();
@@ -676,6 +677,7 @@ public final class MBackHooks {
                     }
                     View view = (View) thisObject;
                     rememberMBackButton(view);
+                    if (!customizePill) return chain.proceed();
                     FlymeStatusBarSizer.MBackConfigSnapshot config =
                             FlymeStatusBarSizer.loadMBackConfig(view.getContext());
                     if ("onDraw".equals(name)) {

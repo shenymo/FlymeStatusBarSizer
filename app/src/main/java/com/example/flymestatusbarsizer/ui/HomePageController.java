@@ -131,7 +131,9 @@ public final class HomePageController {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         copy.addView(title, PageViewUtils.matchWrap());
 
-        TextView summary = text(activity, enabled ? "界面增强与配置已生效" : "未生效 · 点击开启以应用所有设置",
+        TextView summary = text(activity,
+                enabled ? "进程启动时启用 · 切换后重启手机统一生效"
+                        : "进程启动时不启用 · 切换后重启手机统一生效",
                 12, activity.subtextColor());
         copy.addView(summary, PageViewUtils.matchWrapWithTop(activity, 2));
 
@@ -153,6 +155,7 @@ public final class HomePageController {
             }
             activity.putBooleanSetting(SettingsStore.KEY_ENABLED, isChecked);
             applyModuleToggleVisuals(activity, card, icon, title, summary, isChecked, true);
+            activity.showToast("已保存，重启手机统一生效");
         });
         activity.setTapClickListener(card, v -> toggle.setChecked(!toggle.isChecked()));
         return card;
@@ -169,7 +172,9 @@ public final class HomePageController {
             icon.setColorFilter(Color.WHITE);
             title.setText("模块已启用");
             title.setTextColor(activity.primaryDeepColor());
-            summary.setText("界面增强与配置已生效");
+            summary.setText(animate
+                    ? "已保存开启 · 重启手机统一生效"
+                    : "进程启动时启用 · 切换后重启手机统一生效");
             summary.setTextColor(activity.primaryDeepColor());
             summary.setAlpha(0.75f);
         } else {
@@ -177,7 +182,9 @@ public final class HomePageController {
             icon.setColorFilter(activity.subtextColor());
             title.setText("模块未启用");
             title.setTextColor(activity.textColor());
-            summary.setText("未生效 · 点击开启以应用所有设置");
+            summary.setText(animate
+                    ? "已保存关闭 · 重启手机统一生效"
+                    : "进程启动时不启用 · 切换后重启手机统一生效");
             summary.setTextColor(activity.subtextColor());
             summary.setAlpha(1.0f);
         }

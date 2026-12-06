@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.launcher;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.config.ModuleConfig;
 
 import android.content.Context;
 import android.content.Intent;
@@ -23,14 +24,16 @@ public final class LauncherAppearanceHooks {
     private LauncherAppearanceHooks() {
     }
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         if (module == null || loader == null) {
             return;
         }
         hookFolderBackgroundColor(module, loader);
-        hookAicyEntryEnabled(module, loader);
-        hookAicyEntryClick(module, loader);
-        LauncherPageIndicatorHooks.install(module, loader);
+        if (config.launcherAicyEntryEnabled) {
+            hookAicyEntryEnabled(module, loader);
+            hookAicyEntryClick(module, loader);
+        }
+        if (config.launcherPageIndicatorSwipeEnabled) LauncherPageIndicatorHooks.install(module, loader);
     }
 
     private static void hookFolderBackgroundColor(FlymeStatusBarSizer module, ClassLoader loader) {

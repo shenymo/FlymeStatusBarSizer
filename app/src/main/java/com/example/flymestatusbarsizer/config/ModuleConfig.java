@@ -32,11 +32,12 @@ public final class ModuleConfig {
 
     private static volatile Context systemUiContext;
     private static volatile SharedPreferences remotePrefs;
-    private static volatile boolean notificationRulesEnabledForProcess;
-    private static volatile SharedPreferences.OnSharedPreferenceChangeListener remotePrefsListener;
+    private static volatile ModuleConfig startupConfig;
+    private static boolean readsNotificationRules;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener REMOTE_PREFS_LISTENER =
+            (prefs, key) -> refreshFromPreferences(prefs);
     private static volatile Runnable configChangedCallback;
     private static volatile ModuleConfig activeConfig;
-    private static volatile ModuleConfig lastGoodConfig;
     private static final Object CALLBACK_DISPATCH_LOCK = new Object();
     private static final long CONFIG_CHANGE_DEBOUNCE_MS = 80L;
     private static volatile Handler callbackHandler;
@@ -45,6 +46,7 @@ public final class ModuleConfig {
     public boolean enabled = SettingsStore.DEFAULT_ENABLED;
     public boolean statusBarDoubleTapLockEnabled = SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
     public Set<String> hiddenStatusBarSlots = Collections.emptySet();
+    public boolean notificationRulesEnabled = SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED;
     public List<NotificationRules.Rule> notificationRules = List.of();
     public boolean shareTargetsEnabled = SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED;
     public ShareTargetProfiles shareTargetProfiles = new ShareTargetProfiles();
@@ -242,6 +244,8 @@ public final class ModuleConfig {
     public boolean assistantGestureFarEnabled;
     public int assistantGestureFarDistanceDp = SettingsStore.DEFAULT_ASSISTANT_GESTURE_FAR_DISTANCE_DP;
     public int assistantGestureLongDistanceDp = SettingsStore.DEFAULT_ASSISTANT_GESTURE_LONG_DISTANCE_DP;
+    public boolean workspaceLinkEnabled = SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED;
+    public boolean weltWindowLinkEnabled = SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED;
     public int workspaceToolbarHeightDp = SettingsStore.DEFAULT_WORKSPACE_TOOLBAR_HEIGHT_DP;
     public int workspaceToolbarPositionDp = SettingsStore.DEFAULT_WORKSPACE_TOOLBAR_POSITION_DP;
     public boolean workspaceDefaultSidebarEnabled =
@@ -484,29 +488,8 @@ public final class ModuleConfig {
             if (activeConfig != null) {
                 return activeConfig;
             }
-            SharedPreferences prefs = remotePrefs;
-            ModuleConfig config = null;
-            if (prefs != null) {
-                config = fromSharedPreferences(prefs);
-                if (config != null) {
-                    lastGoodConfig = config;
-                    activeConfig = config;
-                    return config;
-                }
-            }
-            if (lastGoodConfig != null) {
-                activeConfig = lastGoodConfig;
-                return lastGoodConfig;
-            }
-            config = new ModuleConfig();
-            activeConfig = config;
-            return config;
-        }
-    }
-
-    static void invalidateCache() {
-        synchronized (CACHE_LOCK) {
-            activeConfig = null;
+            activeConfig = new ModuleConfig();
+            return activeConfig;
         }
     }
 
@@ -514,54 +497,127 @@ public final class ModuleConfig {
         configChangedCallback = callback;
     }
 
-    public static void attachToModule(XposedModule module) {
-        attachToModule(module, false);
-    }
-
-    public static void attachToModule(XposedModule module, boolean initializeNotificationRules) {
-        if (module == null) {
-            return;
-        }
-        try {
-            SharedPreferences prefs = module.getRemotePreferences(SettingsStore.PREFS);
-            if (initializeNotificationRules && prefs != null) {
-                notificationRulesEnabledForProcess = SettingsStore.readBoolean(prefs,
-                        SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
-                        SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED);
+    public static ModuleConfig attachToModule(XposedModule module, boolean readNotificationRules) {
+        synchronized (CACHE_LOCK) {
+            if (startupConfig != null) {
+                return startupConfig;
             }
-            updateRemotePreferences(prefs);
-        } catch (Throwable t) {
-            Log.w(TAG, "Failed to obtain remote preferences from Xposed runtime", t);
+            readsNotificationRules = readNotificationRules;
+            try {
+                remotePrefs = module.getRemotePreferences(SettingsStore.PREFS);
+                if (SettingsStore.readBoolean(remotePrefs,
+                        SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED)) {
+                    startupConfig = fromSharedPreferences(remotePrefs);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Failed to obtain remote preferences from Xposed runtime", t);
+            }
+            if (startupConfig == null) {
+                startupConfig = new ModuleConfig();
+            }
+            activeConfig = startupConfig;
+            if (startupConfig.enabled) {
+                try {
+                    remotePrefs.registerOnSharedPreferenceChangeListener(REMOTE_PREFS_LISTENER);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Failed to observe remote module preferences", t);
+                }
+            }
+            return startupConfig;
         }
     }
 
     public static boolean areNotificationRulesEnabledForProcess() {
-        return notificationRulesEnabledForProcess;
+        ModuleConfig config = startupConfig;
+        return config != null && readsNotificationRules && config.enabled && config.notificationRulesEnabled;
     }
 
-    private static void updateRemotePreferences(SharedPreferences prefs) {
-        SharedPreferences previous = remotePrefs;
-        SharedPreferences.OnSharedPreferenceChangeListener listener = remotePrefsListener;
-        if (previous != null && listener != null) {
-            try {
-                previous.unregisterOnSharedPreferenceChangeListener(listener);
-            } catch (Throwable ignored) {
+    public boolean needsWorkspace() {
+        return workspaceLinkEnabled || usesOneHandedWorkspace()
+                || hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE);
+    }
+
+    public record WorkspaceRegistration(boolean required, boolean oneHanded, boolean link) {}
+
+    public static WorkspaceRegistration readWorkspaceRegistration(SharedPreferences prefs) {
+        ModuleConfig config = new ModuleConfig();
+        config.readGestureRegistrationSettings(prefs, null);
+        return new WorkspaceRegistration(config.needsWorkspace(), config.usesOneHandedWorkspace(),
+                config.workspaceLinkEnabled);
+    }
+
+    private boolean usesOneHandedWorkspace() {
+        return oneHandedModeEnabled && oneHandedModeAction == SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE;
+    }
+
+    private void readGestureRegistrationSettings(SharedPreferences prefs, ModuleConfig startup) {
+        workspaceLinkEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_WORKSPACE_LINK_ENABLED, SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED);
+        oneHandedModeEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_ONE_HANDED_MODE_ENABLED, SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
+        oneHandedModeAction = SettingsStore.normalizeOneHandedModeAction(SettingsStore.readInt(prefs,
+                SettingsStore.KEY_ONE_HANDED_MODE_ACTION, SettingsStore.DEFAULT_ONE_HANDED_MODE_ACTION));
+        assistantGestureEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED, SettingsStore.DEFAULT_ASSISTANT_GESTURE_ENABLED);
+        sideGestureMode = SettingsStore.readInt(prefs, SettingsStore.KEY_SIDE_GESTURE_MODE,
+                SettingsStore.SIDE_GESTURE_MODE_DIRECTION) == SettingsStore.SIDE_GESTURE_MODE_FAN
+                ? SettingsStore.SIDE_GESTURE_MODE_FAN : SettingsStore.SIDE_GESTURE_MODE_DIRECTION;
+        sideGestureActions = SettingsStore.readSideGestureActions(prefs, true);
+        sideGestureFanActions = SettingsStore.readSideGestureFanActions(prefs);
+        assistantGestureDistanceSplitEnabled = startup == null ? SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
+                SettingsStore.DEFAULT_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED)
+                : startup.assistantGestureDistanceSplitEnabled;
+        assistantGestureFarEnabled = startup == null ? assistantGestureDistanceSplitEnabled
+                && SettingsStore.readBoolean(prefs, SettingsStore.KEY_ASSISTANT_GESTURE_FAR_ENABLED, false)
+                : startup.assistantGestureFarEnabled;
+        windowModeSideGestureEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_WINDOWMODE_SIDE_GESTURE_ENABLED,
+                SettingsStore.DEFAULT_WINDOWMODE_SIDE_GESTURE_ENABLED);
+        cornerGestureActions = SettingsStore.readCornerGestureActions(prefs, true);
+        cornerGestureSplitEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_CORNER_GESTURE_SPLIT_ENABLED, false);
+        cornerGestureFarEnabled = cornerGestureSplitEnabled
+                && SettingsStore.readBoolean(prefs, SettingsStore.KEY_CORNER_GESTURE_FAR_ENABLED, false);
+    }
+
+    public static boolean hasGestureHookDependencies(int action) {
+        ModuleConfig startup = startupConfig;
+        if (startup == null || !startup.enabled) return false;
+        return switch (action) {
+            case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS,
+                 SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL -> startup.hasGestureAction(action);
+            case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER -> startup.needsWorkspace()
+                    || startup.hasGestureAction(action);
+            case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK -> startup.needsWorkspace()
+                    || startup.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER)
+                    || startup.hasGestureAction(action);
+            default -> true;
+        };
+    }
+
+    public boolean hasGestureAction(int action) {
+        if (!assistantGestureEnabled) {
+            return false;
+        }
+        boolean fan = sideGestureMode == SettingsStore.SIDE_GESTURE_MODE_FAN;
+        int[][] actions = fan ? sideGestureFanActions : sideGestureActions;
+        int tiers = fan ? actions.length
+                : assistantGestureFarEnabled ? 3 : assistantGestureDistanceSplitEnabled ? 2 : 1;
+        return containsGestureAction(actions, tiers, action)
+                || (windowModeSideGestureEnabled && containsGestureAction(cornerGestureActions,
+                cornerGestureFarEnabled ? 3 : cornerGestureSplitEnabled ? 2 : 1, action));
+    }
+
+    private static boolean containsGestureAction(int[][] actions, int tiers, int action) {
+        for (int tier = 0; tier < tiers; tier++) {
+            for (int configuredAction : actions[tier]) {
+                if (configuredAction == action) {
+                    return true;
+                }
             }
         }
-        remotePrefs = prefs;
-        if (prefs == null) {
-            invalidateCache();
-            return;
-        }
-        SharedPreferences.OnSharedPreferenceChangeListener newListener = (sharedPreferences, key) -> {
-            applyRefreshedConfig(sharedPreferences, true);
-        };
-        remotePrefsListener = newListener;
-        try {
-            prefs.registerOnSharedPreferenceChangeListener(newListener);
-        } catch (Throwable ignored) {
-        }
-        applyRefreshedConfig(prefs, false);
+        return false;
     }
 
     public static void rememberSystemUiContext(Context context) {
@@ -600,8 +656,15 @@ public final class ModuleConfig {
             config.openWithTargetRules = ShareTargetRules.parse(
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_TARGET_ORDER, ""),
                     SettingsStore.readString(prefs, SettingsStore.KEY_OPEN_WITH_HIDDEN_TARGETS, ""));
-            config.enabled = SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
-            if (config.enabled && notificationRulesEnabledForProcess) {
+            ModuleConfig startup = startupConfig;
+            config.enabled = startup == null
+                    ? SettingsStore.readBoolean(prefs, SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED)
+                    : startup.enabled;
+            config.notificationRulesEnabled = startup == null
+                    ? SettingsStore.readBoolean(prefs, SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
+                            SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED)
+                    : startup.notificationRulesEnabled;
+            if (readsNotificationRules && config.enabled && config.notificationRulesEnabled) {
                 config.notificationRules = NotificationRules.parseEnabled(
                         SettingsStore.readString(prefs, NotificationRules.KEY, ""));
             }
@@ -884,8 +947,7 @@ public final class ModuleConfig {
                     SettingsStore.KEY_ASSISTANT_BACKGROUND_CUSTOM, false);
             config.assistantBackgroundBlur = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_ASSISTANT_BACKGROUND_BLUR, SettingsStore.DEFAULT_ASSISTANT_BACKGROUND_BLUR);
-            config.assistantGestureEnabled = SettingsStore.readBoolean(prefs,
-                    SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED, SettingsStore.DEFAULT_ASSISTANT_GESTURE_ENABLED);
+            config.readGestureRegistrationSettings(prefs, startup);
             config.launcherSideGestureEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_LAUNCHER_SIDE_GESTURE_ENABLED,
                     SettingsStore.DEFAULT_LAUNCHER_SIDE_GESTURE_ENABLED);
@@ -972,11 +1034,6 @@ public final class ModuleConfig {
             config.assistantGestureZoneFarStrokeColor = SettingsStore.readInt(prefs,
                     SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FAR_STROKE_COLOR,
                     SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FAR_STROKE_COLOR);
-            config.sideGestureActions = SettingsStore.readSideGestureActions(prefs, true);
-            config.sideGestureMode = SettingsStore.readInt(prefs, SettingsStore.KEY_SIDE_GESTURE_MODE,
-                    SettingsStore.SIDE_GESTURE_MODE_DIRECTION) == SettingsStore.SIDE_GESTURE_MODE_FAN
-                    ? SettingsStore.SIDE_GESTURE_MODE_FAN : SettingsStore.SIDE_GESTURE_MODE_DIRECTION;
-            config.sideGestureFanActions = SettingsStore.readSideGestureFanActions(prefs);
             for (int side = 0; side < 2; side++) {
                 config.sideGestureFanShortBoundaries[side] = SettingsStore.readSideGestureFanBoundaries(prefs,
                         SettingsStore.SIDE_GESTURE_FAN_SHORT_BOUNDARY_KEYS[side],
@@ -1001,10 +1058,6 @@ public final class ModuleConfig {
             config.sideGestureTargetSchemeUrl = SettingsStore.readString(prefs,
                     SettingsStore.KEY_SIDE_GESTURE_TARGET_SCHEME_URL, "");
             config.sideGestureTargetsJson = SideGestureTargetStore.readRaw(prefs);
-            config.oneHandedModeEnabled = SettingsStore.readBoolean(prefs,
-                    SettingsStore.KEY_ONE_HANDED_MODE_ENABLED, SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
-            config.oneHandedModeAction = SettingsStore.normalizeOneHandedModeAction(SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_ONE_HANDED_MODE_ACTION, SettingsStore.DEFAULT_ONE_HANDED_MODE_ACTION));
             config.assistantGestureScenes = SettingsStore.normalizeAssistantGestureScenes(SettingsStore.readInt(prefs,
                     SettingsStore.KEY_ASSISTANT_GESTURE_SCENES, SettingsStore.DEFAULT_ASSISTANT_GESTURE_SCENES));
             config.assistantGestureDistanceDp = Math.max(
@@ -1031,16 +1084,11 @@ public final class ModuleConfig {
             config.assistantGestureTriggerMode = SettingsStore.normalizeAssistantGestureTriggerMode(
                     SettingsStore.readInt(prefs, SettingsStore.KEY_ASSISTANT_GESTURE_TRIGGER_MODE,
                             SettingsStore.DEFAULT_ASSISTANT_GESTURE_TRIGGER_MODE));
-            config.assistantGestureDistanceSplitEnabled = SettingsStore.readBoolean(prefs,
-                    SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
-                    SettingsStore.DEFAULT_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED);
             config.assistantGestureLongDistanceDp = Math.max(
                     SettingsStore.MIN_ASSISTANT_GESTURE_LONG_DISTANCE_DP,
                     Math.min(SettingsStore.MAX_ASSISTANT_GESTURE_LONG_DISTANCE_DP,
                             SettingsStore.readInt(prefs, SettingsStore.KEY_ASSISTANT_GESTURE_LONG_DISTANCE_DP,
                                     SettingsStore.DEFAULT_ASSISTANT_GESTURE_LONG_DISTANCE_DP)));
-            config.assistantGestureFarEnabled = config.assistantGestureDistanceSplitEnabled
-                    && SettingsStore.readBoolean(prefs, SettingsStore.KEY_ASSISTANT_GESTURE_FAR_ENABLED, false);
             if (config.assistantGestureFarEnabled) {
                 config.assistantGestureLongDistanceDp = Math.max(config.assistantGestureDistanceDp + 1,
                         config.assistantGestureLongDistanceDp);
@@ -1089,16 +1137,7 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_MBACK_LONG_TOUCH_INTENT_URI,
                     SettingsStore.DEFAULT_MBACK_LONG_TOUCH_INTENT_URI);
-            config.windowModeSideGestureEnabled = SettingsStore.readBoolean(
-                    prefs,
-                    SettingsStore.KEY_WINDOWMODE_SIDE_GESTURE_ENABLED,
-                    SettingsStore.DEFAULT_WINDOWMODE_SIDE_GESTURE_ENABLED);
             config.windowModeCustomizationEnabled = SettingsStore.readWindowModeCustomizationEnabled(prefs);
-            config.cornerGestureActions = SettingsStore.readCornerGestureActions(prefs, true);
-            config.cornerGestureSplitEnabled = SettingsStore.readBoolean(prefs,
-                    SettingsStore.KEY_CORNER_GESTURE_SPLIT_ENABLED, false);
-            config.cornerGestureFarEnabled = config.cornerGestureSplitEnabled
-                    && SettingsStore.readBoolean(prefs, SettingsStore.KEY_CORNER_GESTURE_FAR_ENABLED, false);
             config.cornerGestureDistanceDp = Math.max(0, Math.min(240, SettingsStore.readInt(prefs,
                     SettingsStore.KEY_CORNER_GESTURE_DISTANCE_DP,
                     SettingsStore.DEFAULT_CORNER_GESTURE_DISTANCE_DP)));
@@ -1420,6 +1459,8 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_IME_TOOLBAR_ENABLED,
                     SettingsStore.DEFAULT_IME_TOOLBAR_ENABLED);
+            config.weltWindowLinkEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_WELT_WINDOW_LINK_ENABLED, SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED);
             config.imeReplaceOriginalControlBar = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_IME_REPLACE_ORIGINAL_CONTROL_BAR,
@@ -1516,6 +1557,9 @@ public final class ModuleConfig {
                             prefs,
                             SettingsStore.KEY_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL,
                             SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL));
+            if (startup != null) {
+                config.applyStartupHookSettings(startup);
+            }
             return config;
         } catch (Throwable t) {
             Log.w(TAG, "Failed to load remote module config", t);
@@ -1541,33 +1585,106 @@ public final class ModuleConfig {
                 SettingsStore.readInt(prefs, key, SettingsStore.defaultInt(key)));
     }
 
-    private static void applyRefreshedConfig(SharedPreferences prefs, boolean debounce) {
-        invalidateCache();
-        ModuleConfig refreshed = fromSharedPreferences(prefs);
-        synchronized (CACHE_LOCK) {
-            if (refreshed != null) {
-                activeConfig = refreshed;
-                lastGoodConfig = refreshed;
-            } else {
-                activeConfig = null;
-            }
-        }
-        if (refreshed != null) {
-            dispatchConfigChanged(debounce);
-        }
+    private void applyStartupHookSettings(ModuleConfig startup) {
+        statusBarDoubleTapLockEnabled = startup.statusBarDoubleTapLockEnabled;
+        shareTargetsEnabled = startup.shareTargetsEnabled;
+        openWithTargetsEnabled = startup.openWithTargetsEnabled;
+        statusBarTintEnabled = startup.statusBarTintEnabled;
+        statusBarSilentVectorIconEnabled = startup.statusBarSilentVectorIconEnabled;
+        statusBarVibrateVectorIconEnabled = startup.statusBarVibrateVectorIconEnabled;
+        statusBarAlarmVectorIconEnabled = startup.statusBarAlarmVectorIconEnabled;
+        statusBarBluetoothVectorIconsEnabled = startup.statusBarBluetoothVectorIconsEnabled;
+        hideIdleCameraCutout = startup.hideIdleCameraCutout;
+        batteryCodeDrawEnabled = startup.batteryCodeDrawEnabled;
+        batteryChargingPowerEnabled = startup.batteryChargingPowerEnabled;
+        batteryPowerAlwaysEnabled = startup.batteryPowerAlwaysEnabled;
+        cameraCircleBatteryEnabled = startup.cameraCircleBatteryEnabled;
+        cameraCircleBatteryHideIconEnabled = startup.cameraCircleBatteryHideIconEnabled;
+        signalCodeDrawEnabled = startup.signalCodeDrawEnabled;
+        signalMobileTypeBadgeEnabled = startup.signalMobileTypeBadgeEnabled;
+        wifiCodeDrawEnabled = startup.wifiCodeDrawEnabled;
+        signalWifiSwapEnabled = startup.signalWifiSwapEnabled;
+        batteryLevelTextEnabled = startup.batteryLevelTextEnabled;
+        batteryHollowEnabled = startup.batteryHollowEnabled;
+        batteryHollowFillFollowsLevel = startup.batteryHollowFillFollowsLevel;
+        connectionRateThresholdEnabled = startup.connectionRateThresholdEnabled;
+        controlCenterClockSecondsEnabled = startup.controlCenterClockSecondsEnabled;
+        clockBoldEnabled = startup.clockBoldEnabled;
+        lockscreenCanvasClockEnabled = startup.lockscreenCanvasClockEnabled;
+        clockDetailPopupEnabled = startup.clockDetailPopupEnabled;
+        clockDetailLunarDateEnabled = startup.clockDetailLunarDateEnabled;
+        clockDetailActionGridEnabled = startup.clockDetailActionGridEnabled;
+        mbackLongTouchIntentEnabled = startup.mbackLongTouchIntentEnabled;
+        assistantBackgroundCustom = startup.assistantBackgroundCustom;
+        assistantBackgroundBlur = startup.assistantBackgroundBlur;
+        assistantGestureEnabled = startup.assistantGestureEnabled;
+        assistantGesturePreviewEnabled = startup.assistantGesturePreviewEnabled;
+        assistantGestureIconPreviewEnabled = startup.assistantGestureIconPreviewEnabled;
+        assistantGestureZoneOverlayEnabled = startup.assistantGestureZoneOverlayEnabled;
+        launcherSideGestureEnabled = startup.launcherSideGestureEnabled;
+        cornerGestureSplitEnabled = startup.cornerGestureSplitEnabled;
+        cornerGestureFarEnabled = startup.cornerGestureFarEnabled;
+        oneHandedModeEnabled = startup.oneHandedModeEnabled;
+        oneHandedModeAction = startup.oneHandedModeAction;
+        workspaceLinkEnabled = startup.workspaceLinkEnabled;
+        workspaceDefaultSidebarEnabled = startup.workspaceDefaultSidebarEnabled;
+        oneHandedWorkspaceDefaultSidebarEnabled = startup.oneHandedWorkspaceDefaultSidebarEnabled;
+        workspaceFlowLoggingEnabled = startup.workspaceFlowLoggingEnabled;
+        windowModeSideGestureEnabled = startup.windowModeSideGestureEnabled;
+        windowModeCustomizationEnabled = startup.windowModeCustomizationEnabled;
+        windowModeSideGesturePrewarmEnabled = startup.windowModeSideGesturePrewarmEnabled;
+        windowModeHoverFullscreenEnabled = startup.windowModeHoverFullscreenEnabled;
+        windowModeTwoRingLauncherEnabled = startup.windowModeTwoRingLauncherEnabled;
+        windowModeRecentInnerRingEnabled = startup.windowModeRecentInnerRingEnabled;
+        carLinkExpandAppsEnabled = startup.carLinkExpandAppsEnabled;
+        carLinkNeteaseColdStartFixEnabled = startup.carLinkNeteaseColdStartFixEnabled;
+        carLinkDayNightIsolationEnabled = startup.carLinkDayNightIsolationEnabled;
+        carLinkPeriodicRedrawDisabled = startup.carLinkPeriodicRedrawDisabled;
+        carLinkTouchLogFilterEnabled = startup.carLinkTouchLogFilterEnabled;
+        carLinkTaskListenerCleanupEnabled = startup.carLinkTaskListenerCleanupEnabled;
+        mbackNavigationEnabled = startup.mbackNavigationEnabled;
+        mbackNavBarTransparent = startup.mbackNavBarTransparent;
+        mbackHidePill = startup.mbackHidePill;
+        mbackPillInteractionSyncEnabled = startup.mbackPillInteractionSyncEnabled;
+        notificationAppIconEnabled = startup.notificationAppIconEnabled;
+        anipIconEnabled = startup.anipIconEnabled;
+        notificationCardCornerRadiusEnabled = startup.notificationCardCornerRadiusEnabled;
+        launcherRecentsCardCornerRadiusEnabled = startup.launcherRecentsCardCornerRadiusEnabled;
+        launcherIosStackRecentsEnabled = startup.launcherIosStackRecentsEnabled;
+        launcherIosStackRecentsBlurEnabled = startup.launcherIosStackRecentsBlurEnabled;
+        launcherIosStackRecentsShadowEnabled = startup.launcherIosStackRecentsShadowEnabled;
+        launcherIosStackRecentsClearAllButtonEnabled = startup.launcherIosStackRecentsClearAllButtonEnabled;
+        launcherStackCurrentAppCentered = startup.launcherStackCurrentAppCentered;
+        launcherPageIndicatorSwipeEnabled = startup.launcherPageIndicatorSwipeEnabled;
+        launcherAicyEntryEnabled = startup.launcherAicyEntryEnabled;
+        notificationSystemBlurOnlyEnabled = startup.notificationSystemBlurOnlyEnabled;
+        notificationTextFollowStatusBarEnabled = startup.notificationTextFollowStatusBarEnabled;
+        imeToolbarEnabled = startup.imeToolbarEnabled;
+        weltWindowLinkEnabled = startup.weltWindowLinkEnabled;
+        imeReplaceOriginalControlBar = startup.imeReplaceOriginalControlBar;
+        imeControlBarExpansionEnabled = startup.imeControlBarExpansionEnabled;
+        imeVerificationCodeAutoCopyEnabled = startup.imeVerificationCodeAutoCopyEnabled;
+        telephonyDebugEnabled = startup.telephonyDebugEnabled;
+        wifiPerfLoggingEnabled = startup.wifiPerfLoggingEnabled;
+        oneMindPerfDisableEnabled = startup.oneMindPerfDisableEnabled;
+        oneMindLogcatEnabled = startup.oneMindLogcatEnabled;
+        mzSafeBackgroundOptimizationEnabled = startup.mzSafeBackgroundOptimizationEnabled;
+        packageInstallerSafetyBypassEnabled = startup.packageInstallerSafetyBypassEnabled;
+        packageInstallerDetailsEnabled = startup.packageInstallerDetailsEnabled;
     }
 
-    private static void dispatchConfigChanged(boolean debounce) {
-        if (!debounce) {
-            synchronized (CALLBACK_DISPATCH_LOCK) {
-                Handler handler = callbackHandler;
-                if (handler != null) {
-                    handler.removeCallbacks(CONFIG_CHANGE_DISPATCH_RUNNABLE);
-                }
+    private static void refreshFromPreferences(SharedPreferences prefs) {
+        synchronized (CACHE_LOCK) {
+            ModuleConfig refreshed = fromSharedPreferences(prefs);
+            if (refreshed == null) {
+                return;
             }
-            notifyConfigChanged();
-            return;
+            activeConfig = refreshed;
         }
+        dispatchConfigChanged();
+    }
+
+    private static void dispatchConfigChanged() {
         Handler handler = ensureCallbackHandler();
         if (handler == null) {
             notifyConfigChanged();

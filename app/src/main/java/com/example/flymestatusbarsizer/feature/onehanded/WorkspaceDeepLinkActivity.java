@@ -18,7 +18,7 @@ public final class WorkspaceDeepLinkActivity extends Activity {
         }
         if (ImeWeltWindowProtocol.matches(data)) {
             String targetPackage = data.getQueryParameter("package");
-            ImeWindowModeBridge.request(this, targetPackage);
+            ImeWindowModeBridge.requestFromLink(this, targetPackage);
         }
         finishAndRemoveTask();
     }

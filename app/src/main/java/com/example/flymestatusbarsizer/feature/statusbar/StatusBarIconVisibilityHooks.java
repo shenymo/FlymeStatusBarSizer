@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
 
 /** Uses the container's own measurement and visibility logic for every kind of system icon. */
 public final class StatusBarIconVisibilityHooks {
@@ -22,7 +24,8 @@ public final class StatusBarIconVisibilityHooks {
 
     private StatusBarIconVisibilityHooks() {}
 
-    public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
+    public static void install(FlymeStatusBarSizer module, ClassLoader loader,
+            Consumer<ViewGroup> updateTranslations) {
         try {
             Class<?> type = Class.forName(
                     "com.android.systemui.statusbar.phone.StatusIconContainer", false, loader);
@@ -30,11 +33,15 @@ public final class StatusBarIconVisibilityHooks {
             Method measure = type.getDeclaredMethod("onMeasure", int.class, int.class);
             Method translate = type.getDeclaredMethod("calculateIconTranslations");
             for (Method method : new Method[]{measure, translate}) {
+                boolean updateOrder = method == translate && updateTranslations != null;
                 module.intercept(method, chain -> {
                     View container = (View) chain.getThisObject();
                     CONTAINERS.put(container, Boolean.TRUE);
-                    return binding.withHiddenSlots(container, ModuleConfig.load(container.getContext()),
-                            chain::proceed);
+                    return binding.withHiddenSlots(container, ModuleConfig.load(container.getContext()), () -> {
+                        Object result = chain.proceed();
+                        if (updateOrder && container instanceof ViewGroup group) updateTranslations.accept(group);
+                        return result;
+                    });
                 });
             }
         } catch (Throwable error) {

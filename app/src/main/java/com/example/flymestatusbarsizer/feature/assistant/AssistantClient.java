@@ -73,22 +73,7 @@ final class AssistantClient implements SideGestureActions.Action {
 
     static boolean enabled(Context context) {
         ModuleConfig c = ModuleConfig.load(context);
-        if (!c.enabled || !c.assistantGestureEnabled) return false;
-        int tierCount = c.assistantGestureFarEnabled ? 3 : c.assistantGestureDistanceSplitEnabled ? 2 : 1;
-        for (int tier = 0; tier < tierCount; tier++) {
-            for (int action : c.sideGestureActions[tier]) {
-                if (action == SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT) return true;
-            }
-        }
-        if (c.windowModeSideGestureEnabled) {
-            int cornerTierCount = c.cornerGestureFarEnabled ? 3 : c.cornerGestureSplitEnabled ? 2 : 1;
-            for (int tier = 0; tier < cornerTierCount; tier++) {
-                for (int action : c.cornerGestureActions[tier]) {
-                    if (action == SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT) return true;
-                }
-            }
-        }
-        return false;
+        return c.enabled && c.hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT);
     }
 
     @Override public boolean isReady() {
