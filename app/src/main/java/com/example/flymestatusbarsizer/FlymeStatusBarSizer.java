@@ -470,9 +470,8 @@ public class FlymeStatusBarSizer extends XposedModule {
                 () -> hookStatusBarWindowState(loader));
         installIf("batteryMeter", config, FlymeStatusBarSizer::needsBatteryMeterHooks,
                 () -> installBatteryMeterHooks(loader, config));
-        if (!needsBatteryMeterHooks(config)) {
-            installBatteryDrawingHooks(loader, config);
-        }
+        installIf("batteryDrawing", config, c -> c.batteryCodeDrawEnabled,
+                () -> hookBatteryDrawable(loader));
         installIf("batteryText", config, c -> c.clockBoldEnabled || c.batteryCodeDrawEnabled, () -> {
             hookConstructors(loader, "com.flyme.statusbar.battery.FlymeBatteryTextView", view -> {
                 if (!(view instanceof TextView textView)) return;
@@ -505,19 +504,14 @@ public class FlymeStatusBarSizer extends XposedModule {
                 view.setVisibility(View.GONE);
             }
         });
-        installBatteryDrawingHooks(loader, startup);
+        if (startup.batteryCodeDrawEnabled || startup.batteryChargingPowerEnabled) {
+            hookFlymeBatteryMeterViewDraw(loader);
+            hookFlymeBatteryMeterViewMeasure(loader);
+        }
         hookFlymeBatteryMeterViewApply(loader);
         hookFlymeBatteryMeterViewBatteryLevelChanged(loader);
         hookFlymeBatteryMeterViewConfigurationChanged(loader);
         hookFlymeBatteryMeterViewDarkChanged(loader);
-    }
-
-    private void installBatteryDrawingHooks(ClassLoader loader, ModuleConfig config) {
-        installIf("batteryDrawing", config, c -> c.batteryCodeDrawEnabled, () -> {
-            hookFlymeBatteryMeterViewDraw(loader);
-            hookFlymeBatteryMeterViewMeasure(loader);
-            hookBatteryDrawable(loader);
-        });
     }
 
     private void hookCameraCircleBatterySwitch(ClassLoader loader) {
