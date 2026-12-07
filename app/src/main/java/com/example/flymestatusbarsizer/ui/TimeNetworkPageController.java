@@ -21,7 +21,7 @@ public final class TimeNetworkPageController {
         LinearLayout card = activity.card(activity.surfaceSoftColor(), 20);
         activity.addSwitchRow(
                 card,
-                "分享网络时显示 Wi-Fi 密码",
+                "在网络信息中显示 Wi-Fi 密码",
                 "重启连接设置后生效",
                 SettingsStore.KEY_WIFI_SHARE_PASSWORD_ENABLED,
                 SettingsStore.DEFAULT_WIFI_SHARE_PASSWORD_ENABLED);
