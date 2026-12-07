@@ -14,6 +14,7 @@ import com.example.flymestatusbarsizer.feature.onemind.OneMindHookPointDetector;
 import com.example.flymestatusbarsizer.status.ModuleStatusReader;
 import com.example.flymestatusbarsizer.ui.AboutPageController;
 import com.example.flymestatusbarsizer.ui.AdvancedDebugPageController;
+import com.example.flymestatusbarsizer.ui.ConfigFeatureSelectionDialog;
 import com.example.flymestatusbarsizer.ui.HomePageController;
 import com.example.flymestatusbarsizer.ui.IconsBatteryPageController;
 import com.example.flymestatusbarsizer.ui.LauncherStackParamsPageController;
@@ -111,7 +112,6 @@ import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -129,6 +129,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String STATE_CURRENT_PAGE = "state_current_page";
     private static final String STATE_NAVIGATION_STACK = "state_navigation_stack";
     private static final String STATE_HOME_SEARCH_EXPANDED = "state_home_search_expanded";
+    private static final String STATE_PENDING_EXPORT_FEATURES = "state_pending_export_features";
     private static final Pattern SEARCH_TEXT_PATTERN = Pattern.compile("[^\\p{L}\\p{N}]");
     private static final int REQUEST_EXPORT_CONFIG = 1001;
     private static final int REQUEST_IMPORT_CONFIG = 1002;
@@ -229,7 +230,7 @@ public class MainActivity extends AppCompatActivity {
     private ModuleConfig.WorkspaceRegistration workspaceRegistration;
     private final Map<String, Integer> assistantGestureZoneDraft = new HashMap<>();
     private boolean keepAssistantGestureZoneDraft;
-    private final Set<String> pendingExportGroups = new LinkedHashSet<>();
+    private final Set<ConfigBackup.Feature> pendingExportFeatures = new LinkedHashSet<>();
 
     public enum Page {
         HOME(null, null, null, false),
@@ -278,6 +279,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         Page restoredPage = restorePage(savedInstanceState);
         restoreNavigationStack(savedInstanceState);
+        restorePendingExportFeatures(savedInstanceState);
         homeSearchExpanded = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_HOME_SEARCH_EXPANDED, false);
         prefs = SettingsStore.prefs(this);
@@ -304,7 +306,27 @@ public class MainActivity extends AppCompatActivity {
             stack.add(page.name());
         }
         outState.putStringArrayList(STATE_NAVIGATION_STACK, stack);
+        if (!pendingExportFeatures.isEmpty()) {
+            ArrayList<String> exportFeatures = new ArrayList<>(pendingExportFeatures.size());
+            for (ConfigBackup.Feature feature : pendingExportFeatures) {
+                exportFeatures.add(feature.name());
+            }
+            outState.putStringArrayList(STATE_PENDING_EXPORT_FEATURES, exportFeatures);
+        }
         super.onSaveInstanceState(outState);
+    }
+
+    private void restorePendingExportFeatures(Bundle savedInstanceState) {
+        ArrayList<String> names = savedInstanceState == null ? null
+                : savedInstanceState.getStringArrayList(STATE_PENDING_EXPORT_FEATURES);
+        if (names == null) {
+            return;
+        }
+        for (ConfigBackup.Feature feature : ConfigBackup.Feature.values()) {
+            if (names.contains(feature.name())) {
+                pendingExportFeatures.add(feature);
+            }
+        }
     }
 
     private Page restorePage(Bundle savedInstanceState) {
@@ -384,6 +406,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            if (requestCode == REQUEST_EXPORT_CONFIG) {
+                pendingExportFeatures.clear();
+            }
             return;
         }
         Uri uri = data.getData();
@@ -2963,34 +2988,25 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void startExportConfig() {
-        boolean[] checked = new boolean[ConfigBackup.GROUP_IDS.length];
-        Arrays.fill(checked, true);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("选择要导出的功能")
-                .setMultiChoiceItems(ConfigBackup.GROUP_LABELS, checked,
-                        (d, which, isChecked) -> checked[which] = isChecked)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("选择文件", null)
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            pendingExportGroups.clear();
-            for (int i = 0; i < checked.length; i++) {
-                if (checked[i]) pendingExportGroups.add(ConfigBackup.GROUP_IDS[i]);
-            }
-            if (pendingExportGroups.isEmpty()) {
-                showToast("请至少选择一个功能");
-                return;
-            }
-            dialog.dismiss();
-            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-            intent.addCategory(Intent.CATEGORY_OPENABLE);
-            intent.setType("application/json");
-            intent.putExtra(Intent.EXTRA_TITLE, "flyme_status_bar_sizer_module_config.json");
-            startActivityForResult(intent, REQUEST_EXPORT_CONFIG);
-        }));
-        dialog.show();
-        styleDialog(dialog);
-        attachDialogButtonHaptics(dialog);
+        pendingExportFeatures.clear();
+        ConfigFeatureSelectionDialog.show(
+                this,
+                "选择要导出的功能",
+                "选择文件",
+                null,
+                selected -> {
+                    pendingExportFeatures.addAll(selected);
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, "flyme_status_bar_sizer_module_config.json");
+                    try {
+                        startActivityForResult(intent, REQUEST_EXPORT_CONFIG);
+                    } catch (ActivityNotFoundException e) {
+                        pendingExportFeatures.clear();
+                        showToast("未找到可用的文件选择器");
+                    }
+                });
     }
 
     public void startImportConfig() {
@@ -3001,17 +3017,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void exportConfig(Uri uri) {
+        if (pendingExportFeatures.isEmpty()) {
+            showToast("请至少选择一个功能");
+            return;
+        }
         try (OutputStream output = getContentResolver().openOutputStream(uri)) {
             if (output == null) {
                 showToast("\u65e0\u6cd5\u6253\u5f00\u5bfc\u51fa\u6587\u4ef6");
                 return;
             }
-            JSONObject root = ConfigBackup.exportSettings(prefs, pendingExportGroups);
+            JSONObject root = ConfigBackup.exportSettings(prefs, pendingExportFeatures);
             output.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
-            pendingExportGroups.clear();
             showToast("\u914d\u7f6e\u5df2\u5bfc\u51fa");
         } catch (Throwable t) {
             showToast("\u5bfc\u51fa\u5931\u8d25\uff1a" + t.getMessage());
+        } finally {
+            pendingExportFeatures.clear();
         }
     }
 
@@ -3022,59 +3043,56 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
             JSONObject root = ConfigBackup.readBackup(readText(input));
-            showImportGroupDialog(root);
+            showImportFeatureDialog(root);
         } catch (Throwable t) {
             showToast("\u5bfc\u5165\u5931\u8d25\uff1a" + t.getMessage());
         }
     }
 
-    private void showImportGroupDialog(JSONObject root) {
-        String[] included = ConfigBackup.includedGroups(root);
-        boolean[] checked = new boolean[included.length];
-        Arrays.fill(checked, true);
-        String[] labels = new String[included.length];
-        for (int i = 0; i < included.length; i++) labels[i] = configGroupLabel(included[i]);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("选择要恢复的功能")
-                .setMultiChoiceItems(labels, checked,
-                        (d, which, isChecked) -> checked[which] = isChecked)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("下一步", null)
-                .create();
-        dialog.setOnShowListener(d -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            Set<String> selected = new LinkedHashSet<>();
-            for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(included[i]);
-            if (selected.isEmpty()) {
-                showToast("请至少选择一个功能");
-                return;
+    private void showImportFeatureDialog(JSONObject root) {
+        ConfigFeatureSelectionDialog.show(
+                this,
+                "选择要恢复的功能",
+                "下一步",
+                ConfigBackup.includedFeatures(root),
+                selected -> confirmImportConfig(root, selected));
+    }
+
+    private void confirmImportConfig(JSONObject root, Set<ConfigBackup.Feature> selectedFeatures) {
+        ScrollView scroll = ConfigFeatureSelectionDialog.createBoundedScrollView(this, 0.52f);
+        scroll.setPadding(dp(24), dp(8), dp(24), dp(4));
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+
+        for (ConfigBackup.Category category : ConfigBackup.CATEGORIES) {
+            boolean hasHeader = false;
+            for (ConfigBackup.Feature feature : category.features()) {
+                if (!selectedFeatures.contains(feature)) continue;
+                if (!hasHeader) {
+                    TextView header = new TextView(this);
+                    header.setText(category.label());
+                    header.setTextSize(14);
+                    header.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    header.setTextColor(colorText);
+                    list.addView(header, list.getChildCount() == 0 ? matchWrap() : matchWrapWithTop(10));
+                    hasHeader = true;
+                }
+                TextView item = new TextView(this);
+                item.setText(feature.label());
+                item.setTextSize(14);
+                item.setTextColor(colorSubtext);
+                item.setPadding(dp(8), dp(3), 0, dp(2));
+                list.addView(item, matchWrap());
             }
-            dialog.dismiss();
-            confirmImportConfig(root, selected);
-        }));
-        dialog.show();
-        styleDialog(dialog);
-        attachDialogButtonHaptics(dialog);
-    }
-
-    private String configGroupLabel(String groupId) {
-        for (int i = 0; i < ConfigBackup.GROUP_IDS.length; i++) {
-            if (ConfigBackup.GROUP_IDS[i].equals(groupId)) return ConfigBackup.GROUP_LABELS[i];
         }
-        return groupId;
-    }
+        scroll.addView(list, matchWrap());
 
-    private void confirmImportConfig(JSONObject root, Set<String> selectedGroups) {
-        StringBuilder names = new StringBuilder();
-        for (String group : selectedGroups) {
-            if (names.length() > 0) names.append("、");
-            names.append(configGroupLabel(group));
-        }
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("确认导入配置")
-                .setMessage("将恢复：" + names + "。其他设置保持不变。是否继续？")
+                .setView(scroll)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("确认导入", (d, which) -> {
-                    ConfigBackup.importSettings(prefs, root, selectedGroups);
+                    ConfigBackup.importSettings(prefs, root, selectedFeatures);
                     SettingsStore.notifyChanged(this);
                     invalidatePreview();
                     showToast("配置已导入");
