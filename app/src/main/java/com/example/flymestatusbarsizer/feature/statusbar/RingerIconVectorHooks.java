@@ -84,8 +84,9 @@ public final class RingerIconVectorHooks {
                         return chain.proceed();
                     }
                     if (state == null) return chain.proceed();
-                    return compactDrawable(config.bluetoothIcons.newDrawable(context, state),
-                            context, config.bluetoothIcons.iconDrawingBounds());
+                    int boxHeight = IconMetrics.resolveSignalBoxHeight(context, 1f);
+                    int width = paddedIconWidth(context, boxHeight * config.bluetoothIcons.iconWidthRatio());
+                    return resizeDrawable(config.bluetoothIcons.newDrawable(context, state), width);
                 }
                 if (!config.isRingerVectorIconEnabled(target)) {
                     return chain.proceed();
@@ -143,7 +144,7 @@ public final class RingerIconVectorHooks {
                     drawable = animation.getFrame(0);
                 }
                 int heightSpec = (Integer) chain.getArg(1);
-                if (!(drawable instanceof CompactIconDrawable)
+                if (!(drawable instanceof SizedIconDrawable)
                         || View.MeasureSpec.getMode(heightSpec) != View.MeasureSpec.EXACTLY) {
                     return chain.proceed();
                 }
@@ -208,7 +209,7 @@ public final class RingerIconVectorHooks {
         Drawable drawable = view.getDrawable();
         if (drawable instanceof RingerVectorXml.VectorIcon
                 || drawable instanceof RingerVectorXml.NativeIcon
-                || drawable instanceof CompactIconDrawable
+                || drawable instanceof SizedIconDrawable
                 || drawable instanceof AnimationDrawable) {
             // A previous native color filter would take precedence over the new tint.
             drawable.clearColorFilter();
@@ -266,37 +267,40 @@ public final class RingerIconVectorHooks {
                 && drawingBounds.right == 1f && drawingBounds.bottom == 1f) {
             return source;
         }
-        if (source instanceof AnimationDrawable animation) {
-            AnimationDrawable compact = new AnimationDrawable();
-            compact.setOneShot(animation.isOneShot());
-            for (int i = 0; i < animation.getNumberOfFrames(); i++) {
-                compact.addFrame(compactDrawable(animation.getFrame(i), context, drawingBounds),
-                        animation.getDuration(i));
-            }
-            return compact;
-        }
         int width = source.getIntrinsicWidth();
         int height = source.getIntrinsicHeight();
-        float padding = 2f * context.getResources().getDisplayMetrics().density;
         RectF visual = IconMetrics.resolveCenteredVisualCanvas(new RectF(0, 0, width, height),
                 drawingBounds.width() / drawingBounds.height(), null).rect;
-        int compactWidth = (int) Math.ceil(visual.width() + 2f * padding);
+        int compactWidth = paddedIconWidth(context, visual.width());
         if (compactWidth >= width) return source;
-        return new CompactIconDrawable(source, compactWidth, width, height,
-                visual.left - padding);
+        return new SizedIconDrawable(source, compactWidth);
     }
 
-    private static final class CompactIconDrawable extends DrawableWrapper {
-        private final int width, sourceWidth, sourceHeight;
-        private final float sourceLeft;
+    private static int paddedIconWidth(Context context, float contentWidth) {
+        float horizontalPadding = 4f * context.getResources().getDisplayMetrics().density;
+        return (int) Math.ceil(contentWidth + horizontalPadding);
+    }
 
-        CompactIconDrawable(Drawable source, int width, int sourceWidth, int sourceHeight,
-                            float sourceLeft) {
+    private static Drawable resizeDrawable(Drawable source, int width) {
+        if (source instanceof AnimationDrawable animation) {
+            AnimationDrawable resized = new AnimationDrawable();
+            resized.setOneShot(animation.isOneShot());
+            for (int i = 0; i < animation.getNumberOfFrames(); i++) {
+                resized.addFrame(new SizedIconDrawable(animation.getFrame(i), width), animation.getDuration(i));
+            }
+            return resized;
+        }
+        return new SizedIconDrawable(source, width);
+    }
+
+    private static final class SizedIconDrawable extends DrawableWrapper {
+        private final int width, sourceWidth, sourceHeight;
+
+        SizedIconDrawable(Drawable source, int width) {
             super(source.mutate());
             this.width = width;
-            this.sourceWidth = sourceWidth;
-            this.sourceHeight = sourceHeight;
-            this.sourceLeft = sourceLeft;
+            sourceWidth = source.getIntrinsicWidth();
+            sourceHeight = source.getIntrinsicHeight();
             getDrawable().setBounds(0, 0, sourceWidth, sourceHeight);
         }
 
@@ -308,7 +312,7 @@ public final class RingerIconVectorHooks {
             Rect bounds = getBounds();
             float scale = bounds.height() / (float) sourceHeight;
             int save = canvas.save();
-            canvas.translate(bounds.left - sourceLeft * scale, bounds.top);
+            canvas.translate(bounds.exactCenterX() - sourceWidth * scale / 2f, bounds.top);
             canvas.scale(scale, scale);
             getDrawable().draw(canvas);
             canvas.restoreToCount(save);

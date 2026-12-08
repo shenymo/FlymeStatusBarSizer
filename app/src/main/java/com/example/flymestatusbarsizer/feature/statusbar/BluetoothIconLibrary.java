@@ -76,24 +76,25 @@ public final class BluetoothIconLibrary {
     private static final BluetoothIconLibrary DEFAULTS = createDefaults();
     private final List<Pack> packs;
     private final String selected;
-    private final RectF iconDrawingBounds;
+    private final float iconWidthRatio;
 
     public BluetoothIconLibrary(List<Pack> packs, String selected) {
         this.packs = List.copyOf(packs);
         this.selected = packs.stream().anyMatch(pack -> pack.id().equals(selected)) ? selected : DEFAULT_PACK;
-        RectF bounds = new RectF();
+        RectF unitBox = new RectF(0, 0, 1, 1);
+        IconMetrics.VisualCanvas visual = new IconMetrics.VisualCanvas();
+        float widest = 0f;
         for (Icon icon : selectedPack().icons().values()) {
             RectF content = icon.vector().iconDrawingBounds();
-            if (content == null) {
-                bounds = null;
-                break;
-            }
-            bounds.union(content);
+            // Each vector is drawn at the shared visible height. Native drawables use the full box.
+            float width = content == null ? 1f : IconMetrics.resolveCenteredVisualCanvas(
+                    unitBox, content.width() / content.height(), visual).rect.width();
+            widest = Math.max(widest, width);
         }
-        iconDrawingBounds = bounds;
+        iconWidthRatio = widest;
     }
 
-    RectF iconDrawingBounds() { return iconDrawingBounds; }
+    float iconWidthRatio() { return iconWidthRatio; }
 
     public static BluetoothIconLibrary defaults() { return DEFAULTS; }
 
