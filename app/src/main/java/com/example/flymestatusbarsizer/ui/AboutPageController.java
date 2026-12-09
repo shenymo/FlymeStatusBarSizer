@@ -3,6 +3,7 @@ package com.example.flymestatusbarsizer.ui;
 import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
@@ -21,9 +22,9 @@ public final class AboutPageController {
     }
 
     public static void bind(MainActivity activity, LinearLayout root) {
-        LinearLayout appGroup = addGroup(activity, root, activity.getString(R.string.app_settings_group));
+        LinearLayout appGroup = addGroup(activity, root, I18n.get(R.string.app_settings_group));
         addClickableRow(activity, appGroup,
-                activity.getString(R.string.app_language_title),
+                I18n.get(R.string.app_language_title),
                 activity.currentAppLanguageLabel(),
                 activity::showAppLanguageDialog);
         addDivider(activity, appGroup);
@@ -32,7 +33,7 @@ public final class AboutPageController {
         appRow.setGravity(Gravity.CENTER_VERTICAL);
         appRow.setMinimumHeight(PageViewUtils.dp(activity, 56));
         appRow.setPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(12));
-        String hideIconLabel = activity.getString(R.string.about_hide_launcher_icon);
+        String hideIconLabel = I18n.get(R.string.about_hide_launcher_icon);
         TextView appTitle = buildText(activity, hideIconLabel, 16, activity.textColor());
         appRow.addView(appTitle, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -57,7 +58,7 @@ public final class AboutPageController {
             } catch (IllegalArgumentException | SecurityException e) {
                 button.setChecked(packageManager.getComponentEnabledSetting(launcher)
                         == PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
-                activity.showToast(activity.getString(R.string.about_hide_launcher_icon_failed));
+                activity.showToast(I18n.get(R.string.about_hide_launcher_icon_failed));
             }
         });
         activity.setTapClickListener(appRow, v -> toggle.setChecked(!toggle.isChecked()));
@@ -65,41 +66,41 @@ public final class AboutPageController {
         activity.addSearchItem(appRow, hideIconLabel, null);
         appGroup.addView(appRow, PageViewUtils.matchWrap());
 
-        LinearLayout linksGroup = addGroup(activity, root, activity.getString(R.string.about_group_links));
-        addClickableRow(activity, linksGroup, "GitHub", activity.getString(R.string.about_github_desc),
+        LinearLayout linksGroup = addGroup(activity, root, I18n.get(R.string.about_group_links));
+        addClickableRow(activity, linksGroup, "GitHub", I18n.get(R.string.about_github_desc),
                 () -> activity.openExternalLink(activity.githubUrl()));
         addDivider(activity, linksGroup);
-        addClickableRow(activity, linksGroup, activity.getString(R.string.about_qq_group), activity.qqGroupNumber(),
+        addClickableRow(activity, linksGroup, I18n.get(R.string.about_qq_group), activity.qqGroupNumber(),
                 () -> activity.openExternalLink(activity.qqGroupUrl()));
         addDivider(activity, linksGroup);
-        addClickableRow(activity, linksGroup, activity.getString(R.string.about_qq_channel), "FlymeBarSizer",
+        addClickableRow(activity, linksGroup, I18n.get(R.string.about_qq_channel), "FlymeBarSizer",
                 () -> activity.openExternalLink(activity.qqChannelUrl()));
 
-        LinearLayout versionGroup = addGroup(activity, root, activity.getString(R.string.about_group_version));
-        addValueRow(activity, versionGroup, activity.getString(R.string.about_current_version), BuildConfig.VERSION_NAME);
+        LinearLayout versionGroup = addGroup(activity, root, I18n.get(R.string.about_group_version));
+        addValueRow(activity, versionGroup, I18n.get(R.string.about_current_version), BuildConfig.VERSION_NAME);
         addDivider(activity, versionGroup);
         addClickableRow(activity, versionGroup,
-                activity.getString(R.string.about_check_updates),
-                activity.getString(R.string.about_check_updates_desc),
+                I18n.get(R.string.about_check_updates),
+                I18n.get(R.string.about_check_updates_desc),
                 activity::checkForUpdatesManually);
         addDivider(activity, versionGroup);
         addClickableRow(activity, versionGroup,
-                activity.getString(R.string.about_version_and_scope),
-                activity.getString(R.string.about_version_and_scope_desc),
+                I18n.get(R.string.about_version_and_scope),
+                I18n.get(R.string.about_version_and_scope_desc),
                 () -> activity.openPage(MainActivity.Page.ABOUT_DETAILS));
     }
 
     public static void bindDetails(MainActivity activity, LinearLayout root) {
-        LinearLayout versionGroup = addGroup(activity, root, activity.getString(R.string.about_group_version_info));
-        addValueRow(activity, versionGroup, activity.getString(R.string.about_current_version), BuildConfig.VERSION_NAME);
+        LinearLayout versionGroup = addGroup(activity, root, I18n.get(R.string.about_group_version_info));
+        addValueRow(activity, versionGroup, I18n.get(R.string.about_current_version), BuildConfig.VERSION_NAME);
         addDivider(activity, versionGroup);
-        addValueRow(activity, versionGroup, activity.getString(R.string.about_build_date), BuildConfig.BUILD_DATE);
+        addValueRow(activity, versionGroup, I18n.get(R.string.about_build_date), BuildConfig.BUILD_DATE);
 
-        LinearLayout scopeGroup = addGroup(activity, root, activity.getString(R.string.about_group_scope));
+        LinearLayout scopeGroup = addGroup(activity, root, I18n.get(R.string.about_group_scope));
         TextView scope = buildText(activity, activity.supportedScopesSummary(), 14,
                 activity.subtextColor());
         scope.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(16));
-        activity.addSearchItem(scope, activity.getString(R.string.about_group_scope), activity.supportedScopesSummary());
+        activity.addSearchItem(scope, I18n.get(R.string.about_group_scope), activity.supportedScopesSummary());
         scopeGroup.addView(scope, PageViewUtils.matchWrap());
     }
 

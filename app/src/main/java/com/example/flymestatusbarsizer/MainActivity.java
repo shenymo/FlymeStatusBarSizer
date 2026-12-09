@@ -95,6 +95,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -308,8 +310,10 @@ public class MainActivity extends AppCompatActivity {
         homeSearchExpanded = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_HOME_SEARCH_EXPANDED, false);
         prefs = SettingsStore.prefs(this);
-        I18n.initApp(this, SettingsStore.readString(
-                prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
+        String savedLanguage = SettingsStore.readString(
+                prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE);
+        I18n.initApp(this, savedLanguage);
+        applyAppCompatLocales(savedLanguage);
         SettingsStore.prepareRemoteSync(this);
         workspaceRegistration = ModuleConfig.readWorkspaceRegistration(prefs);
         initPalette();
@@ -4507,16 +4511,31 @@ public class MainActivity extends AppCompatActivity {
         return settingsUiFactory.dp(value);
     }
 
+    private static void applyAppCompatLocales(String language) {
+        String normalized = SettingsStore.normalizeAppLanguage(language);
+        LocaleListCompat target;
+        if (SettingsStore.APP_LANGUAGE_ZH_CN.equals(normalized)) {
+            target = LocaleListCompat.forLanguageTags("zh-CN");
+        } else if (SettingsStore.APP_LANGUAGE_EN.equals(normalized)) {
+            target = LocaleListCompat.forLanguageTags("en");
+        } else {
+            target = LocaleListCompat.getEmptyLocaleList();
+        }
+        if (!target.equals(AppCompatDelegate.getApplicationLocales())) {
+            AppCompatDelegate.setApplicationLocales(target);
+        }
+    }
+
     public String currentAppLanguageLabel() {
         String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
                 prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
         if (SettingsStore.APP_LANGUAGE_ZH_CN.equals(current)) {
-            return getString(R.string.app_language_zh_cn);
+            return I18n.get(R.string.app_language_zh_cn);
         }
         if (SettingsStore.APP_LANGUAGE_EN.equals(current)) {
-            return getString(R.string.app_language_en);
+            return I18n.get(R.string.app_language_en);
         }
-        return getString(R.string.app_language_system);
+        return I18n.get(R.string.app_language_system);
     }
 
     public void showAppLanguageDialog() {
@@ -4526,9 +4545,9 @@ public class MainActivity extends AppCompatActivity {
                 SettingsStore.APP_LANGUAGE_EN
         };
         final CharSequence[] labels = {
-                getString(R.string.app_language_system),
-                getString(R.string.app_language_zh_cn),
-                getString(R.string.app_language_en)
+                I18n.get(R.string.app_language_system),
+                I18n.get(R.string.app_language_zh_cn),
+                I18n.get(R.string.app_language_en)
         };
         String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
                 prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
@@ -4540,7 +4559,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.app_language_dialog_title)
+                .setTitle(I18n.get(R.string.app_language_dialog_title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     String selected = values[which];
@@ -4549,9 +4568,10 @@ public class MainActivity extends AppCompatActivity {
                     }
                     putStringSetting(SettingsStore.KEY_APP_LANGUAGE, selected);
                     I18n.setLanguageOverride(selected);
+                    applyAppCompatLocales(selected);
                     recreate();
                 })
-                .setNegativeButton(R.string.app_language_cancel, null)
+                .setNegativeButton(I18n.get(R.string.app_language_cancel), null)
                 .show();
     }
 
