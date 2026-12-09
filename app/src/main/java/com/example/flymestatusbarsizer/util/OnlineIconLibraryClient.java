@@ -25,6 +25,7 @@ public final class OnlineIconLibraryClient {
     public static final String TYPE_VIBRATE = "ringer_vibrate";
     public static final String TYPE_ALARM = "ringer_alarm";
     public static final String TYPE_BATTERY = "battery";
+    public static final String TYPE_BLUETOOTH = "bluetooth";
     private static final String BASE_URL = "https://icon.shenmo.best";
     private static final int CONNECT_TIMEOUT_MS = 7000;
     private static final int READ_TIMEOUT_MS = 10000;

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 DB_PATH = os.environ.get("ICON_LIBRARY_DB", "/data/icons.sqlite3")
 MAX_PAYLOAD_BYTES = 256 * 1024
+MAX_LIST_RESPONSE_BYTES = 1024 * 1024
 MAX_DATABASE_BYTES = 650 * 1024 * 1024
 DATABASE_WRITE_RESERVE = 1024 * 1024
 MAX_UPLOADS_PER_HOUR = 8
@@ -21,8 +22,19 @@ MAX_ICONS = 3000
 MAX_LIKES = 100000
 MAX_TRACKED_DEVICES = 10000
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+AAPT_ATTR = "{http://schemas.android.com/aapt}attr"
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
-ALLOWED_TYPES = {"ringer_silent", "ringer_vibrate", "ringer_alarm", "battery"}
+ALLOWED_TYPES = {"ringer_silent", "ringer_vibrate", "ringer_alarm", "battery", "bluetooth"}
+BLUETOOTH_STATES = {"connected", "download", "upload"} | {f"battery_{i}" for i in range(10)}
+VECTOR_ELEMENTS = {"vector", "group", "path", "clip-path"}
+BLUETOOTH_ELEMENTS = VECTOR_ELEMENTS | {
+    AAPT_ATTR, "gradient", "item", "animated-vector", "target", "set",
+    "animator", "objectAnimator", "propertyValuesHolder", "keyframe",
+    "pathInterpolator", "linearInterpolator", "accelerateInterpolator",
+    "decelerateInterpolator", "accelerateDecelerateInterpolator", "cycleInterpolator",
+    "anticipateInterpolator", "overshootInterpolator", "anticipateOvershootInterpolator",
+    "bounceInterpolator",
+}
 
 app = FastAPI(title="Flyme Status Bar Sizer Icon Library", docs_url=None, redoc_url=None)
 
@@ -104,23 +116,26 @@ def require_device(device_id):
         raise HTTPException(400, "Invalid device identity") from error
 
 
-def validate_vector(payload):
+def validate_vector(payload, *, bluetooth=False):
     if "<!DOCTYPE" in payload.upper() or "<!ENTITY" in payload.upper():
         raise HTTPException(422, "External XML declarations are not allowed")
     try:
         root = ElementTree.fromstring(payload)
     except ElementTree.ParseError as error:
         raise HTTPException(422, "Invalid vector XML") from error
-    if root.tag != "vector":
+    if root.tag != "vector" and not (bluetooth and root.tag == "animated-vector"):
         raise HTTPException(422, "Vector XML root must be vector")
+    elements = BLUETOOTH_ELEMENTS if bluetooth else VECTOR_ELEMENTS
     for node in root.iter():
-        if node.tag not in {"vector", "group", "path", "clip-path"}:
+        if node.tag not in elements:
             raise HTTPException(422, "Unsupported vector XML element")
         for key, value in node.attrib.items():
             if key.startswith(ANDROID_NS) and value.strip().startswith(("@", "?")):
                 raise HTTPException(422, "External resource references are not allowed")
             if key.startswith("{") and not key.startswith(ANDROID_NS):
                 raise HTTPException(422, "Unsupported vector XML namespace")
+    if root.tag == "animated-vector":
+        return
     try:
         return (float(root.attrib[ANDROID_NS + "viewportWidth"]),
                 float(root.attrib[ANDROID_NS + "viewportHeight"]))
@@ -135,6 +150,9 @@ def validate_payload(kind, payload):
         raise HTTPException(413, "Icon payload is too large")
     if kind.startswith("ringer_"):
         validate_vector(payload)
+        return
+    if kind == "bluetooth":
+        validate_bluetooth_pack(payload)
         return
     try:
         pack = json.loads(payload)
@@ -156,6 +174,22 @@ def validate_payload(kind, payload):
                 raise HTTPException(422, "Battery icon viewports must match")
     if not isinstance(pack.get("name"), str) or not pack["name"].strip():
         raise HTTPException(422, "Battery package name is required")
+
+
+def validate_bluetooth_pack(payload):
+    try:
+        pack = json.loads(payload)
+    except json.JSONDecodeError as error:
+        raise HTTPException(422, "Invalid Bluetooth icon JSON") from error
+    if not isinstance(pack, dict) or pack.get("version") != 1:
+        raise HTTPException(422, "Unsupported Bluetooth icon package")
+    icons = pack.get("icons")
+    if not isinstance(icons, dict) or icons.keys() != BLUETOOTH_STATES:
+        raise HTTPException(422, "Bluetooth icon package must contain all 13 states")
+    for state, xml in icons.items():
+        if not isinstance(xml, str) or not xml.strip():
+            raise HTTPException(422, f"Missing Bluetooth vector: {state}")
+        validate_vector(xml, bluetooth=True)
 
 
 def icon_result(connection, row, device_id):
@@ -191,7 +225,17 @@ def list_icons(type: str = Query(...), sort: str = Query("popular"),
             ORDER BY {ordering}
             LIMIT ?
         """, (type, limit)).fetchall()
-        return {"items": [icon_result(connection, row, device_id) for row in rows]}
+        if type != "bluetooth":
+            return {"items": [icon_result(connection, row, device_id) for row in rows]}
+        items = []
+        remaining = MAX_LIST_RESPONSE_BYTES - len(b'{"items":[]}')
+        for row in rows:
+            item = icon_result(connection, row, device_id)
+            remaining -= len(json.dumps(item, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) + 1
+            if remaining < 0:
+                break
+            items.append(item)
+        return {"items": items}
 
 
 @app.get("/v1/icons/{icon_id}")

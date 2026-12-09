@@ -46,6 +46,22 @@ public final class BluetoothIconLibrary {
         public Pack { icons = Map.copyOf(icons); }
         public boolean builtIn() { return DEFAULT_PACK.equals(id); }
 
+        private JSONObject encodeIcons() throws JSONException {
+            JSONObject sources = new JSONObject();
+            for (BluetoothIconState state : BluetoothIconState.values()) {
+                sources.put(state.id, icons.get(state).xml());
+            }
+            return sources;
+        }
+
+        public String encodeOnline() {
+            try {
+                return new JSONObject().put("version", 1).put("icons", encodeIcons()).toString();
+            } catch (JSONException error) {
+                throw new IllegalStateException(error);
+            }
+        }
+
         public Pack withIcon(BluetoothIconState state, Icon icon) {
             EnumMap<BluetoothIconState, Icon> updated = new EnumMap<>(BluetoothIconState.class);
             updated.putAll(icons);
@@ -180,14 +196,39 @@ public final class BluetoothIconLibrary {
             String xml = sources.optString(state.id, "");
             if (xml.isBlank()) continue;
             try {
-                RingerVectorXml vector = RingerVectorXml.parse(xml, context);
-                if (context != null) vector.newDrawable(context);
-                icons.put(state, new Icon(xml, vector));
+                icons.put(state, parseIcon(xml, context));
             } catch (IllegalArgumentException invalid) {
                 // Invalid stored XML uses the corresponding built-in state.
             }
         }
         return new Pack(id, name, icons);
+    }
+
+    public static Pack parseOnlinePack(Context context, String id, String name, String payload) {
+        try {
+            JSONObject pack = new JSONObject(payload);
+            if (pack.getInt("version") != 1) {
+                throw new IllegalArgumentException("不支持的蓝牙图标包版本");
+            }
+            JSONObject sources = pack.getJSONObject("icons");
+            EnumMap<BluetoothIconState, Icon> icons = new EnumMap<>(BluetoothIconState.class);
+            for (BluetoothIconState state : BluetoothIconState.values()) {
+                try {
+                    icons.put(state, parseIcon(sources.getString(state.id), context));
+                } catch (JSONException | IllegalArgumentException invalid) {
+                    throw new IllegalArgumentException(state.title + "图标无效", invalid);
+                }
+            }
+            return new Pack(id, name, icons);
+        } catch (JSONException invalid) {
+            throw new IllegalArgumentException("蓝牙图标包格式错误", invalid);
+        }
+    }
+
+    private static Icon parseIcon(String xml, Context context) {
+        RingerVectorXml vector = RingerVectorXml.parse(xml, context);
+        if (context != null) vector.newDrawable(context);
+        return new Icon(xml, vector);
     }
 
     public List<Pack> packs() { return packs; }
@@ -227,11 +268,8 @@ public final class BluetoothIconLibrary {
             JSONArray items = new JSONArray();
             for (Pack pack : packs) {
                 if (pack.builtIn()) continue;
-                JSONObject icons = new JSONObject();
-                for (BluetoothIconState state : BluetoothIconState.values()) {
-                    icons.put(state.id, pack.icons().get(state).xml());
-                }
-                items.put(new JSONObject().put("id", pack.id()).put("name", pack.name()).put("icons", icons));
+                items.put(new JSONObject().put("id", pack.id()).put("name", pack.name())
+                        .put("icons", pack.encodeIcons()));
             }
             return new JSONObject().put("packs", items).put("selected", selected).toString();
         } catch (JSONException error) {

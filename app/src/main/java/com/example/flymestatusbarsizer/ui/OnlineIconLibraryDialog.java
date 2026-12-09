@@ -22,8 +22,12 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
+import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.List;
 
@@ -402,11 +406,16 @@ public final class OnlineIconLibraryDialog {
         }
         ImageView image = new ImageView(activity);
         try {
-            RingerVectorXml vector = RingerVectorXml.parse(item.payload());
+            String xml = item.payload();
+            if (OnlineIconLibraryClient.TYPE_BLUETOOTH.equals(item.type())) {
+                xml = new JSONObject(xml).getJSONObject("icons")
+                        .getString(BluetoothIconState.CONNECTED.id);
+            }
+            RingerVectorXml vector = RingerVectorXml.parse(xml);
             Drawable drawable = vector.newDrawable(activity);
             drawable.setTint(activity.textColor());
             image.setImageDrawable(drawable);
-        } catch (IllegalArgumentException ignored) {
+        } catch (JSONException | IllegalArgumentException ignored) {
             image.setImageDrawable(activity.getDrawable(com.example.flymestatusbarsizer.R.drawable.ic_settings_tune));
         }
         return image;

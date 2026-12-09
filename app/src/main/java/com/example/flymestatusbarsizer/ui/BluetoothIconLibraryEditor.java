@@ -24,6 +24,7 @@ import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
+import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import java.util.function.Consumer;
 import java.util.UUID;
@@ -85,6 +86,7 @@ public final class BluetoothIconLibraryEditor {
     private void show() {
         Dialog dialog = new Dialog(activity);
         LinearLayout root = page(dialog, "蓝牙图标包");
+        OnlineIconLibraryDialog.addEntry(activity, root, this::showOnlineLibrary);
         root.addView(button("添加图标包", () -> namePack(BluetoothIconLibrary.defaults().selectedPack(),
                 true, this::showPack)), new LinearLayout.LayoutParams(-1, activity.dp(48)));
         ScrollView scroll = new ScrollView(activity);
@@ -94,6 +96,23 @@ public final class BluetoothIconLibraryEditor {
         scroll.addView(packList);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         showPage(dialog, root);
+    }
+
+    private void showOnlineLibrary() {
+        OnlineIconLibraryDialog.show(activity, OnlineIconLibraryClient.TYPE_BLUETOOTH, "在线蓝牙图标包",
+                () -> library.packs().stream().filter(pack -> !pack.builtIn())
+                        .map(pack -> new OnlineIconLibraryDialog.UploadData(pack.name(), pack.encodeOnline()))
+                        .toList(),
+                icon -> {
+                    String id = "online:" + icon.id();
+                    if (library.packs().stream().anyMatch(pack -> pack.id().equals(id))) {
+                        throw new IllegalArgumentException("该图标包已经下载");
+                    }
+                    BluetoothIconLibrary.Pack pack = BluetoothIconLibrary.parseOnlinePack(
+                            activity, id, uniqueName(icon.name()), icon.payload());
+                    persist(library.withPack(pack));
+                    return "已下载到本地图标库";
+                });
     }
 
     private void renderPacks() {
@@ -155,11 +174,7 @@ public final class BluetoothIconLibraryEditor {
             Consumer<BluetoothIconLibrary.Pack> onSaved) {
         EditText name = input("图标包名称", false);
         String base = copy ? source.builtIn() ? "自定义图标包" : source.name() + " 副本" : source.name();
-        String suggestion = base;
-        if (copy) {
-            for (int suffix = 2; nameExists(suggestion, ""); suffix++) suggestion = base + " " + suffix;
-        }
-        name.setText(suggestion);
+        name.setText(copy ? uniqueName(base) : base);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(copy ? "添加图标包" : "重命名图标包")
                 .setView(name).setNegativeButton("取消", null).setPositiveButton("保存", null).create();
         showAlert(dialog);
@@ -177,6 +192,12 @@ public final class BluetoothIconLibraryEditor {
 
     private boolean nameExists(String name, String ownId) {
         return library.packs().stream().anyMatch(pack -> !pack.id().equals(ownId) && pack.name().equals(name));
+    }
+
+    private String uniqueName(String base) {
+        String name = base;
+        for (int suffix = 2; nameExists(name, ""); suffix++) name = base + " " + suffix;
+        return name;
     }
 
     private void showPack(BluetoothIconLibrary.Pack pack) {
