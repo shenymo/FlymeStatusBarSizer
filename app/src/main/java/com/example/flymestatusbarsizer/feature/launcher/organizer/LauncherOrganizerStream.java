@@ -1,5 +1,8 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
@@ -21,7 +24,7 @@ final class LauncherOrganizerStream {
             if (received == 0 && line.startsWith("\uFEFF")) line = line.substring(1);
             received += line.length() + 1;
             if (received > 8_388_608 || data.length() + line.length() > 1_048_576) {
-                throw new IOException("AI 返回内容过大");
+                throw new IOException(I18n.get(R.string.nsl_organizer_err_ai_too_large));
             }
             if (line.isEmpty()) {
                 if (data.length() > 0 && !event.test(data.toString())) return;

@@ -32,6 +32,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.feature.statusbar.VectorDrawableDocument;
 import com.example.flymestatusbarsizer.feature.statusbar.VectorDrawableDocument.AttributeSpec;
 import com.example.flymestatusbarsizer.feature.statusbar.VectorDrawableDocument.Kind;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +53,7 @@ public final class VectorDrawableEditor {
     private EditText xmlSource;
     private TextView xmlToggle;
     private String initialXml;
-    private String editorTitle = "矢量图标编辑器";
+    private String editorTitle;
     private SaveHandler onSave;
     private Runnable onCopyAiPrompt;
     private Drawable previewDrawable;
@@ -79,7 +80,7 @@ public final class VectorDrawableEditor {
 
     public void showImport(SaveHandler onSave) {
         this.onSave = onSave;
-        EditText input = input("粘贴 Android Vector XML", true);
+        EditText input = input(I18n.get(R.string.ed_vec_paste_xml_hint), true);
         input.setTypeface(Typeface.MONOSPACE);
         input.setTextSize(12);
         input.setMinLines(12);
@@ -91,9 +92,9 @@ public final class VectorDrawableEditor {
         }
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(input);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("导入矢量图标")
-                .setView(scroll).setNegativeButton("取消", null)
-                .setPositiveButton("解析代码", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_vec_import_title))
+                .setView(scroll).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_vec_parse_code), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
@@ -117,10 +118,10 @@ public final class VectorDrawableEditor {
         ImageView back = new ImageView(activity);
         back.setImageResource(R.drawable.ic_settings_back);
         back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        back.setContentDescription("返回");
+        back.setContentDescription(I18n.get(R.string.ed_back));
         activity.setTapClickListener(back, v -> editorDialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
-        TextView title = text(activity, editorTitle, 20);
+        TextView title = text(activity, editorTitle != null ? editorTitle : I18n.get(R.string.ed_vec_editor_title), 20);
         title.setTypeface(null, Typeface.BOLD);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -130,7 +131,7 @@ public final class VectorDrawableEditor {
         xmlToggle.setTextColor(activity.primaryColor());
         activity.setTapClickListener(xmlToggle, v -> toggleXml());
         header.addView(xmlToggle, new LinearLayout.LayoutParams(activity.dp(56), activity.dp(48)));
-        TextView save = text(activity, "保存", 14);
+        TextView save = text(activity, I18n.get(R.string.ed_save), 14);
         save.setGravity(Gravity.CENTER);
         save.setTextColor(activity.primaryColor());
         activity.setTapClickListener(save, v -> {
@@ -157,12 +158,12 @@ public final class VectorDrawableEditor {
         previewPanel.addView(previewRow);
         LinearLayout previewTools = new LinearLayout(activity);
         previewTools.setGravity(Gravity.CENTER);
-        addTool(previewTools, "浅色", () -> setPreview(false));
-        addTool(previewTools, "深色", () -> setPreview(true));
-        addTool(previewTools, "正常", () -> setPreviewSize(48));
-        addTool(previewTools, "放大", () -> setPreviewSize(96));
-        addTool(previewTools, "播放", () -> playPreview(false));
-        addTool(previewTools, "重播", () -> playPreview(true));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_light), () -> setPreview(false));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_dark), () -> setPreview(true));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_normal), () -> setPreviewSize(48));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_zoom), () -> setPreviewSize(96));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_play), () -> playPreview(false));
+        addTool(previewTools, I18n.get(R.string.ed_vec_tool_replay), () -> playPreview(true));
         previewPanel.addView(previewTools);
         previewError = text(activity, "", 12);
         previewError.setTextColor(0xFFD32F2F);
@@ -198,9 +199,9 @@ public final class VectorDrawableEditor {
             if (onCopyAiPrompt != null) {
                 LinearLayout xmlHeader = new LinearLayout(activity);
                 xmlHeader.setGravity(Gravity.CENTER_VERTICAL);
-                xmlHeader.addView(text(activity, "XML 代码", 14),
+                xmlHeader.addView(text(activity, I18n.get(R.string.ed_vec_xml_code), 14),
                         new LinearLayout.LayoutParams(0, -2, 1));
-                TextView promptButton = text(activity, "AI 提示词", 14);
+                TextView promptButton = text(activity, I18n.get(R.string.ed_ai_prompt_btn), 14);
                 promptButton.setGravity(Gravity.CENTER);
                 promptButton.setTextColor(activity.primaryColor());
                 promptButton.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8));
@@ -211,14 +212,14 @@ public final class VectorDrawableEditor {
                 copyIcon.setBounds(0, 0, activity.dp(20), activity.dp(20));
                 promptButton.setCompoundDrawablesRelative(copyIcon, null, null, null);
                 promptButton.setCompoundDrawablePadding(activity.dp(8));
-                promptButton.setContentDescription("AI 提示词，点击复制");
+                promptButton.setContentDescription(I18n.get(R.string.ed_ai_prompt_cd));
                 activity.setTapClickListener(promptButton, v -> onCopyAiPrompt.run());
                 xmlHeader.addView(promptButton, new LinearLayout.LayoutParams(-2, activity.dp(48)));
                 LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, -2);
                 headerParams.bottomMargin = activity.dp(8);
                 properties.addView(xmlHeader, headerParams);
             }
-            xmlSource = input("粘贴 Android Vector XML", true);
+            xmlSource = input(I18n.get(R.string.ed_vec_paste_xml_hint), true);
             xmlSource.setTypeface(Typeface.MONOSPACE);
             xmlSource.setTextSize(12);
             xmlSource.setMinLines(12);
@@ -230,7 +231,7 @@ public final class VectorDrawableEditor {
                 @Override public void afterTextChanged(Editable s) { schedulePreview(xmlSource); }
             });
             properties.addView(xmlSource, new LinearLayout.LayoutParams(-1, -2));
-            xmlToggle.setText("图形");
+            xmlToggle.setText(I18n.get(R.string.ed_vec_visual_mode));
         } else {
             try {
                 document = VectorDrawableDocument.parse(xmlSource.getText().toString());
@@ -264,7 +265,7 @@ public final class VectorDrawableEditor {
         }
         List<AttributeSpec> missing = missing(node);
         if (!missing.isEmpty()) {
-            TextView add = text(activity, "+ 添加属性", 13);
+            TextView add = text(activity, I18n.get(R.string.ed_vec_add_attr_btn), 13);
             add.setTextColor(activity.primaryColor());
             add.setGravity(Gravity.CENTER_VERTICAL);
             add.setMinHeight(activity.dp(42));
@@ -335,11 +336,11 @@ public final class VectorDrawableEditor {
             });
             row.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
         }
-        TextView remove = text(activity, "删除", 12);
+        TextView remove = text(activity, I18n.get(R.string.ed_delete), 12);
         remove.setTextColor(0xFFD32F2F);
         remove.setGravity(Gravity.CENTER);
         remove.setMinHeight(activity.dp(42));
-        remove.setContentDescription("删除" + spec.label());
+        remove.setContentDescription(I18n.get(R.string.ed_vec_delete_attr_cd, spec.label()));
         activity.setTapClickListener(remove, v -> {
             node.remove(spec.name());
             rebuildProperties();
@@ -355,23 +356,24 @@ public final class VectorDrawableEditor {
             AttributeSpec spec = missing.get(i);
             labels[i] = spec.label() + "  (" + spec.name() + ")";
         }
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("添加属性")
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_vec_add_attr_title))
                 .setItems(labels, (d, which) -> {
                     AttributeSpec spec = missing.get(which);
                     node.set(spec.name(), spec.defaultValue());
                     rebuildProperties();
                     schedulePreview(null);
-                }).setNegativeButton("取消", null).create();
+                }).setNegativeButton(I18n.get(R.string.ed_cancel), null).create();
         showAlert(dialog);
     }
 
     private void showPathDialog(VectorDrawableDocument.Node node, AttributeSpec spec) {
-        EditText input = input("路径数据", true);
+        EditText input = input(I18n.get(R.string.ed_vec_path_data_hint), true);
         input.setTypeface(Typeface.MONOSPACE);
         input.setMinLines(8);
         input.setText(node.get(spec.name()));
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(spec.label())
-                .setView(input).setNegativeButton("取消", null).setPositiveButton("应用", null).create();
+                .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             node.set(spec.name(), input.getText().toString().trim());
@@ -382,10 +384,11 @@ public final class VectorDrawableEditor {
     }
 
     private void showColorDialog(VectorDrawableDocument.Node node, AttributeSpec spec, TextView swatch) {
-        EditText input = input("颜色，例如 #FFFFFFFF", false);
+        EditText input = input(I18n.get(R.string.ed_vec_color_hint), false);
         input.setText(node.get(spec.name()));
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(spec.label())
-                .setView(input).setNegativeButton("取消", null).setPositiveButton("应用", null).create();
+                .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
@@ -396,7 +399,7 @@ public final class VectorDrawableEditor {
                 dialog.dismiss();
                 schedulePreview(null);
             } catch (IllegalArgumentException error) {
-                input.setError("请输入合法颜色，例如 #FFFFFFFF");
+                input.setError(I18n.get(R.string.ed_vec_color_err));
             }
         });
     }
@@ -439,19 +442,19 @@ public final class VectorDrawableEditor {
     private String nodeTitle(VectorDrawableDocument.Node node) {
         String name = node.get("name");
         String base = switch (node.tag()) {
-            case "vector" -> "画布基础";
-            case "group" -> "图层组";
-            case "path" -> "路径图层";
-            case "clip-path" -> "裁剪路径";
-            case "animated-vector" -> "动画矢量";
-            case "target" -> "动画目标";
-            case "objectAnimator" -> "属性动画";
-            case "set" -> "动画集合";
-            case "propertyValuesHolder" -> "属性值集合";
-            case "keyframe" -> "关键帧";
-            case "aapt:attr" -> "渐变属性";
-            case "gradient" -> "渐变";
-            case "item" -> "渐变色标";
+            case "vector" -> I18n.get(R.string.ed_vec_node_vector);
+            case "group" -> I18n.get(R.string.ed_vec_node_group);
+            case "path" -> I18n.get(R.string.ed_vec_node_path);
+            case "clip-path" -> I18n.get(R.string.ed_vec_node_clip_path);
+            case "animated-vector" -> I18n.get(R.string.ed_vec_node_animated_vector);
+            case "target" -> I18n.get(R.string.ed_vec_node_target);
+            case "objectAnimator" -> I18n.get(R.string.ed_vec_node_object_animator);
+            case "set" -> I18n.get(R.string.ed_vec_node_set);
+            case "propertyValuesHolder" -> I18n.get(R.string.ed_vec_node_pvh);
+            case "keyframe" -> I18n.get(R.string.ed_vec_node_keyframe);
+            case "aapt:attr" -> I18n.get(R.string.ed_vec_node_aapt_attr);
+            case "gradient" -> I18n.get(R.string.ed_vec_node_gradient);
+            case "item" -> I18n.get(R.string.ed_vec_node_item);
             default -> node.tag();
         };
         return name == null || name.isBlank() ? base : base + " · " + name;

@@ -5,21 +5,43 @@ import android.content.Intent;
 import android.net.Uri;
 import android.webkit.MimeTypeMap;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.util.Locale;
 
 public enum OpenWithContentType {
-    DEFAULT("默认 / 其他", "*/*"), WEB("网页", "text/html"), IMAGE("图片", "image/jpeg"),
-    VIDEO("视频", "video/mp4"), TEXT("文本", "text/plain"),
-    PDF("PDF", "application/pdf"), AUDIO("音频", "audio/mpeg"),
-    APK("安装包", "application/vnd.android.package-archive"),
-    ARCHIVE("压缩包", "application/zip"), OTHER("其他文件", "application/octet-stream");
+    DEFAULT("Default / Other", R.string.nsl_common_default_other, "*/*"),
+    WEB("Web", R.string.nsl_content_web, "text/html"),
+    IMAGE("Image", R.string.nsl_content_image, "image/jpeg"),
+    VIDEO("Video", R.string.nsl_content_video, "video/mp4"),
+    TEXT("Text", R.string.nsl_content_text, "text/plain"),
+    PDF("PDF", R.string.nsl_content_pdf, "application/pdf"),
+    AUDIO("Audio", R.string.nsl_content_audio, "audio/mpeg"),
+    APK("APK", R.string.nsl_content_apk, "application/vnd.android.package-archive"),
+    ARCHIVE("Archive", R.string.nsl_content_archive, "application/zip"),
+    OTHER("Other Files", R.string.nsl_content_other_files, "application/octet-stream");
 
     public final String label;
+    @StringRes
+    public final int labelRes;
     public final String mime;
 
-    OpenWithContentType(String label, String mime) {
+    OpenWithContentType(String label, @StringRes int labelRes, String mime) {
         this.label = label;
+        this.labelRes = labelRes;
         this.mime = mime;
+    }
+
+    public String getLabel() {
+        return I18n.get(labelRes);
+    }
+
+    @Override
+    public String toString() {
+        return getLabel();
     }
 
     public static OpenWithContentType resolve(Context context, Intent intent) {

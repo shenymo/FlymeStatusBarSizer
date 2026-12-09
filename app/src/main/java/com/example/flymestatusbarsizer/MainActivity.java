@@ -32,6 +32,7 @@ import com.example.flymestatusbarsizer.ui.SystemAppearancePageController;
 import com.example.flymestatusbarsizer.ui.SystemInteractionPageController;
 import com.example.flymestatusbarsizer.ui.TelephonyDebugPageController;
 import com.example.flymestatusbarsizer.ui.TimeNetworkPageController;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReleaseUpdateChecker;
 
 import android.app.Activity;
@@ -233,45 +234,69 @@ public class MainActivity extends AppCompatActivity {
     private final Set<ConfigBackup.Feature> pendingExportFeatures = new LinkedHashSet<>();
 
     public enum Page {
-        HOME(null, null, null, false),
-        MODULE_STATUS("模块状态", null, null, false),
-        ICONS_BATTERY("状态栏图标与电池", "调整状态栏图标、电池、通知图标、移动网络和 Wi-Fi。", null, true),
-        TIME_NETWORK("时间与网速", "设置实时网速显示、时间格式、时钟交互和状态栏文字样式。", null, true),
-        SYSTEM_APPEARANCE("系统外观", "调整摄像头挖孔、状态栏颜色、桌面整理和系统界面外观。", null, true),
-        SYSTEM_INTERACTION("手势与系统交互", "调整侧边手势、单手模式、MBack、小窗、输入法和最近任务。", null, true),
-        CORNER_GESTURE_SETTINGS("底角手势设置", "独立设置左右底角斜滑的触发距离和对应动作。", null, false),
-        SIDE_GESTURE_SETTINGS("手势增强", "设置侧边和底角手势的动作、提示与返回动画。", null, false),
-        SIDE_BACK_ARROW_SETTINGS("悬浮箭头设置", "调整箭头的形状、位置、动画和颜色。", null, false),
-        SIDE_GESTURE_ZONE_APPEARANCE_SETTINGS("触发区域外观", "调整触发区域提示的颜色、范围与动画。", null, false),
-        ADVANCED_DEBUG("工具与调试", "管理配置、性能日志、布局微调和调试工具。", null, true),
-        NOTIFICATION_ARCHIVE("通知归档", null, null, false),
-        NOTIFICATION_EXPORT("通知导出", null, null, false),
-        ABOUT("关于与支持", null, null, false),
-        ABOUT_DETAILS("版本与适用范围", null, null, false),
-        DONATION("捐赠", null, null, false),
-        POSITION_TUNING("状态栏位置微调", "微调时钟、电池、移动网络、Wi-Fi 和输入法工具栏的位置。", null, true),
-        CAMERA_CIRCLE_POSITION("环形电池位置", "调整环形电池相对摄像头挖孔中心的位置。", null, true),
-        LAUNCHER_STACK_PARAMS("最近任务布局参数", "调整最近任务卡片的布局、动画、手势、视觉和性能。", null, true),
-        LAUNCHER_ORGANIZER("AI 桌面整理", "生成应用分类并预览，确认后应用到 Flyme 桌面。", null, true),
-        LAUNCHER_ORGANIZER_AI_SETTINGS("AI 接口与核心提示词", "配置模型接口、API Key 与核心提示词。", null, false),
-        LAUNCHER_USAGE_SORT("按使用情况排序", "按最近使用频率整理桌面文件夹内的应用。", null, true),
-        TELEPHONY_DEBUG("移动网络状态模拟", "模拟 SIM 卡数量、网络类型和信号等级，用于检查状态栏图标布局。", null, true);
+        HOME(0, 0, 0, false),
+        MODULE_STATUS(R.string.core_page_module_status_title, 0, 0, false),
+        ICONS_BATTERY(R.string.core_page_icons_battery_title, R.string.core_page_icons_battery_subtitle, 0, true),
+        TIME_NETWORK(R.string.core_page_time_network_title, R.string.core_page_time_network_subtitle, 0, true),
+        SYSTEM_APPEARANCE(R.string.core_page_system_appearance_title, R.string.core_page_system_appearance_subtitle, 0, true),
+        SYSTEM_INTERACTION(R.string.core_page_system_interaction_title, R.string.core_page_system_interaction_subtitle, 0, true),
+        CORNER_GESTURE_SETTINGS(R.string.core_page_corner_gesture_title, R.string.core_page_corner_gesture_subtitle, 0, false),
+        SIDE_GESTURE_SETTINGS(R.string.core_page_side_gesture_title, R.string.core_page_side_gesture_subtitle, 0, false),
+        SIDE_BACK_ARROW_SETTINGS(R.string.core_page_side_back_arrow_title, R.string.core_page_side_back_arrow_subtitle, 0, false),
+        SIDE_GESTURE_ZONE_APPEARANCE_SETTINGS(R.string.core_page_side_gesture_zone_appearance_title,
+                R.string.core_page_side_gesture_zone_appearance_subtitle, 0, false),
+        ADVANCED_DEBUG(R.string.core_page_advanced_debug_title, R.string.core_page_advanced_debug_subtitle, 0, true),
+        NOTIFICATION_ARCHIVE(R.string.core_page_notification_archive_title, 0, 0, false),
+        NOTIFICATION_EXPORT(R.string.core_page_notification_export_title, 0, 0, false),
+        ABOUT(R.string.core_page_about_title, 0, 0, false),
+        ABOUT_DETAILS(R.string.core_page_about_details_title, 0, 0, false),
+        DONATION(R.string.core_page_donation_title, 0, 0, false),
+        POSITION_TUNING(R.string.core_page_position_tuning_title, R.string.core_page_position_tuning_subtitle, 0, true),
+        CAMERA_CIRCLE_POSITION(R.string.core_page_camera_circle_position_title,
+                R.string.core_page_camera_circle_position_subtitle, 0, true),
+        LAUNCHER_STACK_PARAMS(R.string.core_page_launcher_stack_params_title,
+                R.string.core_page_launcher_stack_params_subtitle, 0, true),
+        LAUNCHER_ORGANIZER(R.string.core_appearance_ai_organizer_title,
+                R.string.core_page_launcher_organizer_subtitle, 0, true),
+        LAUNCHER_ORGANIZER_AI_SETTINGS(R.string.core_page_launcher_organizer_ai_settings_title,
+                R.string.core_page_launcher_organizer_ai_settings_subtitle, 0, false),
+        LAUNCHER_USAGE_SORT(R.string.core_appearance_usage_sort_title,
+                R.string.core_page_launcher_usage_sort_subtitle, 0, true),
+        TELEPHONY_DEBUG(R.string.core_page_telephony_debug_title,
+                R.string.core_page_telephony_debug_subtitle, 0, true);
 
-        final String title;
-        final String subtitle;
-        final String eyebrow;
+        private final int titleRes;
+        private final int subtitleRes;
+        private final int eyebrowRes;
         final boolean showMore;
 
-        Page(String title, String subtitle, String eyebrow, boolean showMore) {
-            this.title = title;
-            this.subtitle = subtitle;
-            this.eyebrow = eyebrow;
+        Page(int titleRes, int subtitleRes, int eyebrowRes, boolean showMore) {
+            this.titleRes = titleRes;
+            this.subtitleRes = subtitleRes;
+            this.eyebrowRes = eyebrowRes;
             this.showMore = showMore;
+        }
+
+        public String title() {
+            return titleRes == 0 ? null : I18n.get(titleRes);
+        }
+
+        public String subtitle() {
+            return subtitleRes == 0 ? null : I18n.get(subtitleRes);
+        }
+
+        public String eyebrow() {
+            return eyebrowRes == 0 ? null : I18n.get(eyebrowRes);
         }
     }
 
     interface PageBinder {
         void bind(MainActivity activity, LinearLayout root);
+    }
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(I18n.wrapContext(newBase));
     }
 
     @Override
@@ -283,6 +308,8 @@ public class MainActivity extends AppCompatActivity {
         homeSearchExpanded = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_HOME_SEARCH_EXPANDED, false);
         prefs = SettingsStore.prefs(this);
+        I18n.initApp(this, SettingsStore.readString(
+                prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
         SettingsStore.prepareRemoteSync(this);
         workspaceRegistration = ModuleConfig.readWorkspaceRegistration(prefs);
         initPalette();
@@ -462,7 +489,8 @@ public class MainActivity extends AppCompatActivity {
         registerPage(Page.MODULE_STATUS, R.layout.page_module_status, ModuleStatusPageController::bind);
         View moduleStatusPage = pageViews.get(Page.MODULE_STATUS);
         if (moduleStatusPage != null) {
-            addSearchItem(moduleStatusPage, Page.MODULE_STATUS.title, "已安装 Hook 点 待重启 Hook 点 运行进程");
+            addSearchItem(moduleStatusPage, Page.MODULE_STATUS.title(),
+                    I18n.get(R.string.core_search_module_status_keywords));
         }
         registerPage(Page.ICONS_BATTERY, R.layout.page_icons_battery, IconsBatteryPageController::bind);
         registerPage(Page.TIME_NETWORK, R.layout.page_time_network, TimeNetworkPageController::bind);
@@ -519,7 +547,7 @@ public class MainActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         pageViews.put(page, pageView);
-        addSearchItem(pageView, page.title, page.subtitle);
+        addSearchItem(pageView, page.title(), page.subtitle());
     }
 
     public void addSearchItem(View view, String title, String description) {
@@ -545,7 +573,7 @@ public class MainActivity extends AppCompatActivity {
         ImageView collapse = new ImageView(this);
         collapse.setImageResource(R.drawable.ic_settings_back);
         collapse.setColorFilter(colorSubtext);
-        collapse.setContentDescription("收起搜索");
+        collapse.setContentDescription(I18n.get(R.string.core_search_collapse_cd));
         collapse.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         collapse.setPadding(dp(10), dp(10), dp(10), dp(10));
         collapse.setBackground(roundRect(Color.TRANSPARENT, 20));
@@ -554,8 +582,8 @@ public class MainActivity extends AppCompatActivity {
 
         EditText input = new EditText(this);
         input.setId(R.id.feature_search_input);
-        input.setHint("搜索设置项…");
-        input.setContentDescription("搜索设置项");
+        input.setHint(I18n.get(R.string.core_search_settings_hint));
+        input.setContentDescription(I18n.get(R.string.core_search_settings_cd));
         input.setTextSize(15);
         input.setTextColor(colorText);
         input.setHintTextColor(colorSubtext);
@@ -574,7 +602,7 @@ public class MainActivity extends AppCompatActivity {
         clear.setTextSize(16);
         clear.setTextColor(colorSubtext);
         clear.setGravity(Gravity.CENTER);
-        clear.setContentDescription("清除搜索");
+        clear.setContentDescription(I18n.get(R.string.core_search_clear_cd));
         clear.setBackground(roundRect(Color.TRANSPARENT, 20));
         clear.setVisibility(View.GONE);
         setTapClickListener(clear, v -> {
@@ -597,7 +625,8 @@ public class MainActivity extends AppCompatActivity {
             card.setVisibility(expanded ? View.VISIBLE : View.GONE);
             searchButton.setBackground(roundRect(expanded ? colorPrimaryContainer : colorSurfaceStrong, 24));
             searchButton.setColorFilter(expanded ? colorPrimaryDeep : colorPrimary);
-            searchButton.setContentDescription(expanded ? "收起搜索" : "搜索设置项");
+            searchButton.setContentDescription(I18n.get(
+                    expanded ? R.string.core_search_collapse_cd : R.string.core_search_settings_cd));
             updateSystemBackCallbackRegistration();
         };
         setSearchExpanded.accept(homeSearchExpanded);
@@ -663,11 +692,14 @@ public class MainActivity extends AppCompatActivity {
         ArrayList<SearchResult> matches = new ArrayList<>();
         for (Map.Entry<Page, View> page : pageViews.entrySet()) {
             collectSearchResults(page.getValue(), page.getKey(),
-                    page.getKey() == Page.HOME ? "首页" : page.getKey().title, query, matches);
+                    page.getKey() == Page.HOME ? I18n.get(R.string.core_page_home_title) : page.getKey().title(),
+                    query, matches);
         }
         matches.sort((a, b) -> Integer.compare(a.rank, b.rank));
         TextView count = new TextView(this);
-        count.setText(matches.isEmpty() ? "没有找到匹配设置" : matches.size() + " 项");
+        count.setText(matches.isEmpty()
+                ? I18n.get(R.string.core_search_no_matches)
+                : I18n.get(R.string.core_search_match_count_fmt, matches.size()));
         count.setTextColor(colorSubtext);
         count.setTextSize(13);
         results.addView(count, matchWrap());
@@ -745,7 +777,7 @@ public class MainActivity extends AppCompatActivity {
         }
         if (ancestor != page) {
             refreshSearchResults.run();
-            showToast("设置列表已更新，请重新选择。");
+            showToast(I18n.get(R.string.core_search_list_updated_toast));
             return;
         }
         if (result.page == Page.HOME) {
@@ -781,8 +813,9 @@ public class MainActivity extends AppCompatActivity {
                     }
                 }
             }
-            showToast(prerequisite == null ? "该选项暂未显示，请先检查本分类的开关"
-                    : "请先开启「" + prerequisite + "」");
+            showToast(prerequisite == null
+                    ? I18n.get(R.string.core_search_option_hidden_toast)
+                    : I18n.get(R.string.core_search_enable_prerequisite_fmt, prerequisite));
         }
         View destination = target;
         page.post(() -> {
@@ -930,7 +963,7 @@ public class MainActivity extends AppCompatActivity {
         getPreferences(MODE_PRIVATE).edit()
                 .putBoolean(PREF_LONG_PRESS_HELP_HINT_SHOWN, true)
                 .apply();
-        showToast("长按设置项名称可查看说明");
+        showToast(I18n.get(R.string.core_long_press_help_hint_toast));
     }
 
     private void updateTopBar(Page page) {
@@ -948,15 +981,16 @@ public class MainActivity extends AppCompatActivity {
             moreButtonView.setVisibility(!onHome && page.showMore ? View.VISIBLE : View.GONE);
         }
         if (topBarEyebrowView != null) {
-            if (TextUtils.isEmpty(page.eyebrow)) {
+            String eyebrow = page.eyebrow();
+            if (TextUtils.isEmpty(eyebrow)) {
                 topBarEyebrowView.setVisibility(View.GONE);
             } else {
-                topBarEyebrowView.setText(page.eyebrow);
+                topBarEyebrowView.setText(eyebrow);
                 topBarEyebrowView.setVisibility(View.VISIBLE);
             }
         }
         if (topBarTitleView != null) {
-            topBarTitleView.setText(page.title);
+            topBarTitleView.setText(page.title());
             topBarTitleView.setTextSize(20f);
             topBarTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
@@ -968,7 +1002,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showMoreMenu(View anchor) {
         PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, MENU_ABOUT, 0, "关于与支持");
+        popup.getMenu().add(0, MENU_ABOUT, 0, I18n.get(R.string.core_page_about_title));
         popup.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == MENU_ABOUT) {
@@ -1084,27 +1118,28 @@ public class MainActivity extends AppCompatActivity {
             form.setOrientation(LinearLayout.VERTICAL);
             form.setPadding(dp(18), dp(4), dp(18), dp(8));
             EditText urlInput = activityTargetInput(intentUri
-                    ? "intent:#Intent;...;end" : "https://example.com 或 app://...", false);
+                    ? "intent:#Intent;...;end" : I18n.get(R.string.core_target_scheme_url_hint), false);
             urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            EditText nameInput = activityTargetInput("动作名称", false);
+            EditText nameInput = activityTargetInput(I18n.get(R.string.core_target_action_name_hint), false);
             form.addView(urlInput);
             form.addView(nameInput);
             AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle(intentUri ? "输入 Intent URI" : "输入 Scheme URL")
+                    .setTitle(I18n.get(intentUri
+                            ? R.string.core_target_enter_intent_uri : R.string.core_target_enter_scheme_url))
                     .setView(form)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("保存", null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_save), null)
                     .create();
             dialog.show();
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String value = urlInput.getText().toString().trim();
                 if (value.isEmpty()) {
-                    urlInput.setError("请输入链接");
+                    urlInput.setError(I18n.get(R.string.core_target_err_enter_url));
                     return;
                 }
                 String customName = nameInput.getText().toString().trim();
                 if (customName.isEmpty()) {
-                    nameInput.setError("请输入动作名称");
+                    nameInput.setError(I18n.get(R.string.core_target_err_enter_action_name));
                     return;
                 }
                 int id = appendSideGestureTarget(type, value, value,
@@ -1120,7 +1155,7 @@ public class MainActivity extends AppCompatActivity {
             showActivityAppPicker(onSelected);
             return;
         }
-        showInstalledAppPicker("选择指定应用", true, choice ->
+        showInstalledAppPicker(I18n.get(R.string.core_target_pick_app_title), true, choice ->
                 showSideGestureNameDialog("", customName -> {
             int id = appendSideGestureTarget(type, choice.label, choice.packageName, customName);
             if (onSelected != null) onSelected.accept(id);
@@ -1131,21 +1166,21 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(18), dp(4), dp(18), dp(8));
-        EditText input = activityTargetInput("动作名称", false);
+        EditText input = activityTargetInput(I18n.get(R.string.core_target_action_name_hint), false);
         input.setText(currentName);
         input.setSelection(input.length());
         form.addView(input);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("设置动作名称")
+                .setTitle(I18n.get(R.string.core_target_set_action_name_title))
                 .setView(form)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), null)
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String value = input.getText().toString().trim();
             if (value.isEmpty()) {
-                input.setError("请输入动作名称");
+                input.setError(I18n.get(R.string.core_target_err_enter_action_name));
                 return;
             }
             onSaved.accept(value);
@@ -1160,39 +1195,42 @@ public class MainActivity extends AppCompatActivity {
         String title;
         switch (target.type) {
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP:
-                title = "打开应用";
+                title = I18n.get(R.string.core_target_type_open_app);
                 break;
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY:
-                title = "打开 Activity";
+                title = I18n.get(R.string.core_target_type_open_activity);
                 break;
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI:
-                title = "打开 Intent";
+                title = I18n.get(R.string.core_target_type_open_intent);
                 break;
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL:
-                title = "打开 Scheme URL";
+                title = I18n.get(R.string.core_target_type_open_scheme_url);
                 break;
             default:
-                title = "启动目标";
+                title = I18n.get(R.string.core_target_type_default);
                 break;
         }
         TextView details = new TextView(this);
         String detailText;
         if (target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY) {
             StringBuilder activityDetails = new StringBuilder(target.label)
-                    .append("\n\n组件：").append(target.value);
-            if (!target.action.isEmpty()) activityDetails.append("\nAction：").append(target.action);
-            if (!target.dataUri.isEmpty()) activityDetails.append("\nData：").append(target.dataUri);
-            if (!target.extras.trim().isEmpty()) activityDetails.append("\nExtras：\n").append(target.extras);
-            activityDetails.append("\nNEW_TASK：").append(target.newTask ? "开启" : "关闭")
-                    .append("\nRoot：").append(target.root ? "开启" : "关闭");
+                    .append("\n\n").append(I18n.get(R.string.core_target_detail_component_fmt, target.value));
+            if (!target.action.isEmpty()) activityDetails.append("\nAction: ").append(target.action);
+            if (!target.dataUri.isEmpty()) activityDetails.append("\nData: ").append(target.dataUri);
+            if (!target.extras.trim().isEmpty()) activityDetails.append("\nExtras:\n").append(target.extras);
+            activityDetails.append("\n").append(I18n.get(R.string.core_target_detail_new_task_fmt,
+                    I18n.get(target.newTask ? R.string.core_state_on : R.string.core_state_off)))
+                    .append("\n").append(I18n.get(R.string.core_target_detail_root_fmt,
+                    I18n.get(target.root ? R.string.core_state_on : R.string.core_state_off)));
             detailText = activityDetails.toString();
         } else {
             detailText = target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI
                     || target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL
                     ? target.value : target.label + "\n\n" + target.value;
         }
-        details.setText("动作名称：" + (target.customName.isEmpty() ? "默认" : target.customName)
-                + "\n\n" + detailText);
+        details.setText(I18n.get(R.string.core_action_details_fmt,
+                target.customName.isEmpty() ? I18n.get(R.string.core_action_default) : target.customName,
+                detailText));
         details.setTextSize(15f);
         details.setTextColor(colorText);
         details.setTextIsSelectable(true);
@@ -1200,8 +1238,8 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(details)
-                .setNegativeButton("关闭", null)
-                .setNeutralButton("修改名称", (d, which) ->
+                .setNegativeButton(I18n.get(R.string.core_action_close), null)
+                .setNeutralButton(I18n.get(R.string.core_target_rename), (d, which) ->
                         showSideGestureNameDialog(target.customName, customName -> {
                             if (customName.equals(target.customName)) return;
                             List<SideGestureTargetStore.Target> targets = SideGestureTargetStore.parse(
@@ -1220,7 +1258,7 @@ public class MainActivity extends AppCompatActivity {
                                     SideGestureTargetStore.encode(targets));
                             onRenamed.accept(target.id);
                         }))
-                .setPositiveButton("更换目标", (d, which) -> {
+                .setPositiveButton(I18n.get(R.string.core_target_replace), (d, which) -> {
                     if (onReplace != null) onReplace.run();
                 })
                 .create();
@@ -1230,7 +1268,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showActivityAppPicker(IntConsumer onSelected) {
-        showInstalledAppPicker("先选择 Activity 所属应用", false,
+        showInstalledAppPicker(I18n.get(R.string.core_target_pick_activity_app_title), false,
                 choice -> {
                     if (choice.activityInfo != null) {
                         saveActivityTarget(choice.activityInfo, choice.label, onSelected);
@@ -1260,8 +1298,8 @@ public class MainActivity extends AppCompatActivity {
             Consumer<AppChoice> onSelected) {
         EditText search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint(requireLauncher
-                ? "搜索应用名称或包名" : "搜索应用；输入 包名/Activity全名 可直接搜索 Activity");
+        search.setHint(I18n.get(requireLauncher
+                ? R.string.core_picker_search_app_hint : R.string.core_picker_search_app_or_activity_hint));
         search.setTextColor(colorText);
         search.setHintTextColor(colorSubtext);
         search.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -1269,7 +1307,7 @@ public class MainActivity extends AppCompatActivity {
         search.setBackground(roundRect(colorSurfaceStrong, 12));
 
         TextView status = new TextView(this);
-        status.setText("正在加载应用列表…");
+        status.setText(I18n.get(R.string.core_picker_loading_apps));
         status.setTextColor(colorSubtext);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -1311,7 +1349,7 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(content)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -1328,7 +1366,7 @@ public class MainActivity extends AppCompatActivity {
                 visible.clear();
                 adapter.notifyDataSetChanged();
                 list.setVisibility(View.GONE);
-                status.setText("正在搜索 Activity…");
+                status.setText(I18n.get(R.string.core_picker_searching_activity));
                 status.setVisibility(View.VISIBLE);
                 String[] component = query.split("/", 2);
                 String packageName = component[0].trim();
@@ -1357,7 +1395,7 @@ public class MainActivity extends AppCompatActivity {
                             if (!search.getText().toString().trim().equalsIgnoreCase(componentQuery)) return;
                             visible.addAll(matches);
                             adapter.notifyDataSetChanged();
-                            status.setText(matches.isEmpty() ? "没有找到匹配的 Activity" : "");
+                            status.setText(matches.isEmpty() ? I18n.get(R.string.core_picker_no_matching_activity) : "");
                             status.setVisibility(matches.isEmpty() ? View.VISIBLE : View.GONE);
                             list.setVisibility(matches.isEmpty() ? View.GONE : View.VISIBLE);
                         });
@@ -1438,7 +1476,7 @@ public class MainActivity extends AppCompatActivity {
             mainHandler.post(() -> {
                 if (loaded.isEmpty() && (requireLauncher
                         || !search.getText().toString().contains("/"))) {
-                    status.setText("没有找到可选择的应用");
+                    status.setText(I18n.get(R.string.core_picker_no_selectable_apps));
                     status.setVisibility(View.VISIBLE);
                     list.setVisibility(View.GONE);
                 } else {
@@ -1455,11 +1493,11 @@ public class MainActivity extends AppCompatActivity {
                     PackageManager.GET_ACTIVITIES);
             activities = packageInfo.activities;
         } catch (PackageManager.NameNotFoundException error) {
-            showToast("指定应用已卸载");
+            showToast(I18n.get(R.string.core_picker_app_uninstalled));
             return;
         }
         if (activities == null || activities.length == 0) {
-            showToast("该应用没有可选择的 Activity");
+            showToast(I18n.get(R.string.core_picker_no_selectable_activity));
             return;
         }
         LinkedHashMap<ActivityInfo, String> labels = new LinkedHashMap<>();
@@ -1468,12 +1506,12 @@ public class MainActivity extends AppCompatActivity {
             labels.put(activityInfo, activityDisplayLabel(activityInfo));
         }
         if (labels.isEmpty()) {
-            showToast("该应用没有可直接打开的 Activity");
+            showToast(I18n.get(R.string.core_picker_no_launchable_activity));
             return;
         }
         EditText search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint("搜索 Activity 名称或组件名");
+        search.setHint(I18n.get(R.string.core_picker_search_activity_hint));
         search.setTextColor(colorText);
         search.setHintTextColor(colorSubtext);
         search.setInputType(InputType.TYPE_CLASS_TEXT);
@@ -1507,9 +1545,9 @@ public class MainActivity extends AppCompatActivity {
         content.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(360)));
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("选择 Activity")
+                .setTitle(I18n.get(R.string.core_picker_select_activity_title))
                 .setView(content)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -1567,10 +1605,10 @@ public class MainActivity extends AppCompatActivity {
         componentView.setPadding(0, dp(4), 0, dp(10));
         form.addView(componentView);
 
-        EditText nameInput = activityTargetInput("动作名称", false);
+        EditText nameInput = activityTargetInput(I18n.get(R.string.core_target_action_name_hint), false);
         form.addView(nameInput);
-        EditText dataInput = activityTargetInput("附加 Data (Uri)", false);
-        EditText extrasInput = activityTargetInput("附加 Extra（每行一个，key=value）", true);
+        EditText dataInput = activityTargetInput(I18n.get(R.string.core_target_extra_data_hint), false);
+        EditText extrasInput = activityTargetInput(I18n.get(R.string.core_target_extras_hint), true);
         form.addView(dataInput);
         form.addView(extrasInput);
 
@@ -1591,7 +1629,7 @@ public class MainActivity extends AppCompatActivity {
         mainAction.setTextColor(colorText);
         RadioButton customAction = new RadioButton(this);
         customAction.setId(View.generateViewId());
-        customAction.setText("自定义 Action");
+        customAction.setText(I18n.get(R.string.core_target_custom_action));
         customAction.setTextColor(colorText);
         actionGroup.addView(viewAction);
         actionGroup.addView(mainAction);
@@ -1599,7 +1637,7 @@ public class MainActivity extends AppCompatActivity {
         viewAction.setChecked(true);
         form.addView(actionGroup);
 
-        EditText customActionInput = activityTargetInput("输入自定义 Action", false);
+        EditText customActionInput = activityTargetInput(I18n.get(R.string.core_target_custom_action_hint), false);
         customActionInput.setVisibility(View.GONE);
         form.addView(customActionInput);
         actionGroup.setOnCheckedChangeListener((group, checkedId) ->
@@ -1612,23 +1650,23 @@ public class MainActivity extends AppCompatActivity {
         newTask.setChecked(true);
         form.addView(newTask);
         CheckBox root = new CheckBox(this);
-        root.setText("使用 Root 打开（仅识别包名和 Activity，忽略其他参数）");
+        root.setText(I18n.get(R.string.core_target_open_with_root));
         root.setTextColor(colorText);
         form.addView(root);
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("配置 Activity 启动参数")
+                .setTitle(I18n.get(R.string.core_target_config_activity_title))
                 .setView(scroll)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), null)
                 .create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                     String customName = nameInput.getText().toString().trim();
                     if (customName.isEmpty()) {
-                        nameInput.setError("请输入动作名称");
+                        nameInput.setError(I18n.get(R.string.core_target_err_enter_action_name));
                         return;
                     }
                     String action = viewAction.isChecked()
@@ -1683,7 +1721,7 @@ public class MainActivity extends AppCompatActivity {
                     && target.dataUri.equals(dataUri) && target.extras.equals(extras)
                     && target.action.equals(action) && target.newTask == newTask
                     && target.root == root && target.customName.equals(customName)) {
-                showToast("已使用已有启动目标");
+                showToast(I18n.get(R.string.core_target_reused_toast));
                 return target.id;
             }
         }
@@ -1693,15 +1731,15 @@ public class MainActivity extends AppCompatActivity {
                 dataUri, extras, action, newTask, root, customName));
         putStringSetting(SettingsStore.KEY_SIDE_GESTURE_TARGETS_JSON,
                 SideGestureTargetStore.encode(targets));
-        showToast("已添加启动目标");
+        showToast(I18n.get(R.string.core_target_added_toast));
         return id;
     }
 
     private String activityDisplayLabel(ActivityInfo activityInfo) {
         CharSequence label = activityInfo.loadLabel(getPackageManager());
         String text = (label == null ? activityInfo.name : label).toString();
-        if (!activityInfo.enabled) return text + "（已禁用）";
-        if (!activityInfo.exported) return text + "（未导出）";
+        if (!activityInfo.enabled) return I18n.get(R.string.core_activity_disabled_fmt, text);
+        if (!activityInfo.exported) return I18n.get(R.string.core_activity_not_exported_fmt, text);
         return text;
     }
 
@@ -1711,7 +1749,7 @@ public class MainActivity extends AppCompatActivity {
         for (SideGestureTargetStore.Target target : targets) {
             if (target.type == type && target.label.equals(label) && target.value.equals(value)
                     && target.customName.equals(customName)) {
-                showToast("已使用已有启动目标");
+                showToast(I18n.get(R.string.core_target_reused_toast));
                 return target.id;
             }
         }
@@ -1719,7 +1757,7 @@ public class MainActivity extends AppCompatActivity {
         targets.add(new SideGestureTargetStore.Target(id, type, label, value, customName));
         putStringSetting(SettingsStore.KEY_SIDE_GESTURE_TARGETS_JSON,
                 SideGestureTargetStore.encode(targets));
-        showToast("已添加启动目标");
+        showToast(I18n.get(R.string.core_target_added_toast));
         return id;
     }
 
@@ -1737,7 +1775,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         } else {
             sideGestureZoneOverlay = null;
-            showToast("无法显示触发区编辑层");
+            showToast(I18n.get(R.string.core_gesture_zone_overlay_failed_toast));
         }
     }
 
@@ -1882,13 +1920,13 @@ public class MainActivity extends AppCompatActivity {
     LinearLayout buildBatteryHollowOptions() {
         LinearLayout card = card(colorSurfaceSoft, 22);
         TextView title = new TextView(this);
-        title.setText("镂空电池");
+        title.setText(I18n.get(R.string.core_battery_hollow_title));
         title.setTextColor(colorPrimary);
         title.setTextSize(13);
         card.addView(title, matchWrap());
         addDivider(card);
-        addSwitchRow(card, "填充随电量变化",
-                "关闭时内部始终填满；开启后内部填充会按剩余电量缩短，未填充部分保留灰色底色。",
+        addSwitchRow(card, I18n.get(R.string.core_battery_hollow_fill_title),
+                I18n.get(R.string.core_battery_hollow_fill_summary),
                 SettingsStore.KEY_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL,
                 SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL);
         return card;
@@ -2175,7 +2213,7 @@ public class MainActivity extends AppCompatActivity {
                     updatePendingPositionOffsetValue(key, value, minTenthDp, maxTenthDp);
                 }));
 
-        TextView applyButton = filledButton("应用", colorPrimary, Color.WHITE);
+        TextView applyButton = filledButton(I18n.get(R.string.core_action_apply), colorPrimary, Color.WHITE);
         setTapClickListener(applyButton,
                 v -> applyPendingPositionOffsetValue(
                         key,
@@ -2286,7 +2324,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        TextView applyButton = filledButton("应用", colorPrimary, Color.WHITE);
+        TextView applyButton = filledButton(I18n.get(R.string.core_action_apply), colorPrimary, Color.WHITE);
         setTapClickListener(applyButton,
                 v -> applyPendingIntSliderValue(key, defaultValue, min, max, titleText));
         LinearLayout.LayoutParams applyLp = new LinearLayout.LayoutParams(
@@ -2337,7 +2375,7 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        TextView resetButton = filledButton("默认", colorSurfaceStrong, colorText);
+        TextView resetButton = filledButton(I18n.get(R.string.core_action_default), colorSurfaceStrong, colorText);
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2385,7 +2423,7 @@ public class MainActivity extends AppCompatActivity {
             valueView.setText(formatValue(value, suffix));
             slider.setValue(value);
             putIntSetting(key, value);
-            showToast(titleText + "已恢复默认");
+            showToast(I18n.get(R.string.core_setting_restored_default_fmt, titleText));
         });
 
         row.addView(header, matchWrap());
@@ -2401,7 +2439,7 @@ public class MainActivity extends AppCompatActivity {
     public TextView addTextSettingRow(LinearLayout root, String titleText, String subtitleText,
             String key, String defaultValue, String emptyLabel, String inputHint, boolean plainTextInput) {
         return addTextSettingRow(root, titleText, subtitleText, key, defaultValue, emptyLabel,
-                inputHint, plainTextInput, "清空", "");
+                inputHint, plainTextInput, I18n.get(R.string.core_action_clear), "");
     }
 
     public TextView addTextSettingRow(LinearLayout root, String titleText, String subtitleText,
@@ -2529,7 +2567,7 @@ public class MainActivity extends AppCompatActivity {
         editor.apply();
         SettingsStore.notifyChanged(this);
         invalidatePreview();
-        showToast("个性化位置微调已应用");
+        showToast(I18n.get(R.string.core_position_offsets_applied_toast));
     }
 
     public void resetAllPositionOffsets() {
@@ -2543,7 +2581,7 @@ public class MainActivity extends AppCompatActivity {
         for (PositionOffsetSliderBinding binding : positionTuningSliderBindings) {
             binding.setValue(0);
         }
-        showToast("个性化位置微调已归零为 0.0dp，点应用后写入状态栏");
+        showToast(I18n.get(R.string.core_position_offsets_reset_toast));
     }
 
     public void addDivider(LinearLayout root) {
@@ -2565,7 +2603,7 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(titleText)
                 .setMessage(message)
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(I18n.get(R.string.core_action_got_it), null)
                 .show();
         attachDialogButtonHaptics(dialog);
     }
@@ -2642,7 +2680,7 @@ public class MainActivity extends AppCompatActivity {
                  SettingsStore.KEY_CORNER_GESTURE_FAR_ENABLED -> checkWorkspaceRegistrationChange();
         }
         if (weltWindowLinkChanged) {
-            confirmSystemUiRestart("贴边链接设置已保存，重启 SystemUI 后生效。");
+            confirmSystemUiRestart(I18n.get(R.string.core_welt_link_restart_msg));
         }
     }
 
@@ -2673,13 +2711,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (previous.required() != current.required()) {
-            confirmDeviceRestart(current.required()
-                    ? "已开启多应用工作台，重启手机后生效。"
-                    : "已关闭多应用工作台，重启手机后生效。", "稍后");
+            confirmDeviceRestart(I18n.get(current.required()
+                    ? R.string.core_workspace_enabled_reboot_msg
+                    : R.string.core_workspace_disabled_reboot_msg), I18n.get(R.string.core_action_later));
             return;
         }
         if (previous.oneHanded() != current.oneHanded() || previous.link() != current.link()) {
-            confirmSystemUiRestart("工作台入口设置已保存，重启 SystemUI 后生效。");
+            confirmSystemUiRestart(I18n.get(R.string.core_workspace_entry_restart_msg));
         }
     }
 
@@ -2735,7 +2773,7 @@ public class MainActivity extends AppCompatActivity {
         }
         SettingsStore.notifyChanged(this);
         invalidatePreview();
-        showToast("触发区域外观已保存");
+        showToast(I18n.get(R.string.core_gesture_zone_appearance_saved_toast));
     }
 
     public void resetAssistantGestureZoneAppearance() {
@@ -2743,7 +2781,7 @@ public class MainActivity extends AppCompatActivity {
         assistantGestureZoneDraft.clear();
         for (String key : keys) assistantGestureZoneDraft.put(key, SettingsStore.defaultInt(key));
         keepAssistantGestureZoneDraft = true;
-        showToast("已恢复默认值，请点击保存");
+        showToast(I18n.get(R.string.core_reset_defaults_tap_save_toast));
         recreate();
     }
 
@@ -2761,7 +2799,7 @@ public class MainActivity extends AppCompatActivity {
         editor.apply();
         SettingsStore.notifyChanged(this);
         invalidatePreview();
-        showToast("最近任务参数已恢复默认");
+        showToast(I18n.get(R.string.core_recents_params_reset_toast));
         recreate();
     }
 
@@ -2785,28 +2823,28 @@ public class MainActivity extends AppCompatActivity {
                         root.toString(2)));
             }
             showTextInputDialog(
-                    "导出最近任务参数",
+                    I18n.get(R.string.core_recents_export_title),
                     root.toString(2),
-                    "已复制到剪贴板。",
+                    I18n.get(R.string.core_copied_to_clipboard),
                     "",
                     true,
-                    "关闭",
+                    I18n.get(R.string.core_action_close),
                     root.toString(2),
                     value -> {
                     });
         } catch (Throwable t) {
-            showToast("导出失败：" + t.getMessage());
+            showToast(I18n.get(R.string.core_export_failed_fmt, t.getMessage()));
         }
     }
 
     public void showImportLauncherStackParamsDialog() {
         showTextInputDialog(
-                "导入最近任务参数",
+                I18n.get(R.string.core_recents_import_title),
                 readClipboardText(),
-                "粘贴最近任务布局参数 JSON，将覆盖本页对应参数。",
+                I18n.get(R.string.core_recents_import_message),
                 "{\"schema\":\"flyme_status_bar_sizer_stack_recents\"...}",
                 true,
-                "清空",
+                I18n.get(R.string.core_action_clear),
                 "",
                 this::importLauncherStackParams);
     }
@@ -2816,12 +2854,12 @@ public class MainActivity extends AppCompatActivity {
             JSONObject root = new JSONObject(text == null ? "" : text.trim());
             if (!"flyme_status_bar_sizer_stack_recents".equals(root.optString("schema"))
                     || root.optInt("version", 0) != 1) {
-                showToast("导入失败：格式不正确");
+                showToast(I18n.get(R.string.core_import_failed_invalid_format));
                 return;
             }
             JSONObject settings = root.optJSONObject("settings");
             if (settings == null) {
-                showToast("导入失败：缺少 settings");
+                showToast(I18n.get(R.string.core_import_failed_missing_settings));
                 return;
             }
             int count = 0;
@@ -2836,16 +2874,16 @@ public class MainActivity extends AppCompatActivity {
                 count++;
             }
             if (count <= 0) {
-                showToast("导入失败：没有可用参数");
+                showToast(I18n.get(R.string.core_import_failed_no_usable_params));
                 return;
             }
             editor.apply();
             SettingsStore.notifyChanged(this);
             invalidatePreview();
-            showToast("最近任务参数已导入");
+            showToast(I18n.get(R.string.core_recents_params_imported_toast));
             recreate();
         } catch (Throwable t) {
-            showToast("导入失败：" + t.getMessage());
+            showToast(I18n.get(R.string.core_import_failed_fmt, t.getMessage()));
         }
     }
 
@@ -2879,7 +2917,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("carId", "");
             startActivity(intent);
         } catch (Throwable t) {
-            showToast("无法打开 CarLink 应用管理");
+            showToast(I18n.get(R.string.core_carlink_app_mgmt_open_failed_toast));
         }
     }
 
@@ -2899,7 +2937,7 @@ public class MainActivity extends AppCompatActivity {
                 key,
                 defaultValue);
         if (TextUtils.isEmpty(raw) || TextUtils.isEmpty(raw.trim())) {
-            showToast("请先填写目标 URL 或 Intent URI");
+            showToast(I18n.get(R.string.core_test_launch_empty_url_toast));
             return;
         }
         try {
@@ -2913,21 +2951,22 @@ public class MainActivity extends AppCompatActivity {
                     getPackageManager()
                             .getLaunchIntentSenderForPackage(trimmed)
                             .sendIntent(this, 0, null, null, null);
-                    showToast("测试启动已发送");
+                    showToast(I18n.get(R.string.core_test_launch_sent_toast));
                     return;
                 }
                 intent = getPackageManager().getLaunchIntentForPackage(trimmed);
                 if (intent == null) {
-                    throw new IllegalArgumentException("该应用没有可启动的主界面");
+                    throw new IllegalArgumentException(I18n.get(R.string.core_test_launch_no_main_activity));
                 }
             } else {
                 intent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
-            showToast("测试启动已发送");
+            showToast(I18n.get(R.string.core_test_launch_sent_toast));
         } catch (Throwable t) {
-            showToast("测试启动失败：" + (t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()));
+            showToast(I18n.get(R.string.core_test_launch_failed_fmt,
+                    t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage()));
         }
     }
 
@@ -2938,16 +2977,16 @@ public class MainActivity extends AppCompatActivity {
         prefs.edit().clear().apply();
         SettingsStore.notifyChanged(this);
         invalidatePreview();
-        showToast("已恢复全部默认设置");
+        showToast(I18n.get(R.string.core_reset_all_done_toast));
         recreate();
     }
 
     public void confirmResetAllSettings() {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("恢复全部默认设置")
-                .setMessage("此操作会清除当前模块的所有设置并恢复默认值，无法自动恢复。是否继续？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("恢复默认", (d, which) -> resetAllSettings())
+                .setTitle(I18n.get(R.string.core_reset_all_title))
+                .setMessage(I18n.get(R.string.core_reset_all_message))
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_reset_all_confirm), (d, which) -> resetAllSettings())
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -2984,15 +3023,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     String formatInsetValue(int value) {
-        return value < 0 ? "系统默认" : value + "dp";
+        return value < 0 ? I18n.get(R.string.core_system_default) : value + "dp";
     }
 
     public void startExportConfig() {
         pendingExportFeatures.clear();
         ConfigFeatureSelectionDialog.show(
                 this,
-                "选择要导出的功能",
-                "选择文件",
+                I18n.get(R.string.core_backup_select_export_title),
+                I18n.get(R.string.core_backup_choose_file),
                 null,
                 selected -> {
                     pendingExportFeatures.addAll(selected);
@@ -3004,7 +3043,7 @@ public class MainActivity extends AppCompatActivity {
                         startActivityForResult(intent, REQUEST_EXPORT_CONFIG);
                     } catch (ActivityNotFoundException e) {
                         pendingExportFeatures.clear();
-                        showToast("未找到可用的文件选择器");
+                        showToast(I18n.get(R.string.core_backup_no_file_picker_toast));
                     }
                 });
     }
@@ -3018,19 +3057,19 @@ public class MainActivity extends AppCompatActivity {
 
     private void exportConfig(Uri uri) {
         if (pendingExportFeatures.isEmpty()) {
-            showToast("请至少选择一个功能");
+            showToast(I18n.get(R.string.core_backup_select_at_least_one));
             return;
         }
         try (OutputStream output = getContentResolver().openOutputStream(uri)) {
             if (output == null) {
-                showToast("\u65e0\u6cd5\u6253\u5f00\u5bfc\u51fa\u6587\u4ef6");
+                showToast(I18n.get(R.string.core_backup_open_export_file_failed));
                 return;
             }
             JSONObject root = ConfigBackup.exportSettings(prefs, pendingExportFeatures);
             output.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
-            showToast("\u914d\u7f6e\u5df2\u5bfc\u51fa");
+            showToast(I18n.get(R.string.core_backup_exported_toast));
         } catch (Throwable t) {
-            showToast("\u5bfc\u51fa\u5931\u8d25\uff1a" + t.getMessage());
+            showToast(I18n.get(R.string.core_export_failed_fmt, t.getMessage()));
         } finally {
             pendingExportFeatures.clear();
         }
@@ -3039,21 +3078,21 @@ public class MainActivity extends AppCompatActivity {
     private void importConfig(Uri uri) {
         try (InputStream input = getContentResolver().openInputStream(uri)) {
             if (input == null) {
-                showToast("\u65e0\u6cd5\u6253\u5f00\u5bfc\u5165\u6587\u4ef6");
+                showToast(I18n.get(R.string.core_backup_open_import_file_failed));
                 return;
             }
             JSONObject root = ConfigBackup.readBackup(readText(input));
             showImportFeatureDialog(root);
         } catch (Throwable t) {
-            showToast("\u5bfc\u5165\u5931\u8d25\uff1a" + t.getMessage());
+            showToast(I18n.get(R.string.core_import_failed_fmt, t.getMessage()));
         }
     }
 
     private void showImportFeatureDialog(JSONObject root) {
         ConfigFeatureSelectionDialog.show(
                 this,
-                "选择要恢复的功能",
-                "下一步",
+                I18n.get(R.string.core_backup_select_import_title),
+                I18n.get(R.string.core_action_next),
                 ConfigBackup.includedFeatures(root),
                 selected -> confirmImportConfig(root, selected));
     }
@@ -3088,14 +3127,14 @@ public class MainActivity extends AppCompatActivity {
         scroll.addView(list, matchWrap());
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("确认导入配置")
+                .setTitle(I18n.get(R.string.core_backup_confirm_import_title))
                 .setView(scroll)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确认导入", (d, which) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_backup_confirm_import_action), (d, which) -> {
                     ConfigBackup.importSettings(prefs, root, selectedFeatures);
                     SettingsStore.notifyChanged(this);
                     invalidatePreview();
-                    showToast("配置已导入");
+                    showToast(I18n.get(R.string.core_backup_imported_toast));
                     recreate();
                 })
                 .create();
@@ -3136,13 +3175,13 @@ public class MainActivity extends AppCompatActivity {
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(titleText)
-                .setMessage("输入范围 " + min + " ~ " + max + (suffix == null ? "" : suffix))
+                .setMessage(I18n.get(R.string.core_input_range_int_fmt, min, max, suffix == null ? "" : suffix))
                 .setView(container)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (dialogInterface, which) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialogInterface, which) -> {
                     String text = input.getText() == null ? "" : input.getText().toString().trim();
                     if (text.length() == 0) {
-                        showToast("请输入数值");
+                        showToast(I18n.get(R.string.core_input_enter_number_toast));
                         return;
                     }
                     try {
@@ -3150,7 +3189,7 @@ public class MainActivity extends AppCompatActivity {
                         int clamped = Math.max(min, Math.min(max, value));
                         consumer.accept(clamped);
                     } catch (NumberFormatException ignored) {
-                        showToast("输入格式不正确");
+                        showToast(I18n.get(R.string.core_input_invalid_format_toast));
                     }
                 })
                 .show();
@@ -3192,16 +3231,15 @@ public class MainActivity extends AppCompatActivity {
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(this)
                 .setTitle(titleText)
-                .setMessage("输入范围 "
-                        + String.format(Locale.US, "%s%s", min / (float) scale, suffix)
-                        + " ~ "
-                        + String.format(Locale.US, "%s%s", max / (float) scale, suffix))
+                .setMessage(I18n.get(R.string.core_input_range_decimal_fmt,
+                        String.format(Locale.US, "%s%s", min / (float) scale, suffix),
+                        String.format(Locale.US, "%s%s", max / (float) scale, suffix)))
                 .setView(container)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (dialogInterface, which) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialogInterface, which) -> {
                     String text = input.getText() == null ? "" : input.getText().toString().trim();
                     if (text.length() == 0) {
-                        showToast("请输入数值");
+                        showToast(I18n.get(R.string.core_input_enter_number_toast));
                         return;
                     }
                     try {
@@ -3209,7 +3247,8 @@ public class MainActivity extends AppCompatActivity {
                         int clamped = Math.max(min, Math.min(max, value));
                         consumer.accept(clamped);
                     } catch (NumberFormatException ignored) {
-                        showToast("请输入 " + (scale == 100 ? "0.01" : "0.1") + suffix + " 精度的数值");
+                        showToast(I18n.get(R.string.core_input_decimal_precision_fmt,
+                                scale == 100 ? "0.01" : "0.1", suffix));
                     }
                 })
                 .show();
@@ -3219,7 +3258,7 @@ public class MainActivity extends AppCompatActivity {
     void showTextInputDialog(String titleText, String currentValue, String message,
             String inputHint, boolean plainTextInput, TextValueConsumer consumer) {
         showTextInputDialog(titleText, currentValue, message, inputHint, plainTextInput,
-                "清空", "", consumer);
+                I18n.get(R.string.core_action_clear), "", consumer);
     }
 
     void showTextInputDialog(String titleText, String currentValue, String message,
@@ -3254,8 +3293,8 @@ public class MainActivity extends AppCompatActivity {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle(titleText)
                 .setView(container)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (dialogInterface, which) ->
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialogInterface, which) ->
                         consumer.accept(input.getText() == null ? "" : input.getText().toString().trim()));
         if (message != null && !message.isEmpty()) {
             builder.setMessage(message);
@@ -3293,14 +3332,14 @@ public class MainActivity extends AppCompatActivity {
     void applyPendingIntSliderValue(String key, int defaultValue, int min, int max, String titleText) {
         int value = getPendingIntSliderValue(key, defaultValue, min, max);
         putIntSetting(key, value);
-        showToast(titleText + "已应用");
+        showToast(I18n.get(R.string.core_setting_applied_fmt, titleText));
     }
 
     void applyPendingPositionOffsetValue(String key, int defaultValueTenthDp,
             int minTenthDp, int maxTenthDp, String titleText) {
         int value = getPendingPositionOffsetValue(key, defaultValueTenthDp, minTenthDp, maxTenthDp);
         putIntSetting(key, value);
-        showToast(titleText + "已应用");
+        showToast(I18n.get(R.string.core_setting_applied_fmt, titleText));
     }
 
     int getPendingPositionOffsetValue(String key, int defaultValue, int min, int max) {
@@ -3545,7 +3584,7 @@ public class MainActivity extends AppCompatActivity {
     private void checkForUpdates(boolean manual) {
         if (updateCheckRunning) {
             if (manual) {
-                showToast("正在检查更新，请稍候");
+                showToast(I18n.get(R.string.core_update_checking_toast));
             }
             return;
         }
@@ -3570,13 +3609,13 @@ public class MainActivity extends AppCompatActivity {
         ReleaseUpdateChecker.ReleaseInfo release = result.release();
         if (!result.isSuccessful()) {
             if (manual) {
-                showToast("检查更新失败");
+                showToast(I18n.get(R.string.core_update_check_failed_toast));
             }
             return;
         }
         if (release == null) {
             if (manual) {
-                showToast("当前已是最新版本");
+                showToast(I18n.get(R.string.core_update_already_latest_toast));
             }
             return;
         }
@@ -3585,13 +3624,15 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         prefs.edit().putString(SettingsStore.KEY_UPDATE_LAST_PROMPTED_VERSION, release.version()).apply();
-        String changelog = release.changelog().isEmpty() ? "暂无更新日志" : release.changelog();
+        String changelog = release.changelog().isEmpty()
+                ? I18n.get(R.string.core_update_no_changelog) : release.changelog();
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("发现新版本")
-                .setMessage("当前版本：" + BuildConfig.VERSION_NAME + "\n新版本：" + release.version()
-                        + "\n\n更新内容\n" + changelog)
-                .setNegativeButton("稍后", null)
-                .setPositiveButton("打开 Release 页面", (d, which) -> openExternalLink(release.pageUrl()))
+                .setTitle(I18n.get(R.string.core_update_new_version_title))
+                .setMessage(I18n.get(R.string.core_update_dialog_message_fmt,
+                        BuildConfig.VERSION_NAME, release.version(), changelog))
+                .setNegativeButton(I18n.get(R.string.core_action_later), null)
+                .setPositiveButton(I18n.get(R.string.core_update_open_release_page),
+                        (d, which) -> openExternalLink(release.pageUrl()))
                 .create();
         dialog.setOnShowListener(d -> attachDialogButtonHaptics(dialog));
         dialog.show();
@@ -3681,11 +3722,11 @@ public class MainActivity extends AppCompatActivity {
 
     public void restartModuleProcess(ModuleStatusReader.RunningProcess process, String label) {
         if (batchRestartRunning || moduleProcessRestartRunning) {
-            showToast("正在重启，请稍候");
+            showToast(I18n.get(R.string.core_restart_busy_toast));
             return;
         }
         if (process.pid() <= 1 || process.pid() == android.os.Process.myPid() || !process.isAlive()) {
-            showToast("进程已退出或无法重启");
+            showToast(I18n.get(R.string.core_restart_process_exited_or_unrestartable_toast));
             refreshModuleStatus();
             return;
         }
@@ -3699,11 +3740,14 @@ public class MainActivity extends AppCompatActivity {
         ActivityInfo entry = launch == null ? null : launch.resolveActivityInfo(packages, 0);
         Intent relaunch = entry != null && process.name().equals(entry.processName) ? launch : null;
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("重启" + label)
+                .setTitle(I18n.get(R.string.core_restart_target_title_fmt, label))
                 .setMessage(process.name() + " · PID " + process.pid() + "\n\n"
-                        + (relaunch != null ? "应用将关闭并重新打开。" : "进程将结束，由系统按需重新启动。"))
-                .setNegativeButton("取消", null)
-                .setPositiveButton("重启", (d, which) -> restartReportedProcess(process, label, relaunch))
+                        + I18n.get(relaunch != null
+                                ? R.string.core_restart_process_relaunch_msg
+                                : R.string.core_restart_process_kill_msg))
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_restart),
+                        (d, which) -> restartReportedProcess(process, label, relaunch))
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -3712,33 +3756,34 @@ public class MainActivity extends AppCompatActivity {
 
     private void restartReportedProcess(ModuleStatusReader.RunningProcess process, String label, Intent relaunch) {
         if (batchRestartRunning || moduleProcessRestartRunning) {
-            showToast("正在重启，请稍候");
+            showToast(I18n.get(R.string.core_restart_busy_toast));
             return;
         }
         moduleProcessRestartRunning = true;
-        showToast("正在重启" + label + "…");
+        showToast(I18n.get(R.string.core_restart_in_progress_fmt, label));
         int pid = process.pid();
         String proc = "/proc/" + pid;
         String name = "'" + process.name().replace("'", "'\\''") + "'";
+        String changedMsg = "'" + I18n.get(R.string.core_restart_process_changed).replace("'", "'\\''") + "'";
         String command = "grep -Eq '^Uid:[[:space:]]+" + process.uid() + "[[:space:]]' " + proc + "/status 2>/dev/null"
                 + " && [ \"$(tr '\\000' '\\n' 2>/dev/null < " + proc + "/cmdline | head -n 1)\" = " + name + " ]"
-                + " || { echo '进程已变更'; exit 1; }; kill -KILL " + pid;
+                + " || { echo " + changedMsg + "; exit 1; }; kill -KILL " + pid;
         new Thread(() -> {
             RootRestartResult result = process.isAlive()
                     ? executeRootCommands(new String[]{command}, true)
-                    : new RootRestartResult(false, "进程已退出");
+                    : new RootRestartResult(false, I18n.get(R.string.core_restart_process_exited));
             scopeHandler.post(() -> {
                 moduleProcessRestartRunning = false;
                 refreshModuleStatusAfterRestart();
                 if (!result.success()) {
                     showRootRestartFailure(result.error());
                 } else if (relaunch == null || isFinishing() || isDestroyed()) {
-                    showToast("已结束" + label + "进程，等待系统拉起");
+                    showToast(I18n.get(R.string.core_restart_process_killed_waiting_fmt, label));
                 } else {
                     try {
                         startActivity(relaunch);
                     } catch (ActivityNotFoundException | SecurityException ignored) {
-                        showToast("进程已结束，请重新打开" + label);
+                        showToast(I18n.get(R.string.core_restart_process_killed_reopen_fmt, label));
                     }
                 }
             });
@@ -3747,11 +3792,11 @@ public class MainActivity extends AppCompatActivity {
 
     public void restartScopeApp(RestartTarget target) {
         if (batchRestartRunning) {
-            showToast("正在批量重启，请稍候");
+            showToast(I18n.get(R.string.core_restart_batch_busy_toast));
             return;
         }
         if (!isRestartTargetInstalled(target)) {
-            showToast(target.label + "未安装");
+            showToast(I18n.get(R.string.core_restart_target_not_installed_fmt, target.label()));
             return;
         }
         if (target == RestartTarget.FRAMEWORK) {
@@ -3763,14 +3808,14 @@ public class MainActivity extends AppCompatActivity {
 
     private void confirmRestartTarget(RestartTarget target) {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("重启" + target.label)
-                .setMessage(target.summary + "\n\n目标应用会短暂关闭并重新启动。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("重启", (d, which) -> {
+                .setTitle(I18n.get(R.string.core_restart_target_title_fmt, target.label()))
+                .setMessage(target.summary() + "\n\n" + I18n.get(R.string.core_restart_target_brief_close_msg))
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_restart), (d, which) -> {
                     if (target == RestartTarget.SYSTEM_UI) {
                         restartSystemUi();
                     } else {
-                        restartRootCommands(target.label, target.restartCommands(), target.stopOnFirstSuccess());
+                        restartRootCommands(target.label(), target.restartCommands(), target.stopOnFirstSuccess());
                     }
                 })
                 .create();
@@ -3800,23 +3845,23 @@ public class MainActivity extends AppCompatActivity {
 
     public void restartAllScopeApps(Set<String> enabledScope) {
         if (batchRestartRunning) {
-            showToast("正在批量重启，请稍候");
+            showToast(I18n.get(R.string.core_restart_batch_busy_toast));
             return;
         }
         List<RestartTarget> targets = getBatchRestartTargets(enabledScope);
         if (targets.isEmpty()) {
-            showToast("没有可批量重启的应用");
+            showToast(I18n.get(R.string.core_restart_batch_empty_toast));
             return;
         }
         List<String> labels = new ArrayList<>();
-        for (RestartTarget target : targets) labels.add(target.label);
+        for (RestartTarget target : targets) labels.add(target.label());
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("重启全部相关应用")
-                .setMessage("将依次重启以下 " + targets.size() + " 个应用：\n\n"
-                        + TextUtils.join("、", labels)
-                        + "\n\n不包含系统框架，不会重启手机。请先保存正在进行的操作。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("重启全部", (d, which) -> startRestartBatch(targets, enabledScope))
+                .setTitle(I18n.get(R.string.core_restart_all_title))
+                .setMessage(I18n.get(R.string.core_restart_all_confirm_msg_fmt,
+                        targets.size(), TextUtils.join(I18n.get(R.string.core_list_separator), labels)))
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_restart_all_action),
+                        (d, which) -> startRestartBatch(targets, enabledScope))
                 .create();
         dialog.show();
         attachDialogButtonHaptics(dialog);
@@ -3825,14 +3870,14 @@ public class MainActivity extends AppCompatActivity {
     void startRestartBatch(List<RestartTarget> targets, Set<String> enabledScope) {
         if (batchRestartRunning) return;
         if (moduleProcessRestartRunning) {
-            showToast("正在重启，请稍候");
+            showToast(I18n.get(R.string.core_restart_busy_toast));
             return;
         }
         batchRestartRunning = true;
         if (restartCardContent != null) {
             HomePageController.renderRestartTargets(this, restartCardContent, enabledScope, false);
         }
-        showToast("正在批量重启 " + targets.size() + " 个应用…");
+        showToast(I18n.get(R.string.core_restart_batch_in_progress_fmt, targets.size()));
         Runnable start = () -> new Thread(() -> {
             String result = runRestartBatch(targets);
             scopeHandler.post(() -> {
@@ -3860,25 +3905,27 @@ public class MainActivity extends AppCompatActivity {
                     && executeRootCommands(target.restartCommands(), target.stopOnFirstSuccess()).success()) {
                 success++;
             } else {
-                failed.add(target.label);
+                failed.add(target.label());
             }
         }
-        return "批量重启完成：成功 " + success + "/" + total + " 个"
-                + (failed.isEmpty() ? "" : "；失败：" + TextUtils.join("、", failed) + "。请检查 Root 权限。");
+        return failed.isEmpty()
+                ? I18n.get(R.string.core_restart_batch_done_fmt, success, total)
+                : I18n.get(R.string.core_restart_batch_done_with_failures_fmt, success, total,
+                        TextUtils.join(I18n.get(R.string.core_list_separator), failed));
     }
 
     private void confirmDeviceRestart() {
         confirmDeviceRestart(
-                "系统框架需要重启整部手机才能重新加载模块。请先保存正在进行的操作，是否立即重启？", "取消");
+                I18n.get(R.string.core_restart_framework_reboot_msg), I18n.get(R.string.core_action_cancel));
     }
 
     private void confirmDeviceRestart(String message, String negativeText) {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("重启手机")
+                .setTitle(I18n.get(R.string.core_action_reboot_device))
                 .setMessage(message)
                 .setNegativeButton(negativeText, null)
-                .setPositiveButton("重启手机", (d, which) ->
-                        restartRootCommands("手机", new String[]{"reboot"}))
+                .setPositiveButton(I18n.get(R.string.core_action_reboot_device), (d, which) ->
+                        restartRootCommands(I18n.get(R.string.core_restart_device_label), new String[]{"reboot"}))
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -3887,10 +3934,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void confirmSystemUiRestart(String message) {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("重启 SystemUI")
+                .setTitle(I18n.get(R.string.core_restart_system_ui_title))
                 .setMessage(message)
-                .setNegativeButton("稍后", null)
-                .setPositiveButton("重启 SystemUI", (d, which) -> restartSystemUi())
+                .setNegativeButton(I18n.get(R.string.core_action_later), null)
+                .setPositiveButton(I18n.get(R.string.core_restart_system_ui_title), (d, which) -> restartSystemUi())
                 .create();
         dialog.show();
         styleDialog(dialog);
@@ -3913,7 +3960,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void detectOneMindHookPoints(TextView statusView) {
         if (statusView != null) {
-            statusView.setText("检测中...");
+            statusView.setText(I18n.get(R.string.core_onemind_detecting));
         }
         new Thread(() -> {
             String result = OneMindHookPointDetector.detect(this);
@@ -3931,14 +3978,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void restartRootCommands(String label, String[] commands, boolean stopOnFirstSuccess) {
-        showToast("\u6b63\u5728\u91cd\u542f" + label + "...");
+        showToast(I18n.get(R.string.core_restart_in_progress_fmt, label));
         new Thread(() -> {
             RootRestartResult result = executeRootCommands(commands, stopOnFirstSuccess);
             boolean finalSuccess = result.success();
             String finalError = result.error();
             scopeHandler.post(() -> {
                 if (finalSuccess) {
-                    showToast(label + "\u5df2\u91cd\u542f");
+                    showToast(I18n.get(R.string.core_restart_done_fmt, label));
                     refreshModuleStatusAfterRestart();
                 } else {
                     showRootRestartFailure(finalError);
@@ -3948,7 +3995,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showRootRestartFailure(String error) {
-        showToast(TextUtils.isEmpty(error) ? "重启失败，请确认已授予 Root 权限" : "重启失败：" + error);
+        showToast(TextUtils.isEmpty(error)
+                ? I18n.get(R.string.core_restart_failed_no_root_toast)
+                : I18n.get(R.string.core_restart_failed_fmt, error));
     }
 
     private void refreshModuleStatusAfterRestart() {
@@ -4078,7 +4127,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public String supportedScopesSummary() {
-        return "android / com.android.systemui / 主流输入法";
+        return I18n.get(R.string.core_supported_scopes_summary);
     }
 
     public SharedPreferences prefs() {
@@ -4104,7 +4153,7 @@ public class MainActivity extends AppCompatActivity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable t) {
-            showToast("无法打开链接：" + url);
+            showToast(I18n.get(R.string.core_open_link_failed_fmt, url));
         }
     }
 
@@ -4285,8 +4334,9 @@ public class MainActivity extends AppCompatActivity {
             contentLp.bottomMargin = dp(14);
             container.addView(content, contentLp);
             header.setPadding(dp(16), dp(12), dp(16), expanded ? dp(4) : dp(12));
-            header.setContentDescription(titleText + (expanded
-                    ? "，已展开，点击收起" : "，已收起，点击展开"));
+            header.setContentDescription(I18n.get(expanded
+                    ? R.string.core_section_expanded_tap_collapse_cd_fmt
+                    : R.string.core_section_collapsed_tap_expand_cd_fmt, titleText));
             setTapClickListener(header, v -> {
                 boolean expand = content.getVisibility() != View.VISIBLE;
                 View focused = content.findFocus();
@@ -4298,8 +4348,9 @@ public class MainActivity extends AppCompatActivity {
                 content.setVisibility(expand ? View.VISIBLE : View.GONE);
                 header.setPadding(dp(16), dp(12), dp(16), expand ? dp(4) : dp(12));
                 arrow.setRotation(expand ? 0f : -90f);
-                header.setContentDescription(titleText + (expand
-                        ? "，已展开，点击收起" : "，已收起，点击展开"));
+                header.setContentDescription(I18n.get(expand
+                        ? R.string.core_section_expanded_tap_collapse_cd_fmt
+                        : R.string.core_section_collapsed_tap_expand_cd_fmt, titleText));
             });
             Runnable expandSection = () -> {
                 if (content.getVisibility() != View.VISIBLE) header.performClick();
@@ -4454,6 +4505,54 @@ public class MainActivity extends AppCompatActivity {
 
     public int dp(int value) {
         return settingsUiFactory.dp(value);
+    }
+
+    public String currentAppLanguageLabel() {
+        String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
+                prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
+        if (SettingsStore.APP_LANGUAGE_ZH_CN.equals(current)) {
+            return getString(R.string.app_language_zh_cn);
+        }
+        if (SettingsStore.APP_LANGUAGE_EN.equals(current)) {
+            return getString(R.string.app_language_en);
+        }
+        return getString(R.string.app_language_system);
+    }
+
+    public void showAppLanguageDialog() {
+        final String[] values = {
+                SettingsStore.APP_LANGUAGE_SYSTEM,
+                SettingsStore.APP_LANGUAGE_ZH_CN,
+                SettingsStore.APP_LANGUAGE_EN
+        };
+        final CharSequence[] labels = {
+                getString(R.string.app_language_system),
+                getString(R.string.app_language_zh_cn),
+                getString(R.string.app_language_en)
+        };
+        String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
+                prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(current)) {
+                checked = i;
+                break;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.app_language_dialog_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    String selected = values[which];
+                    if (selected.equals(current)) {
+                        return;
+                    }
+                    putStringSetting(SettingsStore.KEY_APP_LANGUAGE, selected);
+                    I18n.setLanguageOverride(selected);
+                    recreate();
+                })
+                .setNegativeButton(R.string.app_language_cancel, null)
+                .show();
     }
 
     public interface IntValueConsumer {

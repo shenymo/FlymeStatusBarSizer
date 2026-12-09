@@ -3,6 +3,7 @@ package com.example.flymestatusbarsizer.feature.launcher.organizer;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.ui.PageViewUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -59,26 +60,26 @@ final class LauncherOrganizerScopeEditor {
         this.scope = scope;
         root.removeAllViews();
         if (desktop == null) {
-            label(root, "请先在上方步骤 1 中读取桌面数据以展示布局。");
+            label(root, I18n.get(R.string.nsl_scope_read_first));
             return;
         }
         try {
             label(root, summary(desktop, scope));
             LinearLayout choiceRow = row(root);
-            button(choiceRow, "快捷选择 ▾", this::choosePreset);
-            button(choiceRow, "搜索应用", this::searchAllApps);
-            TextView presetHint = text("当前范围预设：" + LauncherOrganizerScope.MODES[scope.mode], 12);
+            button(choiceRow, I18n.get(R.string.nsl_scope_quick_select), this::choosePreset);
+            button(choiceRow, I18n.get(R.string.nsl_scope_search_apps), this::searchAllApps);
+            TextView presetHint = text(I18n.get(R.string.nsl_scope_current_preset, LauncherOrganizerScope.modeName(scope.mode)), 12);
             presetHint.setTextColor(activity.subtextColor());
             root.addView(presetHint, activity.matchWrapWithTop(4));
-            toggle(root, "保留首屏", "锁定首屏图标和空白位置，保持原位不参与整理", scope.keepFirstScreen, value -> {
+            toggle(root, I18n.get(R.string.nsl_scope_keep_first_screen), I18n.get(R.string.nsl_scope_keep_first_screen_sub), scope.keepFirstScreen, value -> {
                 LauncherOrganizerScope next = copy();
                 next.keepFirstScreen = value;
                 changed.accept(next);
             });
             renderPage();
             List<JSONObject> newApps = apps(-1, true);
-            if (!newApps.isEmpty()) button(root, "未放到桌面的应用（已选 " + selectedCount(newApps, selectedIds(scope))
-                    + "/" + newApps.size() + "）", () -> chooseApps("添加到桌面", newApps, false));
+            if (!newApps.isEmpty()) button(root, I18n.get(R.string.nsl_scope_unplaced_btn, selectedCount(newApps, selectedIds(scope)),
+                    newApps.size()), () -> chooseApps(I18n.get(R.string.nsl_scope_add_to_desktop), newApps, false));
         } catch (Exception error) { label(root, error.getMessage()); }
     }
 
@@ -93,17 +94,17 @@ final class LauncherOrganizerScopeEditor {
         int keptScreens = scope.protectedScreens(desktop).size();
         int unselectedExisting = existing - selectedExisting;
         StringBuilder sb = new StringBuilder();
-        sb.append("已选 ").append(selected.length()).append(" 个应用参与整理");
-        if (newAppsCount > 0) sb.append("（含未放桌面 ").append(newAppsCount).append(" 个）");
-        sb.append("\n未选 ").append(unselectedExisting).append(" 个桌面应用保持原位");
-        if (keptScreens > 0) sb.append("，整页锁定 ").append(keptScreens).append(" 页");
-        sb.append("。");
+        sb.append(I18n.get(R.string.nsl_scope_summary_selected, selected.length()));
+        if (newAppsCount > 0) sb.append(I18n.get(R.string.nsl_scope_summary_new_apps, newAppsCount));
+        sb.append(I18n.get(R.string.nsl_scope_summary_unselected, unselectedExisting));
+        if (keptScreens > 0) sb.append(I18n.get(R.string.nsl_scope_summary_locked_pages, keptScreens));
+        sb.append(I18n.get(R.string.nsl_scope_summary_period));
         return sb.toString();
     }
 
     private void choosePreset() {
-        new MaterialAlertDialogBuilder(activity).setTitle("快捷选择（保留锁定页面）")
-                .setSingleChoiceItems(LauncherOrganizerScope.MODES, scope.mode, (dialog, which) -> {
+        new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_scope_quick_select_title))
+                .setSingleChoiceItems(LauncherOrganizerScope.modeNames(), scope.mode, (dialog, which) -> {
                     try {
                         LauncherOrganizerScope next = copy();
                         if (which == LauncherOrganizerScope.MANUAL) next.editSelection(desktop, Set.of(), false);
@@ -117,7 +118,7 @@ final class LauncherOrganizerScopeEditor {
                         changed.accept(next);
                         dialog.dismiss();
                     } catch (Exception error) { showError(error); }
-                }).setNegativeButton("取消", null).show();
+                }).setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
     }
 
     private void renderPage() throws Exception {
@@ -135,7 +136,7 @@ final class LauncherOrganizerScopeEditor {
         prevBtn.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         prevBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         prevBtn.setBackground(activity.outlinedRect(activity.surfaceStrongColor(), activity.strokeColor(), 1, 10));
-        prevBtn.setContentDescription("上一页");
+        prevBtn.setContentDescription(I18n.get(R.string.nsl_scope_prev_page));
         boolean canPrev = page > 0;
         prevBtn.setEnabled(canPrev);
         prevBtn.setAlpha(canPrev ? 1f : 0.35f);
@@ -144,7 +145,7 @@ final class LauncherOrganizerScopeEditor {
         }
         navigation.addView(prevBtn, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(42)));
 
-        TextView pageBtn = activity.filledButton("第 " + (page + 1) + " / " + screens.length() + " 页 ▾",
+        TextView pageBtn = activity.filledButton(I18n.get(R.string.nsl_scope_page_indicator, page + 1, screens.length()),
                 activity.surfaceStrongColor(), activity.textColor());
         if (pageBtn instanceof MaterialButton mb) {
             mb.setStrokeColor(ColorStateList.valueOf(activity.strokeColor()));
@@ -155,10 +156,10 @@ final class LauncherOrganizerScopeEditor {
         pageBtn.setTextSize(14);
         activity.setTapClickListener(pageBtn, v -> {
             String[] titles = new String[screens.length()];
-            for (int i = 0; i < titles.length; i++) titles[i] = "第 " + (i + 1) + " 页";
-            new MaterialAlertDialogBuilder(activity).setTitle("选择桌面页面")
+            for (int i = 0; i < titles.length; i++) titles[i] = I18n.get(R.string.nsl_scope_page_item, i + 1);
+            new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_scope_choose_page_title))
                     .setSingleChoiceItems(titles, index, (dialog, which) -> { dialog.dismiss(); switchPage(which); })
-                    .setNegativeButton("取消", null).show();
+                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
         });
         LinearLayout.LayoutParams centerLp = new LinearLayout.LayoutParams(0, activity.dp(42), 1f);
         centerLp.leftMargin = activity.dp(8);
@@ -170,7 +171,7 @@ final class LauncherOrganizerScopeEditor {
         nextBtn.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         nextBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         nextBtn.setBackground(activity.outlinedRect(activity.surfaceStrongColor(), activity.strokeColor(), 1, 10));
-        nextBtn.setContentDescription("下一页");
+        nextBtn.setContentDescription(I18n.get(R.string.nsl_scope_next_page));
         boolean canNext = page < screens.length() - 1;
         nextBtn.setEnabled(canNext);
         nextBtn.setAlpha(canNext ? 1f : 0.35f);
@@ -180,7 +181,7 @@ final class LauncherOrganizerScopeEditor {
         navigation.addView(nextBtn, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(42)));
 
         boolean locked = scope.protectedScreens(desktop).contains(currentScreen);
-        if (page != 0) toggle(root, "保留本页", "锁定第 " + (page + 1) + " 页图标和空白位置，保持原位不参与整理", locked, value -> {
+        if (page != 0) toggle(root, I18n.get(R.string.nsl_scope_keep_this_page), I18n.get(R.string.nsl_scope_keep_this_page_sub, page + 1), locked, value -> {
             LauncherOrganizerScope next = copy();
             if (value) next.keptScreens.add(currentScreen);
             else next.keptScreens.remove(currentScreen);
@@ -188,14 +189,14 @@ final class LauncherOrganizerScopeEditor {
         });
         List<JSONObject> pageApps = apps(currentScreen, false);
         Set<String> selected = selectedIds(scope);
-        label(root, "本页已选 " + selectedCount(pageApps, selected) + "/" + pageApps.size() + " 个应用");
+        label(root, I18n.get(R.string.nsl_scope_page_selected_count, selectedCount(pageApps, selected), pageApps.size()));
         LinearLayout actions = row(root);
-        button(actions, "全选本页", () -> select(pageApps, true)).setEnabled(!locked && !pageApps.isEmpty());
-        button(actions, "清空本页", () -> select(pageApps, false)).setEnabled(!locked && !pageApps.isEmpty());
+        button(actions, I18n.get(R.string.nsl_scope_select_all_page), () -> select(pageApps, true)).setEnabled(!locked && !pageApps.isEmpty());
+        button(actions, I18n.get(R.string.nsl_scope_clear_page), () -> select(pageApps, false)).setEnabled(!locked && !pageApps.isEmpty());
 
         JSONArray items = desktop.optJSONArray("layoutItems");
         if (items == null) {
-            label(root, "请重新读取桌面以显示布局。");
+            label(root, I18n.get(R.string.nsl_scope_reread_for_layout));
             return;
         }
         LauncherOrganizerDesktopGrid grid = new LauncherOrganizerDesktopGrid(activity, desktop.getInt("columns"), desktop.getInt("rows"));
@@ -230,8 +231,9 @@ final class LauncherOrganizerScopeEditor {
         }
         String name = item.optString("name", "");
         int type = item.getInt("itemType");
-        if (name.isEmpty()) name = type == 4 || type == 5 ? "小组件" : type == 2 ? "文件夹" : "快捷方式";
-        TextView placeholder = text(name + "\n保留", 12);
+        if (name.isEmpty()) name = type == 4 || type == 5 ? I18n.get(R.string.nsl_scope_widget)
+                : type == 2 ? I18n.get(R.string.nsl_common_folder) : I18n.get(R.string.nsl_scope_shortcut);
+        TextView placeholder = text(I18n.get(R.string.nsl_scope_kept_placeholder, name), 12);
         placeholder.setGravity(Gravity.CENTER);
         placeholder.setBackground(activity.outlinedRect(activity.surfaceSoftColor(), activity.strokeColor(), 1, 10));
         placeholder.setAlpha(0.55f);
@@ -260,7 +262,7 @@ final class LauncherOrganizerScopeEditor {
             fixedHeader.setOrientation(LinearLayout.VERTICAL);
 
             EditText search = new EditText(activity);
-            search.setHint("搜索应用名称...");
+            search.setHint(I18n.get(R.string.nsl_scope_search_app_name_hint));
             search.setSingleLine(true);
             search.setTextSize(14);
             search.setTextColor(activity.textColor());
@@ -297,9 +299,9 @@ final class LauncherOrganizerScopeEditor {
             Runnable updateCount = () -> {
                 String query = search.getText().toString().trim();
                 if (query.isEmpty()) {
-                    count.setText("已选 " + selectedCount(apps, selected) + "/" + apps.size() + " 个应用");
+                    count.setText(I18n.get(R.string.nsl_scope_dialog_selected_count, selectedCount(apps, selected), apps.size()));
                 } else {
-                    count.setText("匹配 " + currentFiltered.size() + " 个（已选 " + selectedCount(currentFiltered, selected) + " 个）");
+                    count.setText(I18n.get(R.string.nsl_scope_dialog_matched_count, currentFiltered.size(), selectedCount(currentFiltered, selected)));
                 }
             };
 
@@ -316,7 +318,7 @@ final class LauncherOrganizerScopeEditor {
                     }
                 }
                 if (currentFiltered.isEmpty()) {
-                    TextView empty = text("未找到匹配的应用", 13);
+                    TextView empty = text(I18n.get(R.string.nsl_common_no_matching_apps), 13);
                     empty.setTextColor(activity.subtextColor());
                     empty.setGravity(Gravity.CENTER);
                     gridContainer.addView(empty, PageViewUtils.matchWrapWithTop(activity, 16));
@@ -338,11 +340,11 @@ final class LauncherOrganizerScopeEditor {
                 updateCount.run();
             };
 
-            button(actions, "全选", () -> {
+            button(actions, I18n.get(R.string.nsl_common_select_all), () -> {
                 for (JSONObject app : currentFiltered) selected.add(app.optString("id"));
                 renderGrid.run();
             });
-            button(actions, "清空", () -> {
+            button(actions, I18n.get(R.string.nsl_common_clear), () -> {
                 for (JSONObject app : currentFiltered) selected.remove(app.optString("id"));
                 renderGrid.run();
             });
@@ -356,8 +358,8 @@ final class LauncherOrganizerScopeEditor {
             renderGrid.run();
 
             new MaterialAlertDialogBuilder(activity).setTitle(title).setView(dialogView)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("确定", (dialog, which) -> {
+                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
                         try {
                             if (selected.equals(selectedIds(next))) return;
                             Set<String> ids = ids(apps);
@@ -391,7 +393,7 @@ final class LauncherOrganizerScopeEditor {
             fixedHeader.setOrientation(LinearLayout.VERTICAL);
 
             EditText search = new EditText(activity);
-            search.setHint("搜索应用名称或包名...");
+            search.setHint(I18n.get(R.string.nsl_scope_search_all_hint));
             search.setSingleLine(true);
             search.setTextSize(14);
             search.setTextColor(activity.textColor());
@@ -428,7 +430,7 @@ final class LauncherOrganizerScopeEditor {
             List<JSONObject> currentFiltered = new ArrayList<>();
 
             Runnable updateCount = () -> {
-                count.setText("匹配 " + currentFiltered.size() + " 个（已选 " + selectedCount(currentFiltered, selected) + " 个）");
+                count.setText(I18n.get(R.string.nsl_scope_dialog_matched_count, currentFiltered.size(), selectedCount(currentFiltered, selected)));
             };
 
             Runnable renderList = () -> {
@@ -444,7 +446,7 @@ final class LauncherOrganizerScopeEditor {
                     }
                 }
                 if (currentFiltered.isEmpty()) {
-                    TextView empty = text("未找到匹配的应用", 13);
+                    TextView empty = text(I18n.get(R.string.nsl_common_no_matching_apps), 13);
                     empty.setTextColor(activity.subtextColor());
                     empty.setGravity(Gravity.CENTER);
                     listContainer.addView(empty, PageViewUtils.matchWrapWithTop(activity, 16));
@@ -458,9 +460,9 @@ final class LauncherOrganizerScopeEditor {
                         int folderId = app.optInt("folderId", -1);
 
                         String location;
-                        if (newApp) location = "未放到桌面";
-                        else if (folderId >= 0) location = "第 " + (screen + 1) + " 页 · 文件夹内";
-                        else location = "第 " + (screen + 1) + " 页";
+                        if (newApp) location = I18n.get(R.string.nsl_scope_loc_unplaced);
+                        else if (folderId >= 0) location = I18n.get(R.string.nsl_scope_loc_page_folder, screen + 1);
+                        else location = I18n.get(R.string.nsl_scope_page_item, screen + 1);
 
                         LinearLayout row = new LinearLayout(activity);
                         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -499,11 +501,11 @@ final class LauncherOrganizerScopeEditor {
                 updateCount.run();
             };
 
-            button(actions, "全选", () -> {
+            button(actions, I18n.get(R.string.nsl_common_select_all), () -> {
                 for (JSONObject app : currentFiltered) selected.add(app.optString("id"));
                 renderList.run();
             });
-            button(actions, "清空", () -> {
+            button(actions, I18n.get(R.string.nsl_common_clear), () -> {
                 for (JSONObject app : currentFiltered) selected.remove(app.optString("id"));
                 renderList.run();
             });
@@ -516,9 +518,9 @@ final class LauncherOrganizerScopeEditor {
 
             renderList.run();
 
-            new MaterialAlertDialogBuilder(activity).setTitle("按名称搜索应用").setView(dialogView)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("确定", (dialog, which) -> {
+            new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_scope_search_all_title)).setView(dialogView)
+                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
                         try {
                             if (selected.equals(selectedIds(next))) return;
                             Set<String> allIds = ids(allApps);
@@ -568,7 +570,9 @@ final class LauncherOrganizerScopeEditor {
         CheckBox check = new CheckBox(activity);
         check.setTag("selection");
         check.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
-        check.setContentDescription(title + (folderApps == null ? "，参与整理" : "，整组选中，已选 " + detail));
+        check.setContentDescription(folderApps == null
+                ? I18n.get(R.string.nsl_scope_tile_check_app, title)
+                : I18n.get(R.string.nsl_scope_tile_check_folder, title, detail));
         check.setChecked(checked);
         check.setEnabled(enabled);
         check.setPadding(0, 0, 0, 0);
@@ -580,7 +584,9 @@ final class LauncherOrganizerScopeEditor {
         check.setOnCheckedChangeListener((button, value) -> { paint.accept(value); change.accept(value); });
         tile.setAlpha(enabled ? 1f : 0.45f);
         tile.setEnabled(enabled);
-        tile.setContentDescription(title + (open == null ? "，点击勾选" : "，点击展开文件夹，已选 " + detail));
+        tile.setContentDescription(open == null
+                ? I18n.get(R.string.nsl_scope_tile_tap_select, title)
+                : I18n.get(R.string.nsl_scope_tile_tap_folder, title, detail));
         tile.setOnClickListener(view -> { if (open == null) check.performClick(); else open.run(); });
         return tile;
     }
@@ -744,6 +750,6 @@ final class LauncherOrganizerScopeEditor {
     }
 
     private void showError(Exception error) {
-        new MaterialAlertDialogBuilder(activity).setMessage(error.getMessage()).setPositiveButton("确定", null).show();
+        new MaterialAlertDialogBuilder(activity).setMessage(error.getMessage()).setPositiveButton(I18n.get(R.string.nsl_common_ok), null).show();
     }
 }

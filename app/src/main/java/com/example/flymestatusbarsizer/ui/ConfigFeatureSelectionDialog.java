@@ -16,6 +16,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ConfigBackup;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.divider.MaterialDivider;
@@ -57,9 +58,11 @@ public final class ConfigFeatureSelectionDialog {
         batchBar.setPadding(activity.dp(20), 0, activity.dp(20), activity.dp(8));
 
         TextView selectAllButton = createActionChip(
-                activity, "全选", activity.primaryContainerColor(), activity.primaryDeepColor());
+                activity, I18n.get(R.string.core_select_all),
+                activity.primaryContainerColor(), activity.primaryDeepColor());
         TextView clearAllButton = createActionChip(
-                activity, "全不选", activity.surfaceStrongColor(), activity.textColor());
+                activity, I18n.get(R.string.core_clear_all),
+                activity.surfaceStrongColor(), activity.textColor());
 
         batchBar.addView(selectAllButton, PageViewUtils.wrapWrap());
         LinearLayout.LayoutParams clearLp = PageViewUtils.wrapWrap();
@@ -108,7 +111,7 @@ public final class ConfigFeatureSelectionDialog {
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(dialogView)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setPositiveButton(positiveLabel, null)
                 .create();
         dialog.show();
@@ -116,7 +119,7 @@ public final class ConfigFeatureSelectionDialog {
         activity.attachDialogButtonHaptics(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (selected.isEmpty()) {
-                activity.showToast("请至少选择一个功能");
+                activity.showToast(I18n.get(R.string.core_backup_select_at_least_one));
                 return;
             }
             dialog.dismiss();
@@ -238,12 +241,14 @@ public final class ConfigFeatureSelectionDialog {
             syncState.run();
         });
 
-        expandTarget.setContentDescription(group.category.label() + "，已收起");
+        expandTarget.setContentDescription(I18n.get(R.string.core_section_collapsed_cd_fmt, group.category.label()));
         activity.setTapClickListener(expandTarget, v -> {
             boolean expand = featureSection.getVisibility() != View.VISIBLE;
             featureSection.setVisibility(expand ? View.VISIBLE : View.GONE);
             expandArrow.animate().rotation(expand ? 0f : -90f).setDuration(150).start();
-            expandTarget.setContentDescription(group.category.label() + (expand ? "，已展开" : "，已收起"));
+            expandTarget.setContentDescription(I18n.get(
+                    expand ? R.string.core_section_expanded_cd_fmt : R.string.core_section_collapsed_cd_fmt,
+                    group.category.label()));
         });
 
         return new CategoryHolder(group, card, checkHitTarget, categoryCheck, featureHolders);
@@ -354,18 +359,19 @@ public final class ConfigFeatureSelectionDialog {
             String stateDesc;
             if (count == 0) {
                 state = MaterialCheckBox.STATE_UNCHECKED;
-                stateDesc = "未选中";
+                stateDesc = I18n.get(R.string.core_checkbox_state_unchecked);
             } else if (count == group.features.size()) {
                 state = MaterialCheckBox.STATE_CHECKED;
-                stateDesc = "已全选";
+                stateDesc = I18n.get(R.string.core_checkbox_state_all_checked);
             } else {
                 state = MaterialCheckBox.STATE_INDETERMINATE;
-                stateDesc = "部分选中";
+                stateDesc = I18n.get(R.string.core_checkbox_state_partial);
             }
             if (categoryCheck.getCheckedState() != state) {
                 categoryCheck.setCheckedState(state);
             }
-            checkHitTarget.setContentDescription(group.category.label() + "，" + stateDesc);
+            checkHitTarget.setContentDescription(I18n.get(
+                    R.string.core_action_target_cd_fmt, group.category.label(), stateDesc));
             for (FeatureHolder featureHolder : featureHolders) {
                 boolean checked = selected.contains(featureHolder.feature);
                 if (featureHolder.checkBox.isChecked() != checked) {

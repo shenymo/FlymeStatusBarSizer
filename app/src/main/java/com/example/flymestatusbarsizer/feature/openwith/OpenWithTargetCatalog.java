@@ -8,8 +8,10 @@ import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.resolver.DeclaredIntentCatalog;
 import com.example.flymestatusbarsizer.feature.share.ShareTargetRules;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,7 +44,7 @@ public final class OpenWithTargetCatalog {
             boolean includeDeclaredManifests,
             BooleanSupplier cancelled, DeclaredIntentCatalog.ProgressListener progress) {
         checkCancelled(cancelled);
-        report(progress, 0, 0, "正在查询打开方式");
+        report(progress, 0, 0, I18n.get(R.string.nsl_openwith_querying));
         PackageManager packageManager = context.getPackageManager();
         Map<String, ResolveInfo> found = new LinkedHashMap<>();
         for (String action : new String[]{Intent.ACTION_VIEW, Intent.ACTION_EDIT}) {
@@ -62,7 +64,7 @@ public final class OpenWithTargetCatalog {
         List<Target> targets = new ArrayList<>();
         int total = found.size();
         int processed = 0;
-        report(progress, 0, total, "正在加载打开方式");
+        report(progress, 0, total, I18n.get(R.string.nsl_openwith_loading));
         for (Map.Entry<String, ResolveInfo> entry : found.entrySet()) {
             checkCancelled(cancelled);
             ResolveInfo info = entry.getValue();
@@ -75,7 +77,7 @@ public final class OpenWithTargetCatalog {
             catch (RuntimeException ignored) { appIcon = icon; }
             targets.add(new Target(entry.getKey(), String.valueOf(info.loadLabel(packageManager)),
                     String.valueOf(activity.applicationInfo.loadLabel(packageManager)), icon, appIcon));
-            report(progress, ++processed, total, "正在加载打开方式");
+            report(progress, ++processed, total, I18n.get(R.string.nsl_openwith_loading));
         }
         if (includeDeclaredManifests) {
             checkCancelled(cancelled);

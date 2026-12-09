@@ -6,6 +6,8 @@ import android.content.ClipboardManager;
 import android.telephony.SmsMessage;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.lang.reflect.Method;
 import java.util.regex.Matcher;
@@ -52,7 +54,8 @@ public final class VerificationCodeHooks {
                             ClipboardManager clipboard = (ClipboardManager)
                                     context.getSystemService(Context.CLIPBOARD_SERVICE);
                             if (clipboard != null) {
-                                clipboard.setPrimaryClip(ClipData.newPlainText("验证码", code));
+                                clipboard.setPrimaryClip(ClipData.newPlainText(
+                                        I18n.get(context, R.string.hk_otp_clip_label), code));
                             }
                         }
                     }

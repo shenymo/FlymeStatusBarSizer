@@ -5,7 +5,7 @@
 </p>
 
 让 Flyme 的系统界面更合心意。**FlymeStatusBarSizer** 是一个面向 Flyme 的 LSPosed 模块，应用名称为 **FlymeBarSizer**。首页支持功能搜索，部分设置提供预览。
-
+文档内容可能过时，实际模块功能可能有所出入，文档内容仅供参考
 [下载 APK](https://github.com/shenymo/FlymeStatusBarSizer/releases) · [反馈问题](https://github.com/shenymo/FlymeStatusBarSizer/issues) · [开源许可](LICENSE)
 
 ## 效果示例

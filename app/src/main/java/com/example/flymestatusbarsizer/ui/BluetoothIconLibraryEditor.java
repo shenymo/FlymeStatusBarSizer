@@ -19,6 +19,7 @@ import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import java.util.function.Consumer;
@@ -44,13 +45,13 @@ public final class BluetoothIconLibraryEditor {
         ImageView preview = new ImageView(activity);
         Runnable[] refreshRef = new Runnable[1];
         IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
-                activity, root, "蓝牙图标包", preview, 38, 38, 6,
+                activity, root, I18n.get(R.string.ed_bt_pack_title), preview, 38, 38, 6,
                 () -> new BluetoothIconLibraryEditor(activity, refreshRef[0]).show());
         refreshRef[0] = () -> {
             BluetoothIconLibrary current = BluetoothIconLibrary.load(activity.prefs(), activity);
             preview.setImageDrawable(current.newDrawable(activity, BluetoothIconState.CONNECTED));
             preview.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-            row.valueView.setText(current.selectedPack().name());
+            row.valueView.setText(current.selectedPack().displayName());
         };
         refreshRef[0].run();
     }
@@ -62,11 +63,11 @@ public final class BluetoothIconLibraryEditor {
 
     private void show() {
         LinearLayout actionBar = IconPackLibraryUi.createActionBar(
-                activity, "＋ 新建图标包",
+                activity, I18n.get(R.string.ed_new_icon_pack_btn),
                 () -> namePack(BluetoothIconLibrary.defaults().selectedPack(), true, this::showPack),
                 null, null);
         IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
-                activity, "蓝牙图标包", this::showOnlineLibrary, actionBar);
+                activity, I18n.get(R.string.ed_bt_pack_title), this::showOnlineLibrary, actionBar);
         packList = page.list;
         packCount = page.countView;
         renderPacks();
@@ -74,57 +75,60 @@ public final class BluetoothIconLibraryEditor {
     }
 
     private void showOnlineLibrary() {
-        OnlineIconLibraryDialog.show(activity, OnlineIconLibraryClient.TYPE_BLUETOOTH, "在线蓝牙图标包",
+        OnlineIconLibraryDialog.show(activity, OnlineIconLibraryClient.TYPE_BLUETOOTH, I18n.get(R.string.ed_bt_online_title),
                 () -> library.packs().stream().filter(pack -> !pack.builtIn())
                         .map(pack -> new OnlineIconLibraryDialog.UploadData(pack.name(), pack.encodeOnline()))
                         .toList(),
                 icon -> {
                     String id = "online:" + icon.id();
                     if (library.packs().stream().anyMatch(pack -> pack.id().equals(id))) {
-                        throw new IllegalArgumentException("该图标包已经下载");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_pack_already_downloaded));
                     }
                     BluetoothIconLibrary.Pack pack = BluetoothIconLibrary.parseOnlinePack(
                             activity, id, uniqueName(icon.name()), icon.payload());
                     persist(library.withPack(pack));
-                    return "已下载到本地图标库";
+                    return I18n.get(R.string.ed_downloaded_to_local);
                 });
     }
 
     private void renderPacks() {
         packList.removeAllViews();
         if (packCount != null) {
-            packCount.setText("共 " + library.packs().size() + " 个图标包");
+            packCount.setText(I18n.get(R.string.ed_pack_count, library.packs().size()));
         }
         for (BluetoothIconLibrary.Pack pack : library.packs()) {
             boolean selected = library.selectedId().equals(pack.id());
             ImageView icon = previewImage(activity, pack.newDrawable(activity, BluetoothIconState.CONNECTED));
             IconPackLibraryUi.addPackCard(
                     activity, packList, icon, 48, 48, 8,
-                    pack.name(),
+                    pack.displayName(),
                     IconPackLibraryUi.sourceTag(pack.builtIn(), pack.id()),
                     false, selected,
                     () -> persist(library.withSelection(pack.id())),
-                    pack.builtIn() ? null : "编辑",
+                    pack.builtIn() ? null : I18n.get(R.string.ed_edit),
                     pack.builtIn() ? null : () -> showPack(pack),
                     () -> menu(pack));
         }
     }
 
     private void menu(BluetoothIconLibrary.Pack pack) {
-        String[] items = pack.builtIn() ? new String[]{"查看各状态图标", "复制并编辑"}
-                : new String[]{"复制并编辑", "重命名", "删除"};
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(pack.name())
+        String[] items = pack.builtIn()
+                ? new String[]{I18n.get(R.string.ed_bt_view_states), I18n.get(R.string.ed_copy_and_edit)}
+                : new String[]{I18n.get(R.string.ed_copy_and_edit), I18n.get(R.string.ed_rename), I18n.get(R.string.ed_delete)};
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(pack.displayName())
                 .setItems(items, (d, index) -> {
-                    switch (items[index]) {
-                        case "查看各状态图标" -> showPack(pack);
-                        case "复制并编辑" -> namePack(pack, true, this::showPack);
-                        case "重命名" -> namePack(pack, false, ignored -> {});
-                        case "删除" -> {
+                    if (pack.builtIn()) {
+                        if (index == 0) showPack(pack);
+                        else if (index == 1) namePack(pack, true, this::showPack);
+                    } else {
+                        if (index == 0) namePack(pack, true, this::showPack);
+                        else if (index == 1) namePack(pack, false, ignored -> {});
+                        else if (index == 2) {
                             if (library.selectedId().equals(pack.id())) {
-                                showAlert(new AlertDialog.Builder(activity).setTitle("删除图标包？")
-                                        .setMessage("删除后使用内置图标包。")
-                                        .setNegativeButton("取消", null)
-                                        .setPositiveButton("删除", (a, b) -> persist(library.withoutPack(pack.id()))).create());
+                                showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_pack_title))
+                                        .setMessage(I18n.get(R.string.ed_bt_delete_pack_msg))
+                                        .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                        .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> persist(library.withoutPack(pack.id()))).create());
                             } else persist(library.withoutPack(pack.id()));
                         }
                     }
@@ -134,18 +138,21 @@ public final class BluetoothIconLibraryEditor {
 
     private void namePack(BluetoothIconLibrary.Pack source, boolean copy,
             Consumer<BluetoothIconLibrary.Pack> onSaved) {
-        EditText name = IconPackLibraryUi.createInput(activity, "图标包名称", false);
-        String base = copy ? source.builtIn() ? "自定义图标包" : source.name() + " 副本" : source.name();
+        EditText name = IconPackLibraryUi.createInput(activity, I18n.get(R.string.ed_pack_name_hint), false);
+        String base = copy
+                ? (source.builtIn() ? I18n.get(R.string.ed_custom_icon_pack) : I18n.get(R.string.ed_copy_suffix, source.displayName()))
+                : source.displayName();
         name.setText(copy ? uniqueName(base) : base);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(copy ? "新建图标包" : "重命名图标包")
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(copy ? I18n.get(R.string.ed_new_pack_title) : I18n.get(R.string.ed_rename_pack_title))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
-                .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+                .setNegativeButton(I18n.get(R.string.ed_cancel), null).setPositiveButton(I18n.get(R.string.ed_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
-            if (title.isEmpty()) { name.setError("请输入图标包名称"); return; }
+            if (title.isEmpty()) { name.setError(I18n.get(R.string.ed_enter_pack_name)); return; }
             String id = copy ? UUID.randomUUID().toString() : source.id();
-            if (nameExists(title, id)) { name.setError("同名图标包已存在"); return; }
+            if (nameExists(title, id)) { name.setError(I18n.get(R.string.ed_pack_name_exists)); return; }
             BluetoothIconLibrary.Pack pack = new BluetoothIconLibrary.Pack(id, title, source.icons());
             persist(library.withPack(pack));
             dialog.dismiss();
@@ -154,7 +161,8 @@ public final class BluetoothIconLibraryEditor {
     }
 
     private boolean nameExists(String name, String ownId) {
-        return library.packs().stream().anyMatch(pack -> !pack.id().equals(ownId) && pack.name().equals(name));
+        return library.packs().stream().anyMatch(pack -> !pack.id().equals(ownId)
+                && (pack.name().equals(name) || pack.displayName().equals(name)));
     }
 
     private String uniqueName(String base) {
@@ -166,7 +174,7 @@ public final class BluetoothIconLibraryEditor {
     private void showPack(BluetoothIconLibrary.Pack pack) {
         editingPack = pack.id();
         Dialog dialog = new Dialog(activity);
-        LinearLayout root = IconPackLibraryUi.createBasePage(activity, dialog, pack.name());
+        LinearLayout root = IconPackLibraryUi.createBasePage(activity, dialog, pack.displayName());
         enablePack = IconPackLibraryUi.headerPillButton(activity, "", true,
                 () -> persist(library.withSelection(pack.id())));
         LinearLayout.LayoutParams enableLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
@@ -174,8 +182,8 @@ public final class BluetoothIconLibraryEditor {
         ((LinearLayout) root.getChildAt(0)).addView(enablePack, enableLp);
         if (pack.builtIn()) {
             LinearLayout banner = IconPackLibraryUi.createInfoBanner(
-                    activity, "内置图标包仅支持查看，复制后即可自定义每个状态的图标。",
-                    "复制并编辑", () -> namePack(pack, true, created -> {
+                    activity, I18n.get(R.string.ed_bt_builtin_banner),
+                    I18n.get(R.string.ed_copy_and_edit), () -> namePack(pack, true, created -> {
                         dialog.dismiss();
                         showPack(created);
                     }));
@@ -198,7 +206,7 @@ public final class BluetoothIconLibraryEditor {
         stateList.removeAllViews();
         BluetoothIconLibrary.Pack pack = library.pack(editingPack);
         boolean selected = library.selectedId().equals(pack.id());
-        enablePack.setText(selected ? "使用中" : "启用");
+        enablePack.setText(selected ? I18n.get(R.string.ed_in_use) : I18n.get(R.string.ed_enable));
         enablePack.setEnabled(!selected);
         enablePack.setAlpha(selected ? 0.72f : 1f);
         IconPackLibraryUi.applyHeaderPillStyle(activity, enablePack, !selected);
@@ -216,13 +224,13 @@ public final class BluetoothIconLibraryEditor {
 
             LinearLayout labels = IconPackLibraryUi.column(activity);
             TextView title = new TextView(activity);
-            title.setText(state.title);
+            title.setText(state.title());
             title.setTextSize(15);
             title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             title.setTextColor(activity.textColor());
             labels.addView(title);
             TextView sub = new TextView(activity);
-            sub.setText(pack.builtIn() ? "内置状态图标" : "点击编辑此状态图标");
+            sub.setText(pack.builtIn() ? I18n.get(R.string.ed_bt_builtin_state) : I18n.get(R.string.ed_bt_tap_edit_state));
             sub.setTextSize(12);
             sub.setTextColor(activity.subtextColor());
             labels.addView(sub, PageViewUtils.matchWrapWithTop(activity, 2));
@@ -238,12 +246,12 @@ public final class BluetoothIconLibraryEditor {
                 chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                 row.addView(chevron, new LinearLayout.LayoutParams(activity.dp(20), activity.dp(20)));
                 activity.setTapClickListener(row, v -> new VectorDrawableEditor(activity).show(
-                        pack.icons().get(state).xml(), pack.name() + " · " + state.title,
+                        pack.icons().get(state).xml(), pack.displayName() + " · " + state.title(),
                         (xml, vector, onSaved) -> {
                             persist(library.withPack(library.pack(pack.id()).withIcon(state,
                                     new BluetoothIconLibrary.Icon(xml, vector))));
                             onSaved.run();
-                            activity.showToast("已保存");
+                            activity.showToast(I18n.get(R.string.ed_saved));
                         }, null));
             }
             LinearLayout.LayoutParams rowLp = PageViewUtils.matchWrap();

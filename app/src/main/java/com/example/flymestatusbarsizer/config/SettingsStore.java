@@ -34,6 +34,11 @@ public final class SettingsStore {
     public static final int CAMERA_CIRCLE_BATTERY_OFFSET_MAX_TENTH_DP = 3000;
 
     public static final String KEY_COLOR_PICKER_PALETTE = "color_picker_palette";
+    public static final String KEY_APP_LANGUAGE = "app_language";
+    public static final String APP_LANGUAGE_SYSTEM = "system";
+    public static final String APP_LANGUAGE_ZH_CN = "zh-CN";
+    public static final String APP_LANGUAGE_EN = "en";
+    public static final String DEFAULT_APP_LANGUAGE = APP_LANGUAGE_SYSTEM;
     public static final String KEY_ENABLED = "enabled";
     public static final String KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED = "status_bar_double_tap_lock_enabled";
     public static final String KEY_STATUS_BAR_TINT_ENABLED = "status_bar_tint_enabled";
@@ -1228,6 +1233,7 @@ public final class SettingsStore {
     });
 
     public static final String[] STRING_KEYS = {
+            KEY_APP_LANGUAGE,
             com.example.flymestatusbarsizer.feature.notification.NotificationRules.KEY,
             KEY_BATTERY_ICON_LIBRARY,
             KEY_STATUS_BAR_SILENT_ICON_LIBRARY,
@@ -1519,6 +1525,16 @@ public final class SettingsStore {
             return defaultValue;
         }
         return String.valueOf(raw);
+    }
+
+    public static String normalizeAppLanguage(String value) {
+        if (APP_LANGUAGE_ZH_CN.equals(value) || "zh".equalsIgnoreCase(value)) {
+            return APP_LANGUAGE_ZH_CN;
+        }
+        if (APP_LANGUAGE_EN.equals(value) || "en-US".equalsIgnoreCase(value)) {
+            return APP_LANGUAGE_EN;
+        }
+        return APP_LANGUAGE_SYSTEM;
     }
 
     static boolean hasExplicitBooleanTrue(SharedPreferences prefs, String key) {
@@ -2049,6 +2065,9 @@ public final class SettingsStore {
     }
 
     public static String defaultString(String key) {
+        if (KEY_APP_LANGUAGE.equals(key)) {
+            return DEFAULT_APP_LANGUAGE;
+        }
         if (KEY_COLOR_PICKER_PALETTE.equals(key)) {
             return "{}";
         }

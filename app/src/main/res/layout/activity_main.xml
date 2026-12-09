@@ -26,7 +26,7 @@
             android:gravity="center"
             android:src="@drawable/ic_settings_back"
             android:padding="12dp"
-            android:contentDescription="返回"
+            android:contentDescription="@string/cd_back"
             android:layout_marginEnd="8dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:visibility="gone" />
@@ -78,7 +78,7 @@
                 android:src="@drawable/ic_settings_more"
                 android:padding="12dp"
                 android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="更多选项" />
+                android:contentDescription="@string/cd_more_options" />
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 

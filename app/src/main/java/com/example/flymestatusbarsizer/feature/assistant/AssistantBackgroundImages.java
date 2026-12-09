@@ -9,6 +9,9 @@ import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Build;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -40,7 +43,7 @@ final class AssistantBackgroundImages {
     }
 
     static String importImage(Context context, Uri uri) throws IOException {
-        if (!"content".equals(uri.getScheme())) throw new IOException("请选择图库或文件中的图片");
+        if (!"content".equals(uri.getScheme())) throw new IOException(I18n.get(context, R.string.hk_bg_err_choose_content));
         Bitmap decoded;
         if (Build.VERSION.SDK_INT >= 28) {
             decoded = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.getContentResolver(), uri),
@@ -57,7 +60,7 @@ final class AssistantBackgroundImages {
             try (InputStream input = context.getContentResolver().openInputStream(uri)) {
                 BitmapFactory.decodeStream(input, null, options);
             }
-            if (options.outWidth <= 0 || options.outHeight <= 0) throw new IOException("无法读取图片");
+            if (options.outWidth <= 0 || options.outHeight <= 0) throw new IOException(I18n.get(context, R.string.hk_bg_err_read_failed));
             options.inSampleSize = 1;
             while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > MAX_EDGE)
                 options.inSampleSize *= 2;
@@ -66,10 +69,10 @@ final class AssistantBackgroundImages {
                 decoded = BitmapFactory.decodeStream(input, null, options);
             }
         }
-        if (decoded == null) throw new IOException("无法读取图片");
+        if (decoded == null) throw new IOException(I18n.get(context, R.string.hk_bg_err_read_failed));
         String id = UUID.randomUUID().toString().replace("-", "");
         File dir = directory(context);
-        if (!dir.isDirectory() && !dir.mkdirs()) { decoded.recycle(); throw new IOException("无法保存图片"); }
+        if (!dir.isDirectory() && !dir.mkdirs()) { decoded.recycle(); throw new IOException(I18n.get(context, R.string.hk_bg_err_save_failed)); }
         Bitmap opaque = null, blurred = null;
         boolean complete = false;
         try {
@@ -77,9 +80,9 @@ final class AssistantBackgroundImages {
             Canvas canvas = new Canvas(opaque);
             canvas.drawColor(Color.BLACK);
             canvas.drawBitmap(decoded, 0, 0, null);
-            write(opaque, file(context, id, false));
+            write(context, opaque, file(context, id, false));
             blurred = blur(opaque);
-            write(blurred, file(context, id, true));
+            write(context, blurred, file(context, id, true));
             complete = true;
             return id;
         } finally {
@@ -90,9 +93,9 @@ final class AssistantBackgroundImages {
         }
     }
 
-    private static void write(Bitmap bitmap, File file) throws IOException {
+    private static void write(Context context, Bitmap bitmap, File file) throws IOException {
         try (FileOutputStream output = new FileOutputStream(file)) {
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) throw new IOException("无法保存图片");
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) throw new IOException(I18n.get(context, R.string.hk_bg_err_save_failed));
             output.getFD().sync();
         }
     }

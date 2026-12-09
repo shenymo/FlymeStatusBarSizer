@@ -25,6 +25,7 @@ import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import org.json.JSONException;
@@ -51,7 +52,7 @@ public final class OnlineIconLibraryDialog {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.END);
         row.setPadding(activity.dp(16), activity.dp(4), activity.dp(16), activity.dp(8));
-        TextView entry = button(activity, "在线图标库", action);
+        TextView entry = button(activity, I18n.get(R.string.ed_online_icon_library), action);
         entry.setPadding(activity.dp(16), 0, activity.dp(16), 0);
         row.addView(entry, new LinearLayout.LayoutParams(-2, activity.dp(44)));
         parent.addView(row);
@@ -68,16 +69,16 @@ public final class OnlineIconLibraryDialog {
 
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView back = iconButton(activity, R.drawable.ic_settings_back, "返回", dialog::dismiss);
+        ImageView back = iconButton(activity, R.drawable.ic_settings_back, I18n.get(R.string.ed_back), dialog::dismiss);
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
         TextView heading = text(activity, title, 20);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setSingleLine(true);
         heading.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(heading, new LinearLayout.LayoutParams(0, activity.dp(56), 1));
-        TextView upload = button(activity, "上传", () -> { });
+        TextView upload = button(activity, I18n.get(R.string.ed_upload), () -> { });
         header.addView(upload, new LinearLayout.LayoutParams(activity.dp(64), activity.dp(44)));
-        ImageView refresh = iconButton(activity, R.drawable.ic_refresh_24px, "刷新", () -> { });
+        ImageView refresh = iconButton(activity, R.drawable.ic_refresh_24px, I18n.get(R.string.ed_refresh), () -> { });
         header.addView(refresh, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
         root.addView(header);
 
@@ -87,8 +88,8 @@ public final class OnlineIconLibraryDialog {
         LinearLayout tabs = new LinearLayout(activity);
         tabs.setPadding(activity.dp(4), activity.dp(4), activity.dp(4), activity.dp(4));
         tabs.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
-        TextView popular = text(activity, "热门", 14);
-        TextView latest = text(activity, "最新", 14);
+        TextView popular = text(activity, I18n.get(R.string.ed_online_tab_popular), 14);
+        TextView latest = text(activity, I18n.get(R.string.ed_online_tab_latest), 14);
         for (TextView tab : new TextView[]{popular, latest}) {
             tab.setGravity(Gravity.CENTER);
             tabs.addView(tab, new LinearLayout.LayoutParams(activity.dp(64), activity.dp(36)));
@@ -115,7 +116,7 @@ public final class OnlineIconLibraryDialog {
         ProgressBar progress = new ProgressBar(activity);
         progress.setIndeterminateTintList(ColorStateList.valueOf(activity.primaryColor()));
         state.addView(progress, new LinearLayout.LayoutParams(activity.dp(32), activity.dp(32)));
-        TextView message = text(activity, "正在加载…", 15);
+        TextView message = text(activity, I18n.get(R.string.ed_online_loading), 15);
         message.setGravity(Gravity.CENTER);
         message.setTextColor(activity.subtextColor());
         message.setMaxLines(4);
@@ -123,7 +124,7 @@ public final class OnlineIconLibraryDialog {
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(-1, -2);
         messageParams.setMargins(0, activity.dp(16), 0, activity.dp(16));
         state.addView(message, messageParams);
-        TextView retry = button(activity, "重试", () -> { });
+        TextView retry = button(activity, I18n.get(R.string.ed_online_retry), () -> { });
         state.addView(retry, new LinearLayout.LayoutParams(activity.dp(96), activity.dp(44)));
         body.addView(state, new FrameLayout.LayoutParams(-1, -1));
         root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -151,7 +152,7 @@ public final class OnlineIconLibraryDialog {
             state.setVisibility(View.VISIBLE);
             progress.setVisibility(View.VISIBLE);
             retry.setVisibility(View.GONE);
-            message.setText("正在加载…");
+            message.setText(I18n.get(R.string.ed_online_loading));
             String sort = popularSort[0] ? "popular" : "latest";
             new Thread(() -> {
                 try {
@@ -163,8 +164,8 @@ public final class OnlineIconLibraryDialog {
                         popular.setEnabled(true);
                         latest.setEnabled(true);
                         progress.setVisibility(View.GONE);
-                        count.setText("已加载 " + items.size() + " 个");
-                        message.setText("暂无图标");
+                        count.setText(I18n.get(R.string.ed_online_loaded_count, items.size()));
+                        message.setText(I18n.get(R.string.ed_online_empty));
                         state.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
                         scroll.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
                         render(activity, list, items, downloadHandler, load[0]);
@@ -176,7 +177,7 @@ public final class OnlineIconLibraryDialog {
                         popular.setEnabled(true);
                         latest.setEnabled(true);
                         progress.setVisibility(View.GONE);
-                        message.setText("加载失败\n" + error.getMessage());
+                        message.setText(I18n.get(R.string.ed_online_load_failed, error.getMessage()));
                         retry.setVisibility(View.VISIBLE);
                     });
                 }
@@ -203,17 +204,17 @@ public final class OnlineIconLibraryDialog {
                 return;
             }
             if (choices.isEmpty()) {
-                activity.showToast("没有可上传的自定义图标");
+                activity.showToast(I18n.get(R.string.ed_online_no_custom_upload));
                 return;
             }
             String[] names = choices.stream().map(UploadData::name).toArray(String[]::new);
             int[] selected = {-1};
-            AlertDialog picker = new AlertDialog.Builder(activity).setTitle("选择要上传的图标")
+            AlertDialog picker = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_online_choose_upload))
                     .setSingleChoiceItems(names, -1, (d, which) -> {
                         selected[0] = which;
                         ((AlertDialog) d).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                     })
-                    .setNegativeButton("取消", null).setPositiveButton("上传", null).create();
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null).setPositiveButton(I18n.get(R.string.ed_upload), null).create();
             picker.setOnShowListener(d -> {
                 activity.styleDialog(picker);
                 activity.attachDialogButtonHaptics(picker);
@@ -223,22 +224,22 @@ public final class OnlineIconLibraryDialog {
                     picker.dismiss();
                     upload.setEnabled(false);
                     upload.setAlpha(.5f);
-                    upload.setText("上传中…");
+                    upload.setText(I18n.get(R.string.ed_online_uploading));
                     new Thread(() -> {
                         try {
                             OnlineIconLibraryClient.upload(activity, type, data.name(), data.payload());
                             activity.runOnUiThread(() -> {
                                 upload.setEnabled(true);
                                 upload.setAlpha(1f);
-                                upload.setText("上传");
-                                activity.showToast("已上传到在线图标库");
+                                upload.setText(I18n.get(R.string.ed_upload));
+                                activity.showToast(I18n.get(R.string.ed_online_uploaded));
                                 load[0].run();
                             });
                         } catch (Exception error) {
                             activity.runOnUiThread(() -> {
                                 upload.setEnabled(true);
                                 upload.setAlpha(1f);
-                                upload.setText("上传");
+                                upload.setText(I18n.get(R.string.ed_upload));
                                 activity.showToast(error.getMessage());
                             });
                         }
@@ -281,27 +282,27 @@ public final class OnlineIconLibraryDialog {
             chevron.setImageTintList(ColorStateList.valueOf(activity.subtextColor()));
             chevron.setScaleType(ImageView.ScaleType.CENTER);
             previewEntry.addView(chevron, new LinearLayout.LayoutParams(activity.dp(28), activity.dp(48)));
-            previewEntry.setContentDescription(item.name() + "，预览");
+            previewEntry.setContentDescription(I18n.get(R.string.ed_online_preview_cd, item.name()));
             row.addView(previewEntry, new LinearLayout.LayoutParams(0, -2, 1));
             ImageView more = iconButton(activity, R.drawable.ic_settings_more,
-                    "管理上传的图标", () -> { });
+                    I18n.get(R.string.ed_online_manage_uploaded), () -> { });
             more.setVisibility(item.owned() ? View.VISIBLE : View.GONE);
             row.addView(more, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
             activity.setTapClickListener(more, v -> {
                 PopupMenu menu = new PopupMenu(activity, more);
-                menu.getMenu().add("删除上传图标");
+                menu.getMenu().add(I18n.get(R.string.ed_online_delete_uploaded));
                 menu.setOnMenuItemClickListener(menuItem -> {
                     AlertDialog confirm = new AlertDialog.Builder(activity)
-                            .setTitle("删除在线图标？")
-                            .setMessage("删除后其他用户将无法下载。")
-                            .setNegativeButton("取消", null)
-                            .setPositiveButton("删除", (d, which) -> {
+                            .setTitle(I18n.get(R.string.ed_online_delete_confirm_title))
+                            .setMessage(I18n.get(R.string.ed_online_delete_confirm_msg))
+                            .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                            .setPositiveButton(I18n.get(R.string.ed_delete), (d, which) -> {
                                 more.setEnabled(false);
                                 new Thread(() -> {
                                     try {
                                         OnlineIconLibraryClient.delete(activity, item.id());
                                         activity.runOnUiThread(() -> {
-                                            activity.showToast("已删除");
+                                            activity.showToast(I18n.get(R.string.ed_deleted));
                                             reload.run();
                                         });
                                     } catch (Exception error) {
@@ -332,11 +333,11 @@ public final class OnlineIconLibraryDialog {
             int[] totals = {item.likes(), item.downloadCount()};
             ImageView like = iconButton(activity,
                     item.liked() ? R.drawable.ic_favorite_24px : R.drawable.ic_favorite_border_24px,
-                    item.liked() ? "取消点赞" : "点赞", () -> { });
+                    item.liked() ? I18n.get(R.string.ed_online_unlike) : I18n.get(R.string.ed_online_like), () -> { });
             like.setImageTintList(ColorStateList.valueOf(item.liked()
                     ? activity.primaryColor() : activity.subtextColor()));
             actions.addView(like, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
-            TextView download = button(activity, "下载", () -> { });
+            TextView download = button(activity, I18n.get(R.string.ed_download), () -> { });
             download.setBackground(activity.roundRect(activity.primaryContainerColor(), 8));
             LinearLayout.LayoutParams downloadParams = new LinearLayout.LayoutParams(activity.dp(64), activity.dp(40));
             downloadParams.setMargins(activity.dp(4), 0, 0, 0);
@@ -357,8 +358,8 @@ public final class OnlineIconLibraryDialog {
                                     ? R.drawable.ic_favorite_24px : R.drawable.ic_favorite_border_24px);
                             like.setImageTintList(ColorStateList.valueOf(updated.liked()
                                     ? activity.primaryColor() : activity.subtextColor()));
-                            like.setContentDescription(updated.liked() ? "取消点赞" : "点赞");
-                            like.setTooltipText(updated.liked() ? "取消点赞" : "点赞");
+                            like.setContentDescription(updated.liked() ? I18n.get(R.string.ed_online_unlike) : I18n.get(R.string.ed_online_like));
+                            like.setTooltipText(updated.liked() ? I18n.get(R.string.ed_online_unlike) : I18n.get(R.string.ed_online_like));
                             meta.setText("♥ " + totals[0] + "  ·  ↓ " + totals[1]);
                         });
                     } catch (Exception error) {
@@ -390,7 +391,7 @@ public final class OnlineIconLibraryDialog {
                     } catch (Exception error) {
                         activity.runOnUiThread(() -> {
                             download.setEnabled(true);
-                            activity.showToast("已下载，下载量暂未同步");
+                            activity.showToast(I18n.get(R.string.ed_online_downloaded_no_sync));
                         });
                     }
                 }, "online-icon-download-count").start();
@@ -415,7 +416,12 @@ public final class OnlineIconLibraryDialog {
             switch (item.type()) {
                 case OnlineIconLibraryClient.TYPE_BATTERY -> {
                     BatteryIconPack pack = BatteryIconPack.parse(item.payload());
-                    String[] states = {"未充电", "已插电", "普通充电", "快充"};
+                    String[] states = {
+                            I18n.get(R.string.ed_bat_state_unplugged),
+                            I18n.get(R.string.ed_bat_state_plugged),
+                            I18n.get(R.string.ed_bat_state_charging),
+                            I18n.get(R.string.ed_bat_state_quick_charging)
+                    };
                     boolean[] darkBackgrounds = {false, true};
                     for (int state = 0; state < states.length; state++) {
                         LinearLayout row = addPreviewRow(activity, content, states[state]);
@@ -429,7 +435,7 @@ public final class OnlineIconLibraryDialog {
                     BluetoothIconLibrary.Pack pack = BluetoothIconLibrary.parseOnlinePack(
                             activity, item.id(), item.name(), item.payload());
                     for (BluetoothIconState state : BluetoothIconState.values()) {
-                        LinearLayout row = addPreviewRow(activity, content, state.title);
+                        LinearLayout row = addPreviewRow(activity, content, state.title());
                         row.addView(BluetoothIconLibraryEditor.previewImage(
                                         activity, pack.newDrawable(activity, state)),
                                 new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
@@ -443,13 +449,13 @@ public final class OnlineIconLibraryDialog {
                 }
             }
         } catch (IllegalArgumentException error) {
-            activity.showToast("无法预览：" + error.getMessage());
+            activity.showToast(I18n.get(R.string.ed_online_preview_failed, error.getMessage()));
             return;
         }
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(item.name())
                 .setView(scroll)
-                .setNegativeButton("关闭", null)
-                .setPositiveButton("下载", (d, which) -> downloadIcon.run())
+                .setNegativeButton(I18n.get(R.string.ed_close), null)
+                .setPositiveButton(I18n.get(R.string.ed_download), (d, which) -> downloadIcon.run())
                 .create();
         dialog.show();
         activity.styleDialog(dialog);
@@ -475,7 +481,7 @@ public final class OnlineIconLibraryDialog {
                 view.pack = BatteryIconPack.parse(item.payload());
                 return view;
             } catch (IllegalArgumentException ignored) {
-                return text(activity, "无效", 12);
+                return text(activity, I18n.get(R.string.ed_invalid), 12);
             }
         }
         ImageView image = new ImageView(activity);

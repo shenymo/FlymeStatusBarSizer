@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:adjustViewBounds="true"
-            android:contentDescription="支付宝捐赠码"
+            android:contentDescription="@string/cd_donation_qr"
             android:scaleType="fitCenter"
             android:src="@drawable/donation_qr" />
 

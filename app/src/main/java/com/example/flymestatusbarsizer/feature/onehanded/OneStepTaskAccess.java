@@ -12,11 +12,13 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 
 import com.example.flymestatusbarsizer.BuildConfig;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.tasks.OneStepRecentTasks;
 import com.example.flymestatusbarsizer.feature.tasks.RecentTaskCard;
 import com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper;
 import com.example.flymestatusbarsizer.feature.windowmode.FlymeMiniWindowLauncher;
 
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.lang.reflect.Method;
@@ -124,7 +126,7 @@ public final class OneStepTaskAccess {
             if (component instanceof ComponentName
                     && (defaultHome == null
                     || defaultHome.getPackageName().equals(((ComponentName) component).getPackageName()))) {
-                return new RecentTaskCard(taskId(root), userId, token(root), "桌面", (ComponentName) component, true);
+                return new RecentTaskCard(taskId(root), userId, token(root), I18n.get(context, R.string.hk_ws_home_label), (ComponentName) component, true);
             }
         }
         throw new IllegalStateException("Default HOME task is unavailable");

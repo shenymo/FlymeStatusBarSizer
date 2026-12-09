@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.launcher;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
@@ -51,7 +53,7 @@ public final class LauncherStackScaleCurveView extends View {
                 16));
         int padding = activity.dp(20);
         setPadding(padding, padding, padding, padding);
-        setContentDescription("缩放曲线编辑器，拖动两个控制点调整曲线");
+        setContentDescription(I18n.get(R.string.nsl_launcher_scale_curve_desc));
         setClickable(true);
     }
 

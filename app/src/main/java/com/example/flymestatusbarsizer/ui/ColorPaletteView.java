@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.graphics.Color;
 import android.view.Gravity;
@@ -27,9 +29,9 @@ public final class ColorPaletteView extends LinearLayout {
         this.onSelect = onSelect;
         history = new ColorPaletteHistory(activity.prefs());
         setOrientation(VERTICAL);
-        TextView help = label("点击色块选用，长按固定或取消固定");
+        TextView help = label(I18n.get(R.string.ed_color_palette_help));
         addView(help);
-        pinCurrent = activity.filledButton("固定当前颜色", activity.surfaceSoftColor(),
+        pinCurrent = activity.filledButton(I18n.get(R.string.ed_color_pin_current), activity.surfaceSoftColor(),
                 activity.primaryColor());
         activity.setTapClickListener(pinCurrent, v -> {
             if (currentColor != null) togglePin(currentColor);
@@ -46,7 +48,7 @@ public final class ColorPaletteView extends LinearLayout {
         pinCurrent.setEnabled(color != null);
         pinCurrent.setAlpha(color == null ? 0.5f : 1f);
         pinCurrent.setText(color != null && history.isPinned(color)
-                ? "取消固定当前颜色" : "固定当前颜色");
+                ? I18n.get(R.string.ed_color_unpin_current) : I18n.get(R.string.ed_color_pin_current));
     }
 
     public void recordApplied(int color) {
@@ -62,12 +64,12 @@ public final class ColorPaletteView extends LinearLayout {
     private void refresh() {
         colors.removeAllViews();
         if (!history.pinnedColors().isEmpty()) {
-            addColors("已固定", history.pinnedColors(), true);
+            addColors(I18n.get(R.string.ed_color_pinned), history.pinnedColors(), true);
         }
         if (!history.recentColors().isEmpty()) {
-            addColors("最近使用", history.recentColors(), false);
+            addColors(I18n.get(R.string.ed_color_recent), history.recentColors(), false);
         } else if (history.pinnedColors().isEmpty()) {
-            colors.addView(label("应用颜色后，会在这里保留最近 8 种颜色。"));
+            colors.addView(label(I18n.get(R.string.ed_color_recent_empty)));
         }
         setCurrentColor(currentColor);
     }
@@ -92,9 +94,9 @@ public final class ColorPaletteView extends LinearLayout {
             double luminance = 0.299 * Color.red(color) + 0.587 * Color.green(color)
                     + 0.114 * Color.blue(color);
             swatch.setTextColor(luminance > 150 ? Color.BLACK : Color.WHITE);
-            String action = pinned ? "取消固定" : "固定到顶部";
-            swatch.setContentDescription(hex + "，点击选用，长按" + action);
-            swatch.setTooltipText("长按" + action);
+            String action = pinned ? I18n.get(R.string.ed_color_unpin) : I18n.get(R.string.ed_color_pin_top);
+            swatch.setContentDescription(I18n.get(R.string.ed_color_swatch_cd, hex, action));
+            swatch.setTooltipText(I18n.get(R.string.ed_color_swatch_tooltip, action));
             activity.setTapClickListener(swatch, v -> onSelect.accept(color));
             swatch.setOnLongClickListener(v -> {
                 togglePin(color);

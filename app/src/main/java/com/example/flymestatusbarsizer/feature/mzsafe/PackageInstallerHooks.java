@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.mzsafe;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -158,7 +160,7 @@ public final class PackageInstallerHooks {
                     View primaryButton = (View) primaryButtonField.get(activity);
                     if (primaryButton instanceof TextView) {
                         TextView textButton = (TextView) primaryButton;
-                        textButton.setText("安装");
+                        textButton.setText(I18n.get(textButton.getContext(), R.string.hk_pkg_install));
                     }
                     primaryButton.setOnClickListener(view -> {
                         try {
@@ -276,7 +278,7 @@ public final class PackageInstallerHooks {
 
         boolean needsAsyncPath = isContentUri(sourceUri);
         if (needsAsyncPath) {
-            bindPendingPathRow(views, "解析中...");
+            bindPendingPathRow(views, I18n.get(activity, R.string.hk_pkg_parsing));
         } else {
             bindPathRow(views, resolveFileUriPath(sourceUri, stagedFile), sourceUri, apkFile, stagedFile);
         }
@@ -294,13 +296,14 @@ public final class PackageInstallerHooks {
                 && installedPkgInfo.signingInfo == null));
         boolean needsAsyncSignature = apkSignatureNeedsRefresh || installedSignatureNeedsRefresh;
         if (needsAsyncSignature && apkFile != null) {
-            bindPendingSignatureSection(views, "解析中...");
+            bindPendingSignatureSection(views, I18n.get(activity, R.string.hk_pkg_parsing));
         } else {
             bindSignatureSection(views, isInstalled, apkSigData, installedSigData);
         }
 
         if (apkFile != null || needsAsyncPath) {
-            views.abiRow.valueView.setText(apkFile != null ? "解析中..." : "无本地 APK 文件");
+            views.abiRow.valueView.setText(I18n.get(activity,
+                    apkFile != null ? R.string.hk_pkg_parsing : R.string.hk_pkg_no_local_apk));
             Object requestToken = new Object();
             views.abiRow.valueView.setTag(requestToken);
             String packageName = pkgInfo.packageName;
@@ -338,7 +341,7 @@ public final class PackageInstallerHooks {
             });
         } else {
             views.abiRow.valueView.setTag(null);
-            views.abiRow.valueView.setText("无本地 APK 文件");
+            views.abiRow.valueView.setText(I18n.get(activity, R.string.hk_pkg_no_local_apk));
         }
 
         syncDetailVisibilityWithCurrentContent(activity, fields, views.container);
@@ -480,16 +483,16 @@ public final class PackageInstallerHooks {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         rowsContainer.setPadding(0, theme.marginSmallPx / 2, 0, theme.marginSmallPx / 2);
 
-        DetailRow installedVersionRow = createDetailRow(activity, rowsContainer, "当前版本", theme, true);
+        DetailRow installedVersionRow = createDetailRow(activity, rowsContainer, I18n.get(activity, R.string.hk_pkg_current_version), theme, true);
         View installedVersionDivider = addDivider(activity, rowsContainer, theme.dividerColor, theme.dividerHeightPx);
-        DetailRow targetVersionRow = createDetailRow(activity, rowsContainer, "待安装版本", theme, true);
+        DetailRow targetVersionRow = createDetailRow(activity, rowsContainer, I18n.get(activity, R.string.hk_pkg_target_version), theme, true);
         addDivider(activity, rowsContainer, theme.dividerColor, theme.dividerHeightPx);
-        DetailRow abiRow = createDetailRow(activity, rowsContainer, "支持 ABI", theme, false);
+        DetailRow abiRow = createDetailRow(activity, rowsContainer, I18n.get(activity, R.string.hk_pkg_supported_abi), theme, false);
         addDivider(activity, rowsContainer, theme.dividerColor, theme.dividerHeightPx);
 
         SignatureSection signatureSection = createSignatureSection(activity, rowsContainer, theme);
         addDivider(activity, rowsContainer, theme.dividerColor, theme.dividerHeightPx);
-        DetailRow pathRow = createDetailRow(activity, rowsContainer, "本地路径", theme, true);
+        DetailRow pathRow = createDetailRow(activity, rowsContainer, I18n.get(activity, R.string.hk_pkg_local_path), theme, true);
 
         scrollView.addView(rowsContainer);
         card.addView(scrollView);
@@ -585,7 +588,7 @@ public final class PackageInstallerHooks {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView labelView = createStyledTextView(activity, theme, theme.labelTextSizePx, theme.labelColor);
-        labelView.setText("签名");
+        labelView.setText(I18n.get(activity, R.string.hk_pkg_signature));
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -604,7 +607,7 @@ public final class PackageInstallerHooks {
         TextView arrowFallbackView = null;
         if (arrowView == null) {
             arrowFallbackView = createStyledTextView(activity, theme, theme.labelTextSizePx, theme.labelColor);
-            arrowFallbackView.setText("展开");
+            arrowFallbackView.setText(I18n.get(activity, R.string.hk_pkg_expand));
             LinearLayout.LayoutParams fallbackParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -628,7 +631,7 @@ public final class PackageInstallerHooks {
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
         DetailRow apkDigestRow = createDigestSubRow(activity, digestContainer, "SHA-256", theme);
-        DetailRow installedDigestRow = createDigestSubRow(activity, digestContainer, "已安装 SHA-256", theme);
+        DetailRow installedDigestRow = createDigestSubRow(activity, digestContainer, I18n.get(activity, R.string.hk_pkg_installed_sha256), theme);
 
         container.addView(headerRow);
         container.addView(digestContainer);
@@ -840,7 +843,7 @@ public final class PackageInstallerHooks {
         }
         views.activeToast = Toast.makeText(
                 views.activity,
-                copied ? "已复制" : "无法复制",
+                I18n.get(views.activity, copied ? R.string.hk_pkg_copied : R.string.hk_pkg_copy_failed),
                 Toast.LENGTH_SHORT);
         views.activeToast.show();
 
@@ -878,7 +881,8 @@ public final class PackageInstallerHooks {
                 views.signatureSection.arrowView.setRotation(targetRotation);
             }
         } else if (views.signatureSection.arrowFallbackView != null) {
-            views.signatureSection.arrowFallbackView.setText(expanded ? "收起" : "展开");
+            views.signatureSection.arrowFallbackView.setText(I18n.get(views.activity,
+                    expanded ? R.string.hk_pkg_collapse : R.string.hk_pkg_expand));
         }
     }
 
@@ -946,13 +950,13 @@ public final class PackageInstallerHooks {
         long newVersionCode = getVersionCodeCompat(newPkgInfo);
         String newRawVersion = formatRawVersion(newVersionName, newVersionCode);
         setCopyTarget(views.targetVersionRow.rowView,
-                CopyTarget.of("待安装版本", newRawVersion));
+                CopyTarget.of(I18n.get(views.activity, R.string.hk_pkg_target_version), newRawVersion));
 
         if (installedPkgInfo == null) {
             views.installedVersionRow.rowView.setVisibility(View.GONE);
             views.installedVersionDivider.setVisibility(View.GONE);
             setCopyTarget(views.installedVersionRow.rowView,
-                    CopyTarget.unavailable("当前版本"));
+                    CopyTarget.unavailable(I18n.get(views.activity, R.string.hk_pkg_current_version)));
             views.targetVersionRow.valueView.setText(newRawVersion);
             return;
         }
@@ -961,7 +965,7 @@ public final class PackageInstallerHooks {
         long installedVersionCode = getVersionCodeCompat(installedPkgInfo);
         String installedRawVersion = formatRawVersion(installedVersionName, installedVersionCode);
         setCopyTarget(views.installedVersionRow.rowView,
-                CopyTarget.of("当前版本", installedRawVersion));
+                CopyTarget.of(I18n.get(views.activity, R.string.hk_pkg_current_version), installedRawVersion));
 
         views.installedVersionRow.rowView.setVisibility(View.VISIBLE);
         views.installedVersionDivider.setVisibility(View.VISIBLE);
@@ -991,7 +995,7 @@ public final class PackageInstallerHooks {
 
         if (isDowngrade) {
             int start = targetDisplay.length();
-            targetDisplay.append("  降级安装");
+            targetDisplay.append("  ").append(I18n.get(views.activity, R.string.hk_pkg_downgrade));
             targetDisplay.setSpan(new ForegroundColorSpan(views.theme.warningColor),
                     start + 2, targetDisplay.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             targetDisplay.setSpan(new StyleSpan(Typeface.BOLD),
@@ -1003,7 +1007,7 @@ public final class PackageInstallerHooks {
     }
 
     private static String safeVersionName(PackageInfo pkgInfo) {
-        return TextUtils.isEmpty(pkgInfo.versionName) ? "未知" : pkgInfo.versionName;
+        return TextUtils.isEmpty(pkgInfo.versionName) ? I18n.get(R.string.hk_pkg_unknown) : pkgInfo.versionName;
     }
 
     @SuppressWarnings("deprecation")
@@ -1379,7 +1383,7 @@ public final class PackageInstallerHooks {
     private static void bindPendingPathRow(DetailViews views, String pendingText) {
         views.pathRow.valueView.setText(pendingText);
         setCopyTarget(views.pathRow.rowView,
-                CopyTarget.unavailable("本地路径"));
+                CopyTarget.unavailable(I18n.get(views.activity, R.string.hk_pkg_local_path)));
     }
 
     private static void bindPathRow(
@@ -1388,20 +1392,21 @@ public final class PackageInstallerHooks {
             Uri sourceUri,
             File apkFile,
             File stagedFile) {
+        String localPathLabel = I18n.get(views.activity, R.string.hk_pkg_local_path);
         if (!TextUtils.isEmpty(resolvedOriginalPath)) {
             views.pathRow.valueView.setText(resolvedOriginalPath);
-            setCopyTarget(views.pathRow.rowView, CopyTarget.of("本地路径", resolvedOriginalPath));
+            setCopyTarget(views.pathRow.rowView, CopyTarget.of(localPathLabel, resolvedOriginalPath));
             return;
         }
         if (apkFile != null) {
             String path = apkFile.getAbsolutePath();
             boolean isStaged = stagedFile != null
                     && (stagedFile == apkFile || path.equals(stagedFile.getAbsolutePath()));
-            setCopyTarget(views.pathRow.rowView, CopyTarget.of("本地路径", path));
+            setCopyTarget(views.pathRow.rowView, CopyTarget.of(localPathLabel, path));
             if (isStaged) {
                 SpannableStringBuilder sb = new SpannableStringBuilder(path);
                 int noteStart = sb.length();
-                sb.append("（暂存文件）");
+                sb.append(I18n.get(views.activity, R.string.hk_pkg_staged_file_note));
                 sb.setSpan(new ForegroundColorSpan(views.theme.labelColor),
                         noteStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 views.pathRow.valueView.setText(sb);
@@ -1413,12 +1418,12 @@ public final class PackageInstallerHooks {
         if (isContentUri(sourceUri)) {
             String uriText = sourceUri.toString();
             views.pathRow.valueView.setText(uriText);
-            setCopyTarget(views.pathRow.rowView, CopyTarget.of("本地路径", uriText));
+            setCopyTarget(views.pathRow.rowView, CopyTarget.of(localPathLabel, uriText));
             return;
         }
-        views.pathRow.valueView.setText("无本地 APK 文件");
+        views.pathRow.valueView.setText(I18n.get(views.activity, R.string.hk_pkg_no_local_apk));
         setCopyTarget(views.pathRow.rowView,
-                CopyTarget.unavailable("本地路径"));
+                CopyTarget.unavailable(localPathLabel));
     }
 
     private static Set<String> extractApkAbis(File apkFile) {
@@ -1456,10 +1461,10 @@ public final class PackageInstallerHooks {
 
     private static String formatAbiText(Set<String> abis) {
         if (abis == null) {
-            return "无法读取";
+            return I18n.get(R.string.hk_pkg_unreadable);
         }
         if (abis.isEmpty()) {
-            return "无原生库 (通用)";
+            return I18n.get(R.string.hk_pkg_no_native_libs);
         }
         return TextUtils.join(", ", abis);
     }
@@ -1610,22 +1615,25 @@ public final class PackageInstallerHooks {
                 section.installedDigestRow.rowView.setVisibility(View.GONE);
                 applySignatureHeader(
                         views,
-                        "无法读取签名",
+                        I18n.get(views.activity, R.string.hk_pkg_sig_unreadable),
                         false,
                         CopyTarget.unavailable("SHA-256"),
                         false);
                 return;
             }
-            bindSingleDigestSection(views, "已读取签名", apkHex);
+            bindSingleDigestSection(views, I18n.get(views.activity, R.string.hk_pkg_sig_loaded), apkHex);
             return;
         }
 
+        String targetShaLabel = I18n.get(views.activity, R.string.hk_pkg_target_sha256);
+        String installedShaLabel = I18n.get(views.activity, R.string.hk_pkg_installed_sha256);
         if (apkHex != null && installedHex != null) {
             if (apkDigests.equals(installedDigests)) {
                 bindSingleDigestSection(
                         views,
                         buildStyledStatusText(
-                                "一致", "（与已安装应用相同）",
+                                I18n.get(views.activity, R.string.hk_pkg_sig_match),
+                                I18n.get(views.activity, R.string.hk_pkg_sig_same_as_installed),
                                 views.theme.primaryAccentColor, views.theme.valueColor, true),
                         apkHex);
                 return;
@@ -1634,34 +1642,36 @@ public final class PackageInstallerHooks {
                     !apkSig.historyDigests.isEmpty() && apkSig.historyDigests.containsAll(installedDigests);
             CharSequence summaryText = rotationCompatible
                     ? buildStyledStatusText(
-                            "一致", "（证书轮换兼容）",
+                            I18n.get(views.activity, R.string.hk_pkg_sig_match),
+                            I18n.get(views.activity, R.string.hk_pkg_sig_rotation_compat),
                             views.theme.primaryAccentColor, views.theme.valueColor, true)
                     : buildStyledStatusText(
-                            "不一致（与已安装应用不同）", null,
+                            I18n.get(views.activity, R.string.hk_pkg_sig_mismatch), null,
                             views.theme.errorColor, views.theme.errorColor, true);
             int apkColor = rotationCompatible ? views.theme.valueColor : views.theme.errorColor;
-            bindDigestRow(section.apkDigestRow, "待安装 SHA-256", apkHex, "待安装 SHA-256", apkColor);
-            bindDigestRow(section.installedDigestRow, "已安装 SHA-256", installedHex, "已安装 SHA-256", views.theme.valueColor);
+            bindDigestRow(section.apkDigestRow, targetShaLabel, apkHex, targetShaLabel, apkColor);
+            bindDigestRow(section.installedDigestRow, installedShaLabel, installedHex, installedShaLabel, views.theme.valueColor);
             applySignatureHeader(
                     views,
                     summaryText,
                     true,
-                    CopyTarget.of("待安装 SHA-256", apkHex),
+                    CopyTarget.of(targetShaLabel, apkHex),
                     views.signatureExpanded);
             return;
         }
 
-        bindOptionalDigestRow(section.apkDigestRow, "待安装 SHA-256", apkHex, views.theme);
-        bindOptionalDigestRow(section.installedDigestRow, "已安装 SHA-256", installedHex, views.theme);
+        bindOptionalDigestRow(section.apkDigestRow, targetShaLabel, apkHex, views.theme);
+        bindOptionalDigestRow(section.installedDigestRow, installedShaLabel, installedHex, views.theme);
         CopyTarget headerCopyTarget = apkHex != null
-                ? CopyTarget.of("待安装 SHA-256", apkHex)
+                ? CopyTarget.of(targetShaLabel, apkHex)
                 : (installedHex != null
-                        ? CopyTarget.of("已安装 SHA-256", installedHex)
+                        ? CopyTarget.of(installedShaLabel, installedHex)
                         : CopyTarget.unavailable("SHA-256"));
         applySignatureHeader(
                 views,
                 buildStyledStatusText(
-                        "无法比对", "（签名信息不完整）",
+                        I18n.get(views.activity, R.string.hk_pkg_sig_cannot_compare),
+                        I18n.get(views.activity, R.string.hk_pkg_sig_incomplete),
                         views.theme.warningColor, views.theme.labelColor, true),
                 apkHex != null || installedHex != null,
                 headerCopyTarget,
@@ -1694,7 +1704,7 @@ public final class PackageInstallerHooks {
         }
         digestRow.rowView.setVisibility(View.VISIBLE);
         digestRow.labelView.setText(label);
-        digestRow.valueView.setText("未知");
+        digestRow.valueView.setText(I18n.get(R.string.hk_pkg_unknown));
         digestRow.valueView.setTextColor(theme.labelColor);
         setCopyTarget(digestRow.rowView, CopyTarget.unavailable(label));
     }

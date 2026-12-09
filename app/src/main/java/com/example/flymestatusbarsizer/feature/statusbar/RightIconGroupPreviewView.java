@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.statusbar;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPainter;
@@ -214,8 +216,8 @@ public final class RightIconGroupPreviewView extends View {
         bottomStatusStripRect.set(panelRect.left + dp(12), panelRect.top + dp(104),
                 panelRect.right - dp(12), panelRect.top + dp(142));
 
-        drawStatusStripLabel(canvas, topStatusStripRect, "单卡信号");
-        drawStatusStripLabel(canvas, bottomStatusStripRect, "双卡合一");
+        drawStatusStripLabel(canvas, topStatusStripRect, I18n.get(R.string.ed_right_preview_single_sim));
+        drawStatusStripLabel(canvas, bottomStatusStripRect, I18n.get(R.string.ed_signal_merged_dual_sim));
         drawStatusStrip(canvas, topStatusStripRect, false);
         drawStatusStrip(canvas, bottomStatusStripRect, true);
         drawPreviewNotes(canvas);
@@ -303,7 +305,7 @@ public final class RightIconGroupPreviewView extends View {
         hintPaint.setColor(Color.argb(215, 255, 255, 255));
         hintPaint.setTextSize(dp(13));
         float firstLineY = panelRect.bottom - dp(28);
-        canvas.drawText("预览会同步显示电池、信号和 Wi-Fi，方便一起看比例和位置", panelRect.centerX(), firstLineY, hintPaint);
+        canvas.drawText(I18n.get(R.string.ed_right_preview_notes), panelRect.centerX(), firstLineY, hintPaint);
     }
 
     private static int resolveBatteryTextColor(int tintColor) {

@@ -36,6 +36,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -207,7 +208,8 @@ public final class TargetsEditorDialog {
         contentTypes.clear();
         contentTypes.addAll(dataSource.getContentTypes(activity));
         if (contentTypes.isEmpty()) {
-            contentTypes.add(new ResolverTargetsUiApi.ContentType("default", "默认 / 其他", "默认", true));
+            contentTypes.add(new ResolverTargetsUiApi.ContentType(
+                    "default", I18n.get(R.string.nsl_common_default_other), I18n.get(R.string.nsl_common_default), true));
         }
         defaultType = contentTypes.get(0);
         for (ResolverTargetsUiApi.ContentType type : contentTypes) {
@@ -234,7 +236,7 @@ public final class TargetsEditorDialog {
         root.setBackgroundColor(activity.surfaceColor());
 
         LinearLayout titleRow = row();
-        ImageView back = iconButton(R.drawable.ic_settings_back, "返回");
+        ImageView back = iconButton(R.drawable.ic_settings_back, I18n.get(R.string.nsl_common_back));
         activity.setTapClickListener(back, v -> requestClose());
         titleRow.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout heading = column();
@@ -246,17 +248,17 @@ public final class TargetsEditorDialog {
         changes.setSingleLine(true);
         heading.addView(changes);
         titleRow.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        byApp = iconButton(R.drawable.ic_share_apps, "按应用管理");
+        byApp = iconButton(R.drawable.ic_share_apps, I18n.get(R.string.nsl_targets_manage_by_app));
         byApp.setPadding(dp(10), dp(12), dp(10), dp(12));
         byApp.setEnabled(false);
         byApp.setAlpha(0.4f);
         activity.setTapClickListener(byApp, v -> openAppManager());
         titleRow.addView(byApp, new LinearLayout.LayoutParams(dp(44), dp(48)));
-        ImageView more = iconButton(R.drawable.ic_settings_more, "更多操作");
+        ImageView more = iconButton(R.drawable.ic_settings_more, I18n.get(R.string.nsl_common_more_actions));
         more.setPadding(dp(10), dp(12), dp(10), dp(12));
         activity.setTapClickListener(more, v -> showMoreMenu());
         titleRow.addView(more, new LinearLayout.LayoutParams(dp(44), dp(48)));
-        save = iconButton(R.drawable.ic_share_save, "保存所有类型的修改");
+        save = iconButton(R.drawable.ic_share_save, I18n.get(R.string.nsl_targets_save_all_desc));
         save.setPadding(dp(10), dp(12), dp(10), dp(12));
         save.setEnabled(false);
         save.setAlpha(0.4f);
@@ -298,10 +300,10 @@ public final class TargetsEditorDialog {
         profileRow = row();
         profileRow.setPadding(dp(12), dp(4), dp(8), dp(4));
         profileRow.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
-        profileStatus = text("沿用默认", 12, activity.subtextColor());
+        profileStatus = text(I18n.get(R.string.nsl_targets_inherit_default), 12, activity.subtextColor());
         profileRow.addView(profileStatus, new LinearLayout.LayoutParams(0, -2, 1));
         independent = new Switch(activity);
-        independent.setText("单独设置此类型");
+        independent.setText(I18n.get(R.string.nsl_targets_independent_toggle));
         independent.setTextColor(activity.textColor());
         independent.setTextSize(12);
         independent.setMinHeight(dp(36));
@@ -343,7 +345,7 @@ public final class TargetsEditorDialog {
             return true;
         });
         searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        clearSearch = iconButton(R.drawable.ic_share_clear, "清空搜索");
+        clearSearch = iconButton(R.drawable.ic_share_clear, I18n.get(R.string.nsl_common_clear_search));
         clearSearch.setVisibility(View.INVISIBLE);
         activity.setTapClickListener(clearSearch, v -> search.setText(""));
         searchRow.addView(clearSearch, new LinearLayout.LayoutParams(dp(36), dp(36)));
@@ -362,10 +364,10 @@ public final class TargetsEditorDialog {
         filterTabs.setBackground(activity.roundRect(activity.surfaceSoftColor(), 10));
         filterTabs.setPadding(dp(2), dp(2), dp(2), dp(2));
 
-        shownTab = button("显示中 0", false);
-        hiddenTab = button("已隐藏 0", false);
-        shownTab.setContentDescription("查看显示中的入口");
-        hiddenTab.setContentDescription("查看已隐藏的入口");
+        shownTab = button(I18n.get(R.string.nsl_targets_tab_shown, 0), false);
+        hiddenTab = button(I18n.get(R.string.nsl_targets_tab_hidden, 0), false);
+        shownTab.setContentDescription(I18n.get(R.string.nsl_targets_tab_shown_desc));
+        hiddenTab.setContentDescription(I18n.get(R.string.nsl_targets_tab_hidden_desc));
         shownTab.setMinHeight(dp(30));
         hiddenTab.setMinHeight(dp(30));
         shownTab.setTextSize(12);
@@ -403,10 +405,10 @@ public final class TargetsEditorDialog {
         countLp.setMarginStart(dp(8));
         progressHeader.addView(scanProgressCount, countLp);
 
-        cancelScan = text("取消", 12, activity.primaryColor());
+        cancelScan = text(I18n.get(R.string.nsl_common_cancel), 12, activity.primaryColor());
         cancelScan.setTypeface(null, Typeface.BOLD);
         cancelScan.setPadding(dp(10), dp(4), dp(4), dp(4));
-        cancelScan.setContentDescription("取消当前扫描");
+        cancelScan.setContentDescription(I18n.get(R.string.nsl_targets_cancel_scan_desc));
         activity.setTapClickListener(cancelScan, v -> cancelCurrentScan());
         LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(-2, -2);
         cancelLp.setMarginStart(dp(4));
@@ -448,7 +450,7 @@ public final class TargetsEditorDialog {
         undoMessage = text("", 12, activity.textColor());
         undoMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         undoBar.addView(undoMessage, new LinearLayout.LayoutParams(-2, -2));
-        TextView undo = button("撤销", false);
+        TextView undo = button(I18n.get(R.string.nsl_common_undo), false);
         undo.setMinHeight(dp(36));
         undo.setTextSize(12);
         undo.setPadding(dp(10), dp(4), dp(10), dp(4));
@@ -665,11 +667,13 @@ public final class TargetsEditorDialog {
     }
 
     private void finishScanCancelled(ScanToken token) {
-        finishScanAborted(token, "已取消扫描，可在更多中重新扫描", "已取消扫描\n可在更多中重新扫描");
+        finishScanAborted(token,
+                I18n.get(R.string.nsl_targets_scan_cancelled_status),
+                I18n.get(R.string.nsl_targets_scan_cancelled_empty));
     }
 
     private void finishScanFailed(ScanToken token) {
-        finishScanAborted(token, "扫描失败，可在更多中重新扫描", config.scanErrorEmpty);
+        finishScanAborted(token, I18n.get(R.string.nsl_targets_scan_failed_status), config.scanErrorEmpty);
     }
 
     private void finishScanAborted(ScanToken token, String statusText, String emptyText) {
@@ -732,7 +736,9 @@ public final class TargetsEditorDialog {
         profileRow.setVisibility(selected.isDefault ? View.GONE : View.VISIBLE);
         boolean hasOverride = overrides.containsKey(selected.id);
         independent.setChecked(hasOverride);
-        profileStatus.setText(hasOverride ? "独立配置" : "沿用默认");
+        profileStatus.setText(I18n.get(hasOverride
+                ? R.string.nsl_targets_independent_status
+                : R.string.nsl_targets_inherit_default));
         updatingSelection = false;
         search.setText("");
         render();
@@ -753,21 +759,23 @@ public final class TargetsEditorDialog {
                     : " " + trim(target.label) + " " + trim(target.appName));
             if (haystack.toLowerCase(Locale.ROOT).contains(query)) visible.add(component);
         }
-        shownTab.setText("显示中 " + (draft.components().size() - hiddenCount));
-        hiddenTab.setText("已隐藏 " + hiddenCount);
+        shownTab.setText(I18n.get(R.string.nsl_targets_tab_shown, draft.components().size() - hiddenCount));
+        hiddenTab.setText(I18n.get(R.string.nsl_targets_tab_hidden, hiddenCount));
         updateTabs();
-        String hint = !editable() ? "沿用默认 · 开启独立后可调"
-                : !query.isEmpty() ? "已找到 " + visible.size() + " 个"
-                : showHidden ? "点击入口恢复显示"
-                : (draft.hasFixedOrder() ? "自定义排序" : "系统排序") + " · 长按拖动";
+        String hint = !editable() ? I18n.get(R.string.nsl_targets_hint_inherit)
+                : !query.isEmpty() ? I18n.get(R.string.nsl_targets_hint_found, visible.size())
+                : showHidden ? I18n.get(R.string.nsl_targets_hint_hidden)
+                : I18n.get(draft.hasFixedOrder()
+                        ? R.string.nsl_targets_hint_custom_order
+                        : R.string.nsl_targets_hint_system_order);
         ResolverTargetsUiApi.CatalogSnapshot snapshot = catalogs.get(selected.id);
         if (snapshot != null && !snapshot.systemOrderAvailable && !draft.hasFixedOrder()) {
-            hint = "系统查询顺序 · 长按拖动";
+            hint = I18n.get(R.string.nsl_targets_hint_query_order);
         }
         status.setText(hint);
-        empty.setText(!query.isEmpty() ? "没有找到匹配的入口\n试试应用名称，或清空搜索"
-                : showHidden ? "没有隐藏的入口\n在显示中点击入口即可隐藏"
-                : hiddenCount > 0 ? "没有显示中的入口\n可前往已隐藏恢复入口"
+        empty.setText(!query.isEmpty() ? I18n.get(R.string.nsl_targets_empty_search)
+                : showHidden ? I18n.get(R.string.nsl_targets_empty_hidden)
+                : hiddenCount > 0 ? I18n.get(R.string.nsl_targets_empty_all_hidden)
                 : config.noTargetsEmpty);
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
@@ -798,7 +806,7 @@ public final class TargetsEditorDialog {
 
     private void updateSaveState() {
         boolean changed = dirty();
-        changes.setText(changed ? "未保存 · 保存全部修改" : "一次保存所有类型");
+        changes.setText(I18n.get(changed ? R.string.nsl_targets_unsaved : R.string.nsl_targets_save_all_hint));
         changes.setTextColor(changed ? activity.primaryColor() : activity.subtextColor());
         save.setEnabled(draft != null && !loading && changed);
         save.setAlpha(save.isEnabled() ? 1f : 0.4f);
@@ -818,10 +826,10 @@ public final class TargetsEditorDialog {
             return;
         }
         exitPrompt = new AlertDialog.Builder(activity).setTitle(config.exitTitle)
-                .setMessage("所有类型的修改尚未保存。")
-                .setPositiveButton("保存", (d, which) -> save())
-                .setNegativeButton("放弃修改", (d, which) -> dialog.dismiss())
-                .setNeutralButton("继续编辑", null).create();
+                .setMessage(I18n.get(R.string.nsl_targets_exit_msg))
+                .setPositiveButton(I18n.get(R.string.nsl_common_save), (d, which) -> save())
+                .setNegativeButton(I18n.get(R.string.nsl_targets_discard), (d, which) -> dialog.dismiss())
+                .setNeutralButton(I18n.get(R.string.nsl_targets_keep_editing), null).create();
         exitPrompt.show();
         updateSaveState();
     }
@@ -829,7 +837,7 @@ public final class TargetsEditorDialog {
     private boolean canReorder() {
         if (draft == null || !editable() || showHidden) return false;
         if (!search.getText().toString().trim().isEmpty()) {
-            activity.showToast("请先清空搜索，再调整顺序");
+            activity.showToast(I18n.get(R.string.nsl_targets_clear_search_to_reorder));
             return false;
         }
         return true;
@@ -843,22 +851,22 @@ public final class TargetsEditorDialog {
                 targetName(component, target, config.entryFallbackLabel),
                 appName(target));
         if (!editable()) {
-            body.addView(text("此类型沿用默认配置，开启单独设置后可编辑。", 14, activity.subtextColor()),
+            body.addView(text(I18n.get(R.string.nsl_targets_sheet_inherit_msg), 14, activity.subtextColor()),
                     activity.matchWrapWithTop(8));
-            sheetAction(body, "单独设置此类型", true, () -> independent.setChecked(true));
+            sheetAction(body, I18n.get(R.string.nsl_targets_independent_toggle), true, () -> independent.setChecked(true));
         } else {
-            sheetAction(body, hidden ? "恢复显示" : "隐藏此入口", true,
+            sheetAction(body, I18n.get(hidden ? R.string.nsl_targets_restore_shown : R.string.nsl_targets_hide_entry), true,
                     () -> setHidden(component, !hidden));
             if (!hidden) {
                 boolean sortable = search.getText().toString().trim().isEmpty();
                 int index = visible.indexOf(component);
-                sheetAction(body, "移到顶部", sortable && index > 0, () -> moveInVisible(component, 0));
-                sheetAction(body, "向上移动", sortable && index > 0, () -> moveInVisible(component, 1));
-                sheetAction(body, "向下移动", sortable && index >= 0 && index < visible.size() - 1,
+                sheetAction(body, I18n.get(R.string.nsl_targets_move_top), sortable && index > 0, () -> moveInVisible(component, 0));
+                sheetAction(body, I18n.get(R.string.nsl_targets_move_up), sortable && index > 0, () -> moveInVisible(component, 1));
+                sheetAction(body, I18n.get(R.string.nsl_targets_move_down), sortable && index >= 0 && index < visible.size() - 1,
                         () -> moveInVisible(component, 2));
-                sheetAction(body, "移到底部", sortable && index >= 0 && index < visible.size() - 1,
+                sheetAction(body, I18n.get(R.string.nsl_targets_move_bottom), sortable && index >= 0 && index < visible.size() - 1,
                         () -> moveInVisible(component, 3));
-                body.addView(text(sortable ? config.reorderNote : "清空搜索后可调整顺序",
+                body.addView(text(sortable ? config.reorderNote : I18n.get(R.string.nsl_targets_clear_search_reorder_note),
                         12, activity.subtextColor()), activity.matchWrapWithTop(8));
             }
         }
@@ -882,7 +890,7 @@ public final class TargetsEditorDialog {
         TargetsEditorDraft edited = draft;
         draft.setHidden(component, hidden);
         render();
-        showUndo(hidden ? "已隐藏此入口" : "已恢复显示", () -> {
+        showUndo(I18n.get(hidden ? R.string.nsl_targets_hidden_undo : R.string.nsl_targets_restored_undo), () -> {
             if (draft != edited || !editable()) return;
             draft.setHidden(component, before);
             render();
@@ -917,10 +925,10 @@ public final class TargetsEditorDialog {
         clearDrag();
         if (!editable()) {
             new AlertDialog.Builder(activity)
-                    .setTitle("开启单独设置？")
-                    .setMessage("此类型沿用默认配置，开启单独设置后可按应用管理。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("开启并管理", (d, which) -> {
+                    .setTitle(I18n.get(R.string.nsl_targets_enable_custom_title))
+                    .setMessage(I18n.get(R.string.nsl_targets_enable_custom_msg))
+                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.nsl_targets_enable_and_manage), (d, which) -> {
                         independent.setChecked(true);
                         showAppManager();
                     }).show();
@@ -931,7 +939,7 @@ public final class TargetsEditorDialog {
 
     private void showAppManager() {
         if ((appManager != null && appManager.isShowing()) || !editable()) return;
-        String typeLabel = selected.isDefault ? "默认" : selected.label;
+        String typeLabel = selected.isDefault ? I18n.get(R.string.nsl_common_default) : selected.label;
         appManager = new TargetsAppManagerDialog(
                 activity,
                 typeLabel,
@@ -944,16 +952,16 @@ public final class TargetsEditorDialog {
     }
 
     private void showMoreMenu() {
-        LinearLayout body = newSheet(config.moreTitle, "当前类型：" + selected.label);
-        TextView rescan = sheetAction(body, "重新扫描", !loading, this::load);
-        sheetSwitch(body, "读取应用清单入口",
+        LinearLayout body = newSheet(config.moreTitle, I18n.get(R.string.nsl_targets_current_type, selected.label));
+        TextView rescan = sheetAction(body, I18n.get(R.string.nsl_targets_rescan), !loading, this::load);
+        sheetSwitch(body, I18n.get(R.string.nsl_targets_read_manifests),
                 dataSource.isReadManifestEntriesEnabled(activity),
                 checked -> {
                     dataSource.setReadManifestEntriesEnabled(activity, checked);
                     restartScan();
                     if (refreshSheet != null) refreshSheet.run();
                 });
-        TextView restoreOrder = sheetAction(body, "恢复系统排序",
+        TextView restoreOrder = sheetAction(body, I18n.get(R.string.nsl_targets_restore_order),
                 draft != null && editable() && draft.hasFixedOrder(), () -> {
             if (loading || draft == null || !editable()) return;
             dismissUndo();
@@ -961,22 +969,22 @@ public final class TargetsEditorDialog {
             search.setText("");
             render();
             list.setSelection(0);
-            activity.showToast("已恢复系统排序，隐藏设置保留，点击保存生效");
+            activity.showToast(I18n.get(R.string.nsl_targets_restore_order_toast));
         });
-        body.addView(text("恢复系统排序会保留隐藏设置", 12, activity.subtextColor()));
-        TextView resetType = sheetAction(body, "重置当前类型", draft != null && !loading, () -> {
+        body.addView(text(I18n.get(R.string.nsl_targets_restore_order_note), 12, activity.subtextColor()));
+        TextView resetType = sheetAction(body, I18n.get(R.string.nsl_targets_reset_type), draft != null && !loading, () -> {
             if (loading || draft == null) return;
-            new AlertDialog.Builder(activity).setTitle("重置" + selected.label + "配置？")
-                    .setMessage(selected.isDefault
-                            ? "清除默认配置的排序和隐藏设置，沿用默认的类型也会同步变化。独立配置与总开关不受影响。点击保存后生效。"
-                            : "此类型将重新沿用默认配置，其他类型与总开关不受影响。点击保存后生效。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("重置", (d, which) -> resetSelected()).show();
+            new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.nsl_targets_reset_type_title, selected.label))
+                    .setMessage(I18n.get(selected.isDefault
+                            ? R.string.nsl_targets_reset_default_msg
+                            : R.string.nsl_targets_reset_override_msg))
+                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.nsl_common_reset), (d, which) -> resetSelected()).show();
         });
-        sheetAction(body, "使用说明", true, () -> new AlertDialog.Builder(activity)
+        sheetAction(body, I18n.get(R.string.nsl_targets_help), true, () -> new AlertDialog.Builder(activity)
                 .setTitle(config.helpTitle)
                 .setMessage(config.helpMessage)
-                .setPositiveButton("知道了", null).show());
+                .setPositiveButton(I18n.get(R.string.nsl_common_got_it), null).show());
         refreshSheet = () -> {
             setSheetActionAvailable(rescan, !loading);
             setSheetActionAvailable(restoreOrder, draft != null && editable() && draft.hasFixedOrder());
@@ -1059,7 +1067,7 @@ public final class TargetsEditorDialog {
     }
 
     private void showSheet(LinearLayout body) {
-        TextView cancel = button("取消", false);
+        TextView cancel = button(I18n.get(R.string.nsl_common_cancel), false);
         cancel.setMinHeight(dp(48));
         activity.setTapClickListener(cancel, v -> dismissSheet());
         body.addView(cancel, activity.matchWrapWithTop(12));
@@ -1200,7 +1208,7 @@ public final class TargetsEditorDialog {
     }
 
     public static String targetName(String component, ResolverTargetsUiApi.Target target, String fallback) {
-        if (target == null) return "不可用入口";
+        if (target == null) return I18n.get(R.string.nsl_targets_unavailable_entry);
         String comp = trim(component).isEmpty() ? trim(target.component) : trim(component);
         String label = trim(target.label);
         String appName = trim(target.appName);
@@ -1221,7 +1229,7 @@ public final class TargetsEditorDialog {
         String readable = readableActivityName(relativeClass, appName);
         if (!readable.isEmpty()) return readable;
         String safeFallback = trim(fallback);
-        return safeFallback.isEmpty() ? "入口" : safeFallback;
+        return safeFallback.isEmpty() ? I18n.get(R.string.nsl_targets_entry_generic) : safeFallback;
     }
 
     static String readableComponentSuffix(String component, String appName) {
@@ -1285,12 +1293,12 @@ public final class TargetsEditorDialog {
     }
 
     private String appName(ResolverTargetsUiApi.Target target) {
-        if (target == null) return "未检测到应用";
+        if (target == null) return I18n.get(R.string.nsl_targets_no_app_detected);
         String name = trim(target.appName);
         String comp = trim(target.component);
         int slash = comp.indexOf('/');
         String pkg = slash > 0 ? comp.substring(0, slash) : "";
-        return name.isEmpty() || (!pkg.isEmpty() && name.equals(pkg)) ? "应用" : name;
+        return name.isEmpty() || (!pkg.isEmpty() && name.equals(pkg)) ? I18n.get(R.string.nsl_common_app) : name;
     }
 
     private final class TargetAdapter extends BaseAdapter {
@@ -1322,8 +1330,9 @@ public final class TargetsEditorDialog {
             cell.app.setAlpha(isHidden ? 0.45f : 1f);
             cell.function.setText(name);
             cell.app.setText(app);
-            cell.setContentDescription(name + "，" + app + (isHidden
-                    ? "，已隐藏，点击管理" : "，点击管理，长按拖动排序"));
+            cell.setContentDescription(I18n.get(isHidden
+                    ? R.string.nsl_targets_cell_desc_hidden
+                    : R.string.nsl_targets_cell_desc_shown, name, app));
             cell.setEnabled(!loading);
             activity.setTapClickListener(cell, v -> showTargetMenu(component));
             cell.setOnLongClickListener(v -> startDrag(v, component));

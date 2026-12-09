@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.PendingIntent;
 import android.content.Context;
@@ -936,16 +938,16 @@ final class ClockDetailMediaProvider {
     private static CharSequence describePlaybackState(int playbackState) {
         switch (playbackState) {
             case PlaybackState.STATE_PAUSED:
-                return "已暂停";
+                return I18n.get(R.string.hk_media_state_paused);
             case PlaybackState.STATE_BUFFERING:
             case PlaybackState.STATE_CONNECTING:
-                return "连接中";
+                return I18n.get(R.string.hk_media_state_connecting);
             case PlaybackState.STATE_FAST_FORWARDING:
-                return "快进中";
+                return I18n.get(R.string.hk_media_state_ff);
             case PlaybackState.STATE_REWINDING:
-                return "快退中";
+                return I18n.get(R.string.hk_media_state_rw);
             default:
-                return "播放中";
+                return I18n.get(R.string.hk_media_state_playing);
         }
     }
 

@@ -49,6 +49,7 @@ import com.example.flymestatusbarsizer.feature.onehanded.OneStepTaskAccess;
 import com.example.flymestatusbarsizer.feature.tasks.RecentTaskCard;
 import com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper;
 import com.example.flymestatusbarsizer.util.HapticFeedbackUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -299,7 +300,7 @@ public final class RecentTaskSwitcher {
             listContainer.addView(loadingView,
                     new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
             emptyView = new TextView(context);
-            emptyView.setText("没有最近任务");
+            emptyView.setText(I18n.get(context, R.string.hk_ts_no_recent_tasks));
             emptyView.setTextColor(paletteColor(0xff777777, 0xffb8bec3));
             emptyView.setTextSize(14);
             emptyView.setGravity(Gravity.CENTER);
@@ -311,7 +312,7 @@ public final class RecentTaskSwitcher {
             View spacer = new View(context);
             footer.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
             closeAllButton = new TextView(context);
-            closeAllButton.setText("全部关闭");
+            closeAllButton.setText(I18n.get(context, R.string.hk_ts_close_all));
             closeAllButton.setTextSize(11);
             closeAllButton.setTextColor(accentColor());
             closeAllButton.setGravity(Gravity.CENTER);
@@ -383,6 +384,8 @@ public final class RecentTaskSwitcher {
             windowManager.updateViewLayout(root, windowParams);
             updatePanelLayout();
             updateDarkMode(context.getResources().getConfiguration());
+            emptyView.setText(I18n.get(context, R.string.hk_ts_no_recent_tasks));
+            closeAllButton.setText(I18n.get(context, R.string.hk_ts_close_all));
             applyPendingTasks();
             if (sideChanged || rowsDirty) renderRows();
             rows.stopScroll();
@@ -665,7 +668,7 @@ public final class RecentTaskSwitcher {
                     if (appLabel != null && appLabel.length() > 0) label = appLabel.toString();
                 } catch (Exception ignored) { }
             }
-            if (label.equals(card.component.getPackageName())) label = "未命名应用";
+            if (label.equals(card.component.getPackageName())) label = I18n.get(context, R.string.hk_ts_unnamed_app);
             try { icon = pm.getActivityIcon(card.component); }
             catch (Exception ignored) {
                 try { icon = pm.getApplicationIcon(card.component.getPackageName()); }
@@ -736,7 +739,7 @@ public final class RecentTaskSwitcher {
                 name.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 name.setMinHeight(0);
                 name.setPadding(dp(4), 0, dp(4), 0);
-                name.setTooltipText("长按锁定或解锁");
+                name.setTooltipText(I18n.get(context, R.string.hk_ts_long_press_lock));
                 nameSlot.setMinimumWidth(0);
                 nameSlot.setMinimumHeight(0);
                 nameSlot.addView(name,
@@ -763,7 +766,7 @@ public final class RecentTaskSwitcher {
                 miniWindow.setMinimumWidth(0);
                 miniWindow.setMinimumHeight(0);
                 miniWindow.setPadding(dp(5), dp(5), dp(5), dp(5));
-                miniWindow.setTooltipText("以小窗打开");
+                miniWindow.setTooltipText(I18n.get(context, R.string.hk_ts_open_floating));
                 miniWindow.setBackground(new RippleDrawable(
                         ColorStateList.valueOf(paletteColor(0x18000000, 0x20ffffff)), null, null));
                 setModuleIcon(miniWindow, R.drawable.ic_task_window, android.R.drawable.ic_menu_view);
@@ -851,7 +854,7 @@ public final class RecentTaskSwitcher {
                     holder.hasBoundAction = true;
                     holder.boundLocked = locked;
                 }
-                holder.miniWindow.setContentDescription("以小窗打开" + entry.label);
+                holder.miniWindow.setContentDescription(I18n.get(context, R.string.hk_ts_open_floating_app, entry.label));
                 if (!holder.arranged || holder.arrangedFromLeft != fromLeft) {
                     holder.arranged = true;
                     holder.arrangedFromLeft = fromLeft;
@@ -910,7 +913,7 @@ public final class RecentTaskSwitcher {
                                 taskHolder.icon.setImageDrawable(entry.icon == null
                                         ? context.getDrawable(android.R.drawable.sym_def_app_icon)
                                         : entry.icon);
-                                taskHolder.miniWindow.setContentDescription("以小窗打开" + entry.label);
+                                taskHolder.miniWindow.setContentDescription(I18n.get(context, R.string.hk_ts_open_floating_app, entry.label));
                             }
                         }
                     } else if (index >= 0) {
@@ -1015,12 +1018,12 @@ public final class RecentTaskSwitcher {
             int resource;
             if (locked) {
                 resource = R.drawable.ic_task_lock;
-                button.setContentDescription("已锁定应用");
-                button.setTooltipText("已锁定");
+                button.setContentDescription(I18n.get(context, R.string.hk_ts_app_locked_desc));
+                button.setTooltipText(I18n.get(context, R.string.hk_ts_locked));
             } else {
                 resource = R.drawable.ic_task_close;
-                button.setContentDescription("关闭任务");
-                button.setTooltipText("关闭任务");
+                button.setContentDescription(I18n.get(context, R.string.hk_ts_close_task));
+                button.setTooltipText(I18n.get(context, R.string.hk_ts_close_task));
             }
             setModuleIcon(button, resource, android.R.drawable.ic_menu_close_clear_cancel);
         }
@@ -1037,7 +1040,7 @@ public final class RecentTaskSwitcher {
                     MAIN.post(() -> {
                         if (!isCurrent()) return;
                         button.setEnabled(true);
-                        Toast.makeText(context, "无法打开小窗", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, I18n.get(context, R.string.hk_cannot_open_floating_window), Toast.LENGTH_SHORT).show();
                     });
                 }
             });
@@ -1124,7 +1127,7 @@ public final class RecentTaskSwitcher {
             if (pendingTaskRemoval != pending) return;
             if (pending.failed) {
                 restoreTaskRow(pending);
-                Toast.makeText(context, "关闭任务失败", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, I18n.get(context, R.string.hk_ts_close_task_failed), Toast.LENGTH_SHORT).show();
                 return;
             }
             entries.remove(pending.entry);
@@ -1185,7 +1188,7 @@ public final class RecentTaskSwitcher {
                     if (isCurrent()) closeAllButton.setEnabled(true);
                     loadTasksAsync();
                     if (cleanupFailed && isCurrent()) {
-                        Toast.makeText(context, "全部任务关闭失败", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, I18n.get(context, R.string.hk_ts_close_all_failed), Toast.LENGTH_SHORT).show();
                     }
                 });
             });

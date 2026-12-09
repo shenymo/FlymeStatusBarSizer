@@ -2,6 +2,9 @@ package com.example.flymestatusbarsizer.feature.onehanded;
 
 import android.graphics.Rect;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.util.List;
 
 /**
@@ -133,10 +136,10 @@ final class OneStepLandscapeWindow {
     }
 
     String emptyText() {
-        return "拖入应用 · 横屏运行";
+        return I18n.get(R.string.hk_ws_landscape_empty_text);
     }
 
     String emptyDescription() {
-        return "横屏窗口，长按应用图标拖入此处";
+        return I18n.get(R.string.hk_ws_landscape_empty_desc);
     }
 }

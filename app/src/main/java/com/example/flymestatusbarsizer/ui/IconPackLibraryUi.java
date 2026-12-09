@@ -23,6 +23,7 @@ import android.widget.TextView;
 
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 /**
  * Shared Material 3 / Flyme UI primitives for all status bar icon pack / library screens
@@ -122,7 +123,7 @@ final class IconPackLibraryUi {
 
         LinearLayout header = buildHeader(activity, dialog, title);
         if (onOnlineLibrary != null) {
-            TextView online = headerPillButton(activity, "在线图标库", false, onOnlineLibrary);
+            TextView online = headerPillButton(activity, I18n.get(R.string.ed_online_icon_library), false, onOnlineLibrary);
             LinearLayout.LayoutParams onlineLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, activity.dp(36));
             onlineLp.setMarginStart(activity.dp(8));
@@ -152,7 +153,7 @@ final class IconPackLibraryUi {
         sectionRow.addView(countView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView hintView = new TextView(activity);
-        hintView.setText("点击即可切换");
+        hintView.setText(I18n.get(R.string.ed_tap_to_switch));
         hintView.setTextSize(12);
         hintView.setTextColor(activity.subtextColor());
         sectionRow.addView(hintView, new LinearLayout.LayoutParams(
@@ -190,7 +191,7 @@ final class IconPackLibraryUi {
         back.setImageResource(R.drawable.ic_settings_back);
         back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setContentDescription("返回");
+        back.setContentDescription(I18n.get(R.string.ed_back));
         activity.setTapClickListener(back, v -> dialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
 
@@ -322,7 +323,7 @@ final class IconPackLibraryUi {
 
         if (selected) {
             TextView activeChip = new TextView(activity);
-            activeChip.setText("使用中");
+            activeChip.setText(I18n.get(R.string.ed_in_use));
             activeChip.setTextSize(10);
             activeChip.setTypeface(MEDIUM);
             activeChip.setTextColor(onPrimaryColor(activity));
@@ -383,7 +384,7 @@ final class IconPackLibraryUi {
             more.setImageTintList(ColorStateList.valueOf(
                     selected ? activity.primaryDeepColor() : activity.subtextColor()));
             more.setScaleType(ImageView.ScaleType.CENTER);
-            more.setContentDescription(name + "，更多操作");
+            more.setContentDescription(I18n.get(R.string.ed_more_actions_cd, name));
             activity.setTapClickListener(more, v -> onMore.run());
             card.addView(more, new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
         } else {
@@ -499,8 +500,8 @@ final class IconPackLibraryUi {
     }
 
     static String sourceTag(boolean builtIn, String id) {
-        if (builtIn) return "内置";
-        if (id != null && id.startsWith("online:")) return "在线下载";
-        return "自定义";
+        if (builtIn) return I18n.get(R.string.ed_tag_builtin);
+        if (id != null && id.startsWith("online:")) return I18n.get(R.string.ed_tag_online);
+        return I18n.get(R.string.ed_tag_custom);
     }
 }

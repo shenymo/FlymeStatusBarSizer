@@ -12,7 +12,9 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.widget.LinearLayout;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 /** Owns a touch-through marker on the app window for the lifetime of this settings page. */
 public final class AssistantGesturePreviewLayout extends LinearLayout {
@@ -149,10 +151,14 @@ public final class AssistantGesturePreviewLayout extends LinearLayout {
         private void drawSide(Canvas canvas, boolean leftEdge, float top, float bottom,
                 float shortCenter, float longCenter) {
             drawDistance(canvas, leftEdge, top, bottom, shortCenter, distanceDp,
-                    (leftEdge ? "左侧近距离 " : "右侧近距离 ") + distanceDp + "dp", linePaint);
+                    I18n.get(getContext(), leftEdge
+                            ? R.string.hk_gesture_preview_left_near
+                            : R.string.hk_gesture_preview_right_near, distanceDp), linePaint);
             if (distanceSplitEnabled) {
                 drawDistance(canvas, leftEdge, top, bottom, longCenter, longDistanceDp,
-                        (leftEdge ? "左侧中距离 " : "右侧中距离 ") + longDistanceDp + "dp", longLinePaint);
+                        I18n.get(getContext(), leftEdge
+                                ? R.string.hk_gesture_preview_left_mid
+                                : R.string.hk_gesture_preview_right_mid, longDistanceDp), longLinePaint);
             }
         }
 

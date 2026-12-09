@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.share.ShareTargetsEditor;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantBackgroundSettings;
@@ -50,41 +52,41 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_ENABLED,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED)
                 ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "环形电池",
-                "开启后在摄像头挖孔周围显示环形电池。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_battery_circle_title),
+                I18n.get(R.string.card_battery_circle_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_ENABLED,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_ENABLED,
                 (buttonView, isChecked) -> {
                     circleBatteryOptions.setVisibility(isChecked ? View.VISIBLE : View.GONE);
                     updateBatteryOptionsVisibility();
                 });
-        activity.addSwitchRow(circleBatteryOptions, "隐藏原电池图标",
-                "同时隐藏模块绘制和系统原生电池图标，并释放原图标占用的位置。",
+        activity.addSwitchRow(circleBatteryOptions, I18n.get(R.string.card_battery_circle_hide_icon_title),
+                I18n.get(R.string.card_battery_circle_hide_icon_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_HIDE_ICON_ENABLED,
                 (buttonView, isChecked) -> updateBatteryOptionsVisibility());
         activity.addDivider(circleBatteryOptions);
         LinearLayout circleAppearance = new LinearLayout(activity);
         circleAppearance.setOrientation(LinearLayout.VERTICAL);
-        activity.addSliderRow(circleAppearance, "环形大小",
-                "调整环形电池大小，放大后可避开摄像头周围的黑边。",
+        activity.addSliderRow(circleAppearance, I18n.get(R.string.card_battery_circle_size_title),
+                I18n.get(R.string.card_battery_circle_size_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_RADIUS_PERCENT,
                 80, 200, "%");
-        activity.addSliderRow(circleAppearance, "环形线条粗细",
-                "只调整圆环线条粗细，不改变环形大小。",
+        activity.addSliderRow(circleAppearance, I18n.get(R.string.card_battery_circle_stroke_title),
+                I18n.get(R.string.card_battery_circle_stroke_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_STROKE_PERCENT,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_STROKE_PERCENT,
                 50, 300, "%");
         new CircleBatteryAppearanceEditor(activity).addTo(circleAppearance);
-        circleBatteryOptions.addView(activity.buildSectionCard("环形电池外观",
-                "调整环形电池的大小、粗细、透明度和状态颜色。状态优先级为：充电、低电量、省电、正常。", circleAppearance),
+        circleBatteryOptions.addView(activity.buildSectionCard(I18n.get(R.string.card_battery_circle_appearance_title),
+                I18n.get(R.string.card_battery_circle_appearance_desc), circleAppearance),
                 PageViewUtils.matchWrap());
         LinearLayout dynamics = new LinearLayout(activity);
         dynamics.setOrientation(LinearLayout.VERTICAL);
         new CircleBatteryAnimationEditor(activity).addTo(dynamics);
-        circleBatteryOptions.addView(activity.buildSectionCard("动画效果",
-                "普通状态使用柔和流光，充电时增强彗星效果。省电、熄屏或隐藏时暂停动画。", dynamics),
+        circleBatteryOptions.addView(activity.buildSectionCard(I18n.get(R.string.card_battery_circle_anim_title),
+                I18n.get(R.string.card_battery_circle_anim_desc), dynamics),
                 PageViewUtils.matchWrap());
         LinearLayout.LayoutParams circleBatteryOptionsLp = activity.matchWrapWithTop(10);
         circleBatteryOptionsLp.leftMargin = activity.dp(12);
@@ -92,8 +94,8 @@ public final class SettingsCardFactory {
         batteryIconOptions = new LinearLayout(activity);
         batteryIconOptions.setOrientation(LinearLayout.VERTICAL);
         activity.addDivider(batteryIconOptions);
-        activity.addSwitchRow(batteryIconOptions, "接管电池图标绘制",
-                "关闭后恢复系统电池图标，模块不再控制电池图标的样式和大小。",
+        activity.addSwitchRow(batteryIconOptions, I18n.get(R.string.card_battery_code_draw_title),
+                I18n.get(R.string.card_battery_code_draw_desc),
                 SettingsStore.KEY_BATTERY_CODE_DRAW_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED);
         activity.addDivider(batteryIconOptions);
@@ -110,13 +112,13 @@ public final class SettingsCardFactory {
                 activity.prefs(),
                 SettingsStore.KEY_BATTERY_HOLLOW_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_HOLLOW_ENABLED) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(batteryIconOptions, "显示电池电量数字",
-                "关闭后只显示电池图形，不在图形内部显示剩余电量。",
+        activity.addSwitchRow(batteryIconOptions, I18n.get(R.string.card_battery_level_text_title),
+                I18n.get(R.string.card_battery_level_text_desc),
                 SettingsStore.KEY_BATTERY_LEVEL_TEXT_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_LEVEL_TEXT_ENABLED,
                 (buttonView, isChecked) -> hollowSection.setVisibility(isChecked ? View.VISIBLE : View.GONE));
-        activity.addSwitchRow(hollowSection, "镂空显示电量",
-                "开启后用透明镂空方式显示电量数字。",
+        activity.addSwitchRow(hollowSection, I18n.get(R.string.card_battery_hollow_title),
+                I18n.get(R.string.card_battery_hollow_desc),
                 SettingsStore.KEY_BATTERY_HOLLOW_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_HOLLOW_ENABLED,
                 (buttonView, isChecked) -> hollowOptions.setVisibility(isChecked ? View.VISIBLE : View.GONE));
@@ -130,21 +132,21 @@ public final class SettingsCardFactory {
         activity.addDivider(content);
         LinearLayout chargingPowerOptions = new LinearLayout(activity);
         chargingPowerOptions.setOrientation(LinearLayout.VERTICAL);
-        MaterialSwitch chargingPowerSwitch = activity.addSwitchRow(content, "显示电池功率", null,
+        MaterialSwitch chargingPowerSwitch = activity.addSwitchRow(content, I18n.get(R.string.card_battery_power_title), null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED,
                 (buttonView, isChecked) -> chargingPowerOptions.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
         chargingPowerOptions.setVisibility(
                 chargingPowerSwitch.isChecked() ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(chargingPowerOptions, "未充电时也显示", null,
+        activity.addSwitchRow(chargingPowerOptions, I18n.get(R.string.card_battery_power_always_title), null,
                 SettingsStore.KEY_BATTERY_POWER_ALWAYS_ENABLED,
                 SettingsStore.DEFAULT_BATTERY_POWER_ALWAYS_ENABLED);
-        activity.addSliderRow(chargingPowerOptions, "功率字重", null,
+        activity.addSliderRow(chargingPowerOptions, I18n.get(R.string.card_battery_power_font_weight_title), null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_FONT_WEIGHT,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_FONT_WEIGHT,
                 100, 900, "");
-        activity.addSliderRow(chargingPowerOptions, "功率字号", null,
+        activity.addSliderRow(chargingPowerOptions, I18n.get(R.string.card_battery_power_text_size_title), null,
                 SettingsStore.KEY_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
                 SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_TEXT_SIZE_SP,
                 7, 14, "sp");
@@ -153,8 +155,8 @@ public final class SettingsCardFactory {
         content.addView(chargingPowerOptions, chargingPowerOptionsLp);
         updateBatteryOptionsVisibility();
         return activity.buildSectionCard(
-                "电池图标",
-                "在这里选择电池图标样式，并调整电量数字和镂空效果。",
+                I18n.get(R.string.card_battery_section_title),
+                I18n.get(R.string.card_battery_section_desc),
                 content);
     }
 
@@ -183,8 +185,8 @@ public final class SettingsCardFactory {
                 activity.prefs(),
                 SettingsStore.KEY_NOTIFICATION_APP_ICON_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_APP_ICON_ENABLED) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "使用应用通知图标",
-                "开启后使用第三方应用自己的图标，不再使用 Flyme 的统一通知图标。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_notif_app_icon_title),
+                I18n.get(R.string.card_notif_app_icon_desc),
                 SettingsStore.KEY_NOTIFICATION_APP_ICON_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_APP_ICON_ENABLED,
                 (buttonView, isChecked) -> appIconOptions.setVisibility(isChecked ? View.VISIBLE : View.GONE));
@@ -192,17 +194,17 @@ public final class SettingsCardFactory {
         optionsLp.leftMargin = activity.dp(12);
         content.addView(appIconOptions, optionsLp);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "启用通知规则", null,
+        activity.addSwitchRow(content, I18n.get(R.string.card_notif_rules_enable_title), null,
                 SettingsStore.KEY_NOTIFICATION_RULES_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED,
-                (buttonView, isChecked) -> activity.showToast("重启系统生效"));
+                (buttonView, isChecked) -> activity.showToast(I18n.get(R.string.card_notif_rules_reboot_toast)));
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "通知规则",
-                "按条件只隐藏图标或完全屏蔽通知。",
-                "管理", () -> NotificationRulesEditor.showRulesPage(activity));
+        activity.addActionButtonRow(content, I18n.get(R.string.card_notif_rules_title),
+                I18n.get(R.string.card_notif_rules_desc),
+                I18n.get(R.string.card_action_manage), () -> NotificationRulesEditor.showRulesPage(activity));
         return activity.buildSectionCard(
-                "通知图标",
-                "调整第三方应用通知图标的来源、大小、边距，以及通知过滤规则。",
+                I18n.get(R.string.card_notif_section_title),
+                I18n.get(R.string.card_notif_section_desc),
                 content);
     }
 
@@ -210,8 +212,8 @@ public final class SettingsCardFactory {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addSwitchRow(content, "接管移动网络图标绘制",
-                "关闭后恢复系统的移动网络和 Wi-Fi 图标，模块不再替换图标位置和大小。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_signal_code_draw_title),
+                I18n.get(R.string.card_signal_code_draw_desc),
                 SettingsStore.KEY_SIGNAL_CODE_DRAW_ENABLED,
                 SettingsStore.DEFAULT_SIGNAL_CODE_DRAW_ENABLED);
         activity.addDivider(content);
@@ -220,28 +222,28 @@ public final class SettingsCardFactory {
         signalAppearance.addView(new SignalAppearancePreviewView(activity, activity.prefs(),
                 activity.textColor()), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(112)));
-        activity.addDefaultableSliderRow(signalAppearance, "第一根信号柱高度",
-                "相对最高柱高度百分比；0% 隐藏此柱。",
+        activity.addDefaultableSliderRow(signalAppearance, I18n.get(R.string.card_signal_bar1_height_title),
+                I18n.get(R.string.card_signal_bar_height_desc),
                 SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT, 0, 100, "%");
-        activity.addDefaultableSliderRow(signalAppearance, "第二根信号柱高度",
-                "相对最高柱高度百分比；0% 隐藏此柱。",
+        activity.addDefaultableSliderRow(signalAppearance, I18n.get(R.string.card_signal_bar2_height_title),
+                I18n.get(R.string.card_signal_bar_height_desc),
                 SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT, 0, 100, "%");
-        activity.addDefaultableSliderRow(signalAppearance, "第三根信号柱高度",
-                "相对最高柱高度百分比；0% 隐藏此柱。",
+        activity.addDefaultableSliderRow(signalAppearance, I18n.get(R.string.card_signal_bar3_height_title),
+                I18n.get(R.string.card_signal_bar_height_desc),
                 SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT, 0, 100, "%");
-        activity.addDefaultableSliderRow(signalAppearance, "信号柱圆角",
-                "0% 为直角，100% 为全圆角；圆角会适应每根柱子的宽高。",
+        activity.addDefaultableSliderRow(signalAppearance, I18n.get(R.string.card_signal_bar_corner_title),
+                I18n.get(R.string.card_signal_bar_corner_desc),
                 SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT, 0, 100, "%");
-        activity.addDefaultableSliderRow(signalAppearance, "双卡圆点圆角",
-                "调整双卡合一下方的副卡信号点；0% 为方形，100% 为圆形。",
+        activity.addDefaultableSliderRow(signalAppearance, I18n.get(R.string.card_signal_dot_corner_title),
+                I18n.get(R.string.card_signal_dot_corner_desc),
                 SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT, 0, 100, "%");
-        content.addView(activity.buildSectionCard("移动网络图标外观",
-                "拖动会自动保存，也可以点击数值精确输入或恢复默认。预览为放大显示，双卡示例为主卡 3 格、副卡 2 格。",
+        content.addView(activity.buildSectionCard(I18n.get(R.string.card_signal_appearance_title),
+                I18n.get(R.string.card_signal_appearance_desc),
                 signalAppearance),
                 PageViewUtils.matchWrap());
         activity.addDivider(content);
@@ -252,35 +254,35 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_SIGNAL_MOBILE_TYPE_BADGE_ENABLED,
                 SettingsStore.DEFAULT_SIGNAL_MOBILE_TYPE_BADGE_ENABLED);
         badgeTextOptions.setVisibility(badgeEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "显示网络类型文字",
-                "关闭后只显示移动网络图标，不显示右侧的网络类型文字。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_signal_badge_enabled_title),
+                I18n.get(R.string.card_signal_badge_enabled_desc),
                 SettingsStore.KEY_SIGNAL_MOBILE_TYPE_BADGE_ENABLED,
                 SettingsStore.DEFAULT_SIGNAL_MOBILE_TYPE_BADGE_ENABLED,
                 (buttonView, isChecked) -> badgeTextOptions.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
         activity.addDivider(badgeTextOptions);
-        activity.addTextSettingRow(badgeTextOptions, "5G 标签文字",
-                "检测到 5G 时显示；留空表示隐藏且不占用位置。",
+        activity.addTextSettingRow(badgeTextOptions, I18n.get(R.string.card_signal_badge_5g_title),
+                I18n.get(R.string.card_signal_badge_5g_desc),
                 SettingsStore.KEY_SIGNAL_MOBILE_TYPE_BADGE_5G_TEXT,
                 SettingsStore.DEFAULT_SIGNAL_MOBILE_TYPE_BADGE_5G_TEXT,
-                "不显示",
-                "例如 5G",
+                I18n.get(R.string.card_common_not_shown),
+                I18n.get(R.string.card_signal_badge_5g_hint),
                 true);
         activity.addDivider(badgeTextOptions);
-        activity.addTextSettingRow(badgeTextOptions, "5GA 标签文字",
-                "检测到 5GA 时显示；留空表示隐藏且不占用位置。",
+        activity.addTextSettingRow(badgeTextOptions, I18n.get(R.string.card_signal_badge_5ga_title),
+                I18n.get(R.string.card_signal_badge_5ga_desc),
                 SettingsStore.KEY_SIGNAL_MOBILE_TYPE_BADGE_5GA_TEXT,
                 SettingsStore.DEFAULT_SIGNAL_MOBILE_TYPE_BADGE_5GA_TEXT,
-                "不显示",
-                "例如 5GA",
+                I18n.get(R.string.card_common_not_shown),
+                I18n.get(R.string.card_signal_badge_5ga_hint),
                 true);
         activity.addDivider(badgeTextOptions);
-        activity.addTextSettingRow(badgeTextOptions, "其他网络标签文字",
-                "检测到其他移动网络类型时显示；留空表示隐藏且不占用位置。",
+        activity.addTextSettingRow(badgeTextOptions, I18n.get(R.string.card_signal_badge_other_title),
+                I18n.get(R.string.card_signal_badge_other_desc),
                 SettingsStore.KEY_SIGNAL_MOBILE_TYPE_BADGE_NON_5G_TEXT,
                 SettingsStore.DEFAULT_SIGNAL_MOBILE_TYPE_BADGE_NON_5G_TEXT,
-                "不显示",
-                "例如 4G",
+                I18n.get(R.string.card_common_not_shown),
+                I18n.get(R.string.card_signal_badge_other_hint),
                 true);
         LinearLayout.LayoutParams badgeTextOptionsLp = PageViewUtils.matchWrap();
         badgeTextOptionsLp.leftMargin = activity.dp(12);
@@ -291,80 +293,80 @@ public final class SettingsCardFactory {
         wifiAppearance.addView(new WifiAppearancePreviewView(activity, activity.prefs(),
                 activity.textColor()), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(112)));
-        activity.addDefaultableSliderRow(wifiAppearance, "弧带圆角",
-                "两条弧带端部及底部扇形顶部两角的圆润程度，按弧带线宽计算。0% 为直角。",
+        activity.addDefaultableSliderRow(wifiAppearance, I18n.get(R.string.card_wifi_band_corner_title),
+                I18n.get(R.string.card_wifi_band_corner_desc),
                 SettingsStore.KEY_WIFI_BAND_CORNER_PERCENT,
                 SettingsStore.DEFAULT_WIFI_BAND_CORNER_PERCENT, 0, 45, "%");
-        activity.addDefaultableSliderRow(wifiAppearance, "底部圆角",
-                "底部尖角的圆润程度，按弧带线宽计算。0% 为尖角。",
+        activity.addDefaultableSliderRow(wifiAppearance, I18n.get(R.string.card_wifi_tip_corner_title),
+                I18n.get(R.string.card_wifi_tip_corner_desc),
                 SettingsStore.KEY_WIFI_TIP_CORNER_PERCENT,
                 SettingsStore.DEFAULT_WIFI_TIP_CORNER_PERCENT, 0, 30, "%");
-        activity.addDefaultableSliderRow(wifiAppearance, "层间距",
-                "层间空隙与弧带线宽的比例。保持图标总高度，间距增大时弧带会相应变细。",
+        activity.addDefaultableSliderRow(wifiAppearance, I18n.get(R.string.card_wifi_band_gap_title),
+                I18n.get(R.string.card_wifi_band_gap_desc),
                 SettingsStore.KEY_WIFI_BAND_GAP_PERCENT,
                 SettingsStore.DEFAULT_WIFI_BAND_GAP_PERCENT, 40, 120, "%");
-        View wifiAppearanceCard = activity.buildSectionCard("Wi-Fi 图标外观",
-                "拖动会自动保存，也可以点击数值精确输入。双 Wi-Fi 会同步调整，预览为放大显示。",
+        View wifiAppearanceCard = activity.buildSectionCard(I18n.get(R.string.card_wifi_appearance_title),
+                I18n.get(R.string.card_wifi_appearance_desc),
                 wifiAppearance);
         wifiAppearanceCard.setVisibility(SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
                 SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, "接管 Wi-Fi 图标绘制",
-                "在“接管移动网络图标绘制”开启时，单独控制是否接管 Wi-Fi 图标。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_wifi_code_draw_title),
+                I18n.get(R.string.card_wifi_code_draw_desc),
                 SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
                 SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED,
                 (buttonView, isChecked) -> wifiAppearanceCard.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
         content.addView(wifiAppearanceCard, activity.matchWrapWithTop(10));
         activity.addDivider(content);
-        activity.addSwitchRow(content, "调换 Wi-Fi 和移动网络位置",
-                "让 Wi-Fi 图标显示在电池和移动网络图标之间。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_signal_wifi_swap_title),
+                I18n.get(R.string.card_signal_wifi_swap_desc),
                 SettingsStore.KEY_SIGNAL_WIFI_SWAP_ENABLED,
                 SettingsStore.DEFAULT_SIGNAL_WIFI_SWAP_ENABLED);
         activity.addDivider(content);
         return activity.buildSectionCard(
-                "移动网络与 Wi-Fi",
-                "可分别控制移动网络图标和 Wi-Fi 图标是否由模块绘制。",
+                I18n.get(R.string.card_signal_section_title),
+                I18n.get(R.string.card_signal_section_desc),
                 content);
     }
 
     public View createConnectionRateSettingsCard() {
         return activity.buildSectionCard(
-                "实时网速显示",
-                "保留系统采样，只调整网速文字的显示阈值和确认次数。",
+                I18n.get(R.string.card_rate_section_title),
+                I18n.get(R.string.card_rate_section_desc),
                 buildConnectionRateThresholdPage());
     }
 
     public View createTimeExpressionSettingsCard() {
         LinearLayout content = activity.clockExpressionEditor().buildPage();
         activity.addDivider(content);
-        activity.addSwitchRow(content, "控制中心时钟显示秒数", null,
+        activity.addSwitchRow(content, I18n.get(R.string.card_time_cc_seconds_title), null,
                 SettingsStore.KEY_CONTROL_CENTER_CLOCK_SECONDS_ENABLED,
                 SettingsStore.DEFAULT_CONTROL_CENTER_CLOCK_SECONDS_ENABLED);
         return activity.buildSectionCard(
-                "时间显示格式",
-                "通过按钮组合时间格式，并在当前页面排序和应用。",
+                I18n.get(R.string.card_time_format_title),
+                I18n.get(R.string.card_time_format_desc),
                 content);
     }
 
     public View createTimeInteractionSettingsCard() {
         return activity.buildSectionCard(
-                "时钟点击交互",
-                "设置点击左上角时钟后显示的详细信息窗口，默认 8 秒后自动收起。",
+                I18n.get(R.string.card_time_interaction_title),
+                I18n.get(R.string.card_time_interaction_desc),
                 buildTimeInteractionPage());
     }
 
     public View createTimeTypographySettingsCard() {
         return activity.buildSectionCard(
-                "状态栏文字",
-                "统一调整时间、日期、网速、锁屏运营商和系统电量数字的粗细。",
+                I18n.get(R.string.card_time_typography_title),
+                I18n.get(R.string.card_time_typography_desc),
                 buildTimeTypographyPage());
     }
 
     public View createMBackActionSettingsCard() {
         return activity.buildSectionCard(
-                "MBack 长按动作",
-                "只接管 MBack 长按操作，保留单击和其他系统操作。",
+                I18n.get(R.string.card_mback_action_card_title),
+                I18n.get(R.string.card_mback_action_card_desc),
                 buildMBackActionPage(), false,
                 SettingsStore.KEY_MBACK_LONG_TOUCH_URL_ENABLED,
                 SettingsStore.DEFAULT_MBACK_LONG_TOUCH_URL_ENABLED);
@@ -372,8 +374,8 @@ public final class SettingsCardFactory {
 
     public View createWindowModeSideGestureSettingsCard() {
         return activity.buildSectionCard(
-                "小窗选择面板",
-                "调整 Flyme 原生小窗选择面板；总开关只控制面板增强，不影响触发入口。",
+                I18n.get(R.string.card_winmode_panel_title),
+                I18n.get(R.string.card_winmode_panel_desc),
                 buildWindowModeSideGesturePage(), false,
                 SettingsStore.KEY_WINDOWMODE_CUSTOMIZATION_ENABLED,
                 SettingsStore.readWindowModeCustomizationEnabled(activity.prefs()));
@@ -382,10 +384,10 @@ public final class SettingsCardFactory {
     public View createSideGestureSettingsCard() {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(page, "手势与触发区域",
-                null, "设置",
+        activity.addActionButtonRow(page, I18n.get(R.string.card_side_gesture_entry_title),
+                null, I18n.get(R.string.card_action_settings),
                 () -> activity.openPage(MainActivity.Page.SIDE_GESTURE_SETTINGS));
-        return activity.buildSectionCard("手势增强", null,
+        return activity.buildSectionCard(I18n.get(R.string.card_side_gesture_card_title), null,
                 page, false, SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ENABLED);
     }
@@ -393,100 +395,100 @@ public final class SettingsCardFactory {
     public View createSideBackArrowSettingsPage() {
         LinearLayout arrowOptions = new LinearLayout(activity);
         arrowOptions.setOrientation(LinearLayout.VERTICAL);
-        activity.addProfileSectionHeader(arrowOptions, "形状与位置", null);
-        activity.addSliderRow(arrowOptions, "箭头长度", "调整返回箭头沿指向方向的长度。",
+        activity.addProfileSectionHeader(arrowOptions, I18n.get(R.string.card_back_arrow_shape_header), null);
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_length_title), I18n.get(R.string.card_back_arrow_length_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_LENGTH_DP,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_LENGTH_DP, 3, 20, "dp");
-        activity.addSliderRow(arrowOptions, "线条粗细", "调整箭头线条粗细，外描边会随之保持清晰对比。",
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_stroke_title), I18n.get(R.string.card_back_arrow_stroke_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_STROKE_DP,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_STROKE_DP, 1, 8, "dp");
-        activity.addSliderRow(arrowOptions, "开合角度", "调整〈的张角，角度越大箭头越展开。",
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_angle_title), I18n.get(R.string.card_back_arrow_angle_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_OPENING_ANGLE,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_OPENING_ANGLE, 40, 140, "°");
-        activity.addSliderRow(arrowOptions, "边缘间距", "调整箭头初始位置与屏幕边缘的距离。",
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_edge_offset_title), I18n.get(R.string.card_back_arrow_edge_offset_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_EDGE_OFFSET_DP,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_EDGE_OFFSET_DP, 0, 48, "dp");
         activity.addDivider(arrowOptions);
-        activity.addProfileSectionHeader(arrowOptions, "动画", null);
-        activity.addSliderRow(arrowOptions, "长距离额外移动", "完成长距离返回时，箭头沿指向方向继续移动的距离。",
+        activity.addProfileSectionHeader(arrowOptions, I18n.get(R.string.card_common_animation), null);
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_long_extra_title), I18n.get(R.string.card_back_arrow_long_extra_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_LONG_EXTRA_DISTANCE_DP,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_LONG_EXTRA_DISTANCE_DP, 0, 80, "dp");
-        activity.addSliderRow(arrowOptions, "长短距离切换时长", "短距离和长距离状态切换时的平滑移动时间。",
+        activity.addSliderRow(arrowOptions, I18n.get(R.string.card_back_arrow_anim_dur_title), I18n.get(R.string.card_back_arrow_anim_dur_desc),
                 SettingsStore.KEY_SIDE_BACK_ARROW_ANIMATION_DURATION_MS,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_ANIMATION_DURATION_MS, 80, 500, "ms");
         activity.addDivider(arrowOptions);
-        activity.addProfileSectionHeader(arrowOptions, "颜色", null);
+        activity.addProfileSectionHeader(arrowOptions, I18n.get(R.string.card_common_color), null);
         ColorPreferenceEditor colorEditor = new ColorPreferenceEditor(activity);
-        colorEditor.addColor(arrowOptions, "短距离箭头颜色",
+        colorEditor.addColor(arrowOptions, I18n.get(R.string.card_back_arrow_short_color),
                 SettingsStore.KEY_SIDE_BACK_ARROW_SHORT_COLOR,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_SHORT_COLOR);
-        colorEditor.addColor(arrowOptions, "长距离箭头颜色",
+        colorEditor.addColor(arrowOptions, I18n.get(R.string.card_back_arrow_long_color),
                 SettingsStore.KEY_SIDE_BACK_ARROW_LONG_COLOR,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_LONG_COLOR);
-        colorEditor.addColor(arrowOptions, "短距离描边颜色",
+        colorEditor.addColor(arrowOptions, I18n.get(R.string.card_back_arrow_short_outline),
                 SettingsStore.KEY_SIDE_BACK_ARROW_SHORT_OUTLINE_COLOR,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_SHORT_OUTLINE_COLOR);
-        colorEditor.addColor(arrowOptions, "长距离描边颜色",
+        colorEditor.addColor(arrowOptions, I18n.get(R.string.card_back_arrow_long_outline),
                 SettingsStore.KEY_SIDE_BACK_ARROW_LONG_OUTLINE_COLOR,
                 SettingsStore.DEFAULT_SIDE_BACK_ARROW_LONG_OUTLINE_COLOR);
-        return activity.buildSectionCard("悬浮箭头设置", null, arrowOptions, true);
+        return activity.buildSectionCard(I18n.get(R.string.card_back_arrow_card_title), null, arrowOptions, true);
     }
 
     public View createSideGestureZoneAppearanceSettingsPage() {
         activity.beginAssistantGestureZoneDraft();
         LinearLayout options = new LinearLayout(activity);
         options.setOrientation(LinearLayout.VERTICAL);
-        activity.addProfileSectionHeader(options, "范围与清晰度", null);
-        activity.addSliderRow(options, "显示范围", "调节手指周围区域提示的最远距离。",
+        activity.addProfileSectionHeader(options, I18n.get(R.string.card_zone_range_header), null);
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_radius_title), I18n.get(R.string.card_zone_radius_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_RADIUS_DP,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_RADIUS_DP, 40, 240, "dp");
-        activity.addSliderRow(options, "中心清晰范围", "调节中心区域占显示范围的比例。",
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_core_title), I18n.get(R.string.card_zone_core_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_CORE_PERCENT,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_CORE_PERCENT, 0, 95, "%");
         activity.addDivider(options);
-        activity.addProfileSectionHeader(options, "透明度与线条", null);
-        activity.addSliderRow(options, "区域透明度", "调节近、中、远触发区域填充的显眼程度。",
+        activity.addProfileSectionHeader(options, I18n.get(R.string.card_zone_opacity_header), null);
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_fill_opacity_title), I18n.get(R.string.card_zone_fill_opacity_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FILL_OPACITY_PERCENT,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FILL_OPACITY_PERCENT, 0, 100, "%");
-        activity.addSliderRow(options, "边界透明度", "调节区域边界和距离阈值圆线的显眼程度。",
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_stroke_opacity_title), I18n.get(R.string.card_zone_stroke_opacity_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_STROKE_OPACITY_PERCENT,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_STROKE_OPACITY_PERCENT, 0, 100, "%");
-        activity.addTenthDpSliderRow(options, "边界粗细", "调节分区边线和阈值圆线的宽度。",
+        activity.addTenthDpSliderRow(options, I18n.get(R.string.card_zone_stroke_width_title), I18n.get(R.string.card_zone_stroke_width_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_STROKE_WIDTH_TENTH_DP,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_STROKE_WIDTH_TENTH_DP, 0, 50);
         activity.addDivider(options);
-        activity.addProfileSectionHeader(options, "颜色", null);
+        activity.addProfileSectionHeader(options, I18n.get(R.string.card_common_color), null);
         ColorPreferenceEditor colors = new ColorPreferenceEditor(activity);
-        colors.addColor(options, "近距离区域", SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_SHORT_COLOR,
+        colors.addColor(options, I18n.get(R.string.card_zone_short_fill), SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_SHORT_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_SHORT_COLOR);
-        colors.addColor(options, "近距离边线",
+        colors.addColor(options, I18n.get(R.string.card_zone_short_stroke),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_SHORT_STROKE_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_SHORT_STROKE_COLOR);
-        colors.addColor(options, "中距离区域", SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_LONG_COLOR,
+        colors.addColor(options, I18n.get(R.string.card_zone_long_fill), SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_LONG_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_LONG_COLOR);
-        colors.addColor(options, "中距离边线",
+        colors.addColor(options, I18n.get(R.string.card_zone_long_stroke),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_LONG_STROKE_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_LONG_STROKE_COLOR);
-        colors.addColor(options, "远距离区域", SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FAR_COLOR,
+        colors.addColor(options, I18n.get(R.string.card_zone_far_fill), SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FAR_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FAR_COLOR);
-        colors.addColor(options, "远距离边线",
+        colors.addColor(options, I18n.get(R.string.card_zone_far_stroke),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FAR_STROKE_COLOR,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FAR_STROKE_COLOR);
         activity.addDivider(options);
-        activity.addProfileSectionHeader(options, "动画", null);
-        activity.addSliderRow(options, "渐显时长", "调节手势开始后区域显示的速度。",
+        activity.addProfileSectionHeader(options, I18n.get(R.string.card_common_animation), null);
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_fade_in_title), I18n.get(R.string.card_zone_fade_in_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FADE_IN_MS,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FADE_IN_MS, 0, 500, "ms");
-        activity.addSliderRow(options, "淡出时长", "调节手势结束后区域消失的速度。",
+        activity.addSliderRow(options, I18n.get(R.string.card_zone_fade_out_title), I18n.get(R.string.card_zone_fade_out_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_FADE_OUT_MS,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FADE_OUT_MS, 0, 500, "ms");
-        activity.addActionButtonRow(options, "保存当前设置",
-                "滑杆和颜色修改会暂存在本页，点击此按钮后才会正式保存。",
-                "保存", activity::saveAssistantGestureZoneAppearance);
-        activity.addActionButtonRow(options, "恢复全部默认外观",
-                "将本页所有范围、透明度、线条、颜色和动画参数恢复默认。",
-                "恢复默认", activity::resetAssistantGestureZoneAppearance);
-        return activity.buildSectionCard("触发区域外观", "仅调整提示样式，不改变手势触发条件。",
+        activity.addActionButtonRow(options, I18n.get(R.string.card_zone_save_title),
+                I18n.get(R.string.card_zone_save_desc),
+                I18n.get(R.string.card_action_save), activity::saveAssistantGestureZoneAppearance);
+        activity.addActionButtonRow(options, I18n.get(R.string.card_zone_reset_title),
+                I18n.get(R.string.card_zone_reset_desc),
+                I18n.get(R.string.card_action_reset_default), activity::resetAssistantGestureZoneAppearance);
+        return activity.buildSectionCard(I18n.get(R.string.card_zone_appearance_title), I18n.get(R.string.card_zone_appearance_desc),
                 options, true);
     }
 
@@ -495,20 +497,20 @@ public final class SettingsCardFactory {
         page.setOrientation(LinearLayout.VERTICAL);
         LinearLayout assistantOptions = new LinearLayout(activity);
         assistantOptions.setOrientation(LinearLayout.VERTICAL);
-        activity.addMultiChoiceRow(assistantOptions, "适用界面",
-                "选择“全局负一屏”手势可以在哪些界面执行。",
+        activity.addMultiChoiceRow(assistantOptions, I18n.get(R.string.card_assistant_scenes_title),
+                I18n.get(R.string.card_assistant_scenes_desc),
                 SettingsStore.KEY_ASSISTANT_GESTURE_SCENES, SettingsStore.DEFAULT_ASSISTANT_GESTURE_SCENES,
                 new int[]{SettingsStore.ASSISTANT_GESTURE_SCENE_NORMAL,
                         SettingsStore.ASSISTANT_GESTURE_SCENE_NOTIFICATION,
                         SettingsStore.ASSISTANT_GESTURE_SCENE_CONTROL_CENTER},
-                new String[]{"应用和桌面", "通知栏", "控制中心"}, "未选择适用界面");
+                new String[]{I18n.get(R.string.card_assistant_scene_normal), I18n.get(R.string.card_assistant_scene_notification), I18n.get(R.string.card_assistant_scene_control_center)}, I18n.get(R.string.card_assistant_scenes_empty));
         activity.addDivider(assistantOptions);
         AssistantBackgroundSettings.addRows(activity, assistantOptions);
-        View appearanceCard = activity.buildSectionCard("全局负一屏",
-                "下次打开全局负一屏时生效，不影响桌面负一屏。", assistantOptions, true);
+        View appearanceCard = activity.buildSectionCard(I18n.get(R.string.card_assistant_card_title),
+                I18n.get(R.string.card_assistant_card_desc), assistantOptions, true);
         appearanceCard.setBackground(activity.roundRect(activity.surfaceSoftColor(), 8));
-        View workspaceCard = activity.buildSectionCard("多应用工作台",
-                "可在主窗口和侧边小窗之间切换多个应用。",
+        View workspaceCard = activity.buildSectionCard(I18n.get(R.string.card_workspace_card_title),
+                I18n.get(R.string.card_workspace_card_desc),
                 buildTaskWorkbenchOptions(false), true);
         workspaceCard.setBackground(activity.roundRect(activity.surfaceSoftColor(), 8));
 
@@ -568,17 +570,17 @@ public final class SettingsCardFactory {
                 SettingsStore.SIDE_GESTURE_MODE_DIRECTION) == SettingsStore.SIDE_GESTURE_MODE_FAN;
         fanOptions.setVisibility(fanMode ? View.VISIBLE : View.GONE);
         legacyOptions.setVisibility(fanMode ? View.GONE : View.VISIBLE);
-        activity.addChoiceRow(gestureOptions, "动作区划分方式", null,
+        activity.addChoiceRow(gestureOptions, I18n.get(R.string.card_side_gesture_mode_title), null,
                 SettingsStore.KEY_SIDE_GESTURE_MODE, SettingsStore.SIDE_GESTURE_MODE_DIRECTION,
                 new int[]{SettingsStore.SIDE_GESTURE_MODE_DIRECTION, SettingsStore.SIDE_GESTURE_MODE_FAN},
-                new String[]{"方向分区", "扇形分区"}, selected -> {
+                new String[]{I18n.get(R.string.card_side_gesture_mode_direction), I18n.get(R.string.card_side_gesture_mode_fan)}, selected -> {
                     boolean useFan = selected == SettingsStore.SIDE_GESTURE_MODE_FAN;
                     legacyOptions.setVisibility(useFan ? View.GONE : View.VISIBLE);
                     fanOptions.setVisibility(useFan ? View.VISIBLE : View.GONE);
                     updateActionVisibility.run();
                 });
-        activity.addActionButtonRow(legacyOptions, "触发区域与动作", null,
-                "编辑", activity::openSideGestureZoneOverlay);
+        activity.addActionButtonRow(legacyOptions, I18n.get(R.string.card_common_trigger_zone_and_actions), null,
+                I18n.get(R.string.card_action_edit), activity::openSideGestureZoneOverlay);
         activity.addDivider(gestureOptions);
         boolean splitEnabled = SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
@@ -586,19 +588,19 @@ public final class SettingsCardFactory {
         LinearLayout triggerOptions = new LinearLayout(activity);
         triggerOptions.setOrientation(LinearLayout.VERTICAL);
         triggerOptions.setVisibility(splitEnabled ? View.GONE : View.VISIBLE);
-        activity.addChoiceRow(triggerOptions, "执行时机", null,
+        activity.addChoiceRow(triggerOptions, I18n.get(R.string.card_side_gesture_trigger_mode_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_TRIGGER_MODE,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_TRIGGER_MODE,
                 new int[]{SettingsStore.ASSISTANT_GESTURE_TRIGGER_AT_DISTANCE,
                         SettingsStore.ASSISTANT_GESTURE_TRIGGER_ON_RELEASE},
-                new String[]{"达到距离立即执行", "松手后执行"});
+                new String[]{I18n.get(R.string.card_side_gesture_trigger_at_dist), I18n.get(R.string.card_side_gesture_trigger_on_release)});
         LinearLayout farOptions = new LinearLayout(activity);
         farOptions.setOrientation(LinearLayout.VERTICAL);
         farOptions.setVisibility(splitEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(farOptions, "增加远距离动作", null,
+        activity.addSwitchRow(farOptions, I18n.get(R.string.card_side_gesture_far_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_FAR_ENABLED, false,
                 (buttonView, isChecked) -> updateActionVisibility.run());
-        activity.addSwitchRow(legacyOptions, "按距离设置不同动作", null,
+        activity.addSwitchRow(legacyOptions, I18n.get(R.string.card_side_gesture_split_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
                 (buttonView, isChecked) -> {
@@ -608,25 +610,25 @@ public final class SettingsCardFactory {
                 });
         legacyOptions.addView(farOptions, PageViewUtils.matchWrap());
         legacyOptions.addView(triggerOptions, PageViewUtils.matchWrap());
-        activity.addActionButtonRow(fanOptions, "触发区域与动作", null,
-                "编辑", activity::openSideGestureZoneOverlay);
+        activity.addActionButtonRow(fanOptions, I18n.get(R.string.card_common_trigger_zone_and_actions), null,
+                I18n.get(R.string.card_action_edit), activity::openSideGestureZoneOverlay);
         activity.addDivider(legacyOptions);
         gestureOptions.addView(legacyOptions, PageViewUtils.matchWrap());
         gestureOptions.addView(fanOptions, PageViewUtils.matchWrap());
-        activity.addSwitchRow(gestureOptions, "在桌面启用侧边手势", null,
+        activity.addSwitchRow(gestureOptions, I18n.get(R.string.card_side_gesture_launcher_title), null,
                 SettingsStore.KEY_LAUNCHER_SIDE_GESTURE_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_SIDE_GESTURE_ENABLED);
-        page.addView(activity.buildSectionCard("侧边手势", null,
+        page.addView(activity.buildSectionCard(I18n.get(R.string.card_side_gesture_section_title), null,
                 gestureOptions, true), PageViewUtils.matchWrap());
 
         LinearLayout cornerOptions = new LinearLayout(activity);
         cornerOptions.setOrientation(LinearLayout.VERTICAL);
         LinearLayout cornerEntry = new LinearLayout(activity);
         cornerEntry.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(cornerEntry, "动作与触发区域",
-                null, "设置",
+        activity.addActionButtonRow(cornerEntry, I18n.get(R.string.card_corner_gesture_entry_title),
+                null, I18n.get(R.string.card_action_settings),
                 () -> activity.openPage(MainActivity.Page.CORNER_GESTURE_SETTINGS));
-        MaterialSwitch cornerSwitch = activity.addSwitchRow(cornerOptions, "自定义底角手势", null,
+        MaterialSwitch cornerSwitch = activity.addSwitchRow(cornerOptions, I18n.get(R.string.card_corner_gesture_custom_title), null,
                 SettingsStore.KEY_WINDOWMODE_SIDE_GESTURE_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_SIDE_GESTURE_ENABLED,
                 (buttonView, isChecked) -> {
@@ -637,47 +639,47 @@ public final class SettingsCardFactory {
         cornerOptions.addView(cornerEntry, PageViewUtils.matchWrap());
         activity.setEnabledRecursively(cornerEntry, cornerSwitch.isChecked());
         cornerEntry.setAlpha(cornerSwitch.isChecked() ? 1f : 0.45f);
-        page.addView(activity.buildSectionCard("底角手势", null, cornerOptions, true),
+        page.addView(activity.buildSectionCard(I18n.get(R.string.card_corner_gesture_section_title), null, cornerOptions, true),
                 activity.matchWrapWithTop(8));
 
         LinearLayout previewOptions = new LinearLayout(activity);
         previewOptions.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(previewOptions, "显示动作名称", null,
+        activity.addSwitchRow(previewOptions, I18n.get(R.string.card_swipe_preview_label_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_PREVIEW_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_PREVIEW_ENABLED);
-        activity.addSwitchRow(previewOptions, "显示图标", null,
+        activity.addSwitchRow(previewOptions, I18n.get(R.string.card_swipe_preview_icon_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_ICON_PREVIEW_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ICON_PREVIEW_ENABLED);
-        activity.addSwitchRow(previewOptions, "显示触发区域", null,
+        activity.addSwitchRow(previewOptions, I18n.get(R.string.card_swipe_preview_zone_title), null,
                 SettingsStore.KEY_ASSISTANT_GESTURE_ZONE_OVERLAY_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_OVERLAY_ENABLED);
-        activity.addActionButtonRow(previewOptions, "触发区域外观", null, "设置",
+        activity.addActionButtonRow(previewOptions, I18n.get(R.string.card_zone_appearance_title), null, I18n.get(R.string.card_action_settings),
                 () -> activity.openPage(MainActivity.Page.SIDE_GESTURE_ZONE_APPEARANCE_SETTINGS));
-        page.addView(activity.buildSectionCard("滑动提示", null, previewOptions, true),
+        page.addView(activity.buildSectionCard(I18n.get(R.string.card_swipe_preview_section_title), null, previewOptions, true),
                 activity.matchWrapWithTop(8));
 
         LinearLayout animationOptions = new LinearLayout(activity);
         animationOptions.setOrientation(LinearLayout.VERTICAL);
         LinearLayout arrowEntry = new LinearLayout(activity);
         arrowEntry.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(arrowEntry, "悬浮箭头设置",
-                null, "设置",
+        activity.addActionButtonRow(arrowEntry, I18n.get(R.string.card_back_arrow_card_title),
+                null, I18n.get(R.string.card_action_settings),
                 () -> activity.openPage(MainActivity.Page.SIDE_BACK_ARROW_SETTINGS));
         arrowEntry.setVisibility(SettingsStore.readInt(activity.prefs(),
                 SettingsStore.KEY_SIDE_BACK_ANIMATION_STYLE,
                 SettingsStore.DEFAULT_SIDE_BACK_ANIMATION_STYLE)
                 == SettingsStore.SIDE_BACK_ANIMATION_FLOATING_ARROW ? View.VISIBLE : View.GONE);
-        activity.addChoiceRow(animationOptions, "动画样式", null,
+        activity.addChoiceRow(animationOptions, I18n.get(R.string.card_back_anim_style_title), null,
                 SettingsStore.KEY_SIDE_BACK_ANIMATION_STYLE,
                 SettingsStore.DEFAULT_SIDE_BACK_ANIMATION_STYLE,
                 new int[]{SettingsStore.SIDE_BACK_ANIMATION_RIBBON,
                         SettingsStore.SIDE_BACK_ANIMATION_FLOATING_ARROW},
-                new String[]{"丝带动画（Ribbon）", "悬浮返回箭头"},
+                new String[]{I18n.get(R.string.card_back_anim_ribbon), I18n.get(R.string.card_back_anim_floating_arrow)},
                 value -> arrowEntry.setVisibility(
                         value == SettingsStore.SIDE_BACK_ANIMATION_FLOATING_ARROW
                                 ? View.VISIBLE : View.GONE));
         animationOptions.addView(arrowEntry, PageViewUtils.matchWrap());
-        page.addView(activity.buildSectionCard("返回动画", null, animationOptions, true),
+        page.addView(activity.buildSectionCard(I18n.get(R.string.card_back_anim_section_title), null, animationOptions, true),
                 activity.matchWrapWithTop(8));
 
         activity.setSideGestureActionsChangedListener(updateActionVisibility);
@@ -690,32 +692,32 @@ public final class SettingsCardFactory {
     public View createOneHandedModeSettingsCard() {
         LinearLayout options = new LinearLayout(activity);
         options.setOrientation(LinearLayout.VERTICAL);
-        activity.addChoiceRow(options, "触发动作", "选择从屏幕底部下滑触发的功能，不影响侧边手势。",
+        activity.addChoiceRow(options, I18n.get(R.string.card_one_handed_action_title), I18n.get(R.string.card_one_handed_action_desc),
                 SettingsStore.KEY_ONE_HANDED_MODE_ACTION, SettingsStore.DEFAULT_ONE_HANDED_MODE_ACTION,
                 new int[]{SettingsStore.ONE_HANDED_MODE_ACTION_SYSTEM,
                         SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE},
-                new String[]{"系统单手缩放", "多应用工作台"}, value ->
+                new String[]{I18n.get(R.string.card_one_handed_action_system), I18n.get(R.string.card_workspace_card_title)}, value ->
                         updateOneHandedWorkbenchVisibility(options, value));
         updateOneHandedWorkbenchVisibility(options,
                 SettingsStore.normalizeOneHandedModeAction(SettingsStore.readInt(activity.prefs(),
                         SettingsStore.KEY_ONE_HANDED_MODE_ACTION,
                         SettingsStore.DEFAULT_ONE_HANDED_MODE_ACTION)));
-        return activity.buildSectionCard("底部下滑模式",
-                "从屏幕底部下滑触发所选功能；此处设置与侧边手势分别保存。", options, false,
+        return activity.buildSectionCard(I18n.get(R.string.card_one_handed_card_title),
+                I18n.get(R.string.card_one_handed_card_desc), options, false,
                 SettingsStore.KEY_ONE_HANDED_MODE_ENABLED,
                 SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
     }
 
     public View createWorkspaceLinkSettingsCard() {
         return createDeepLinkSettingsCard(
-                "工作台链接", null, OneStepWorkspaceProtocol.URI,
+                I18n.get(R.string.card_workspace_link_title), null, OneStepWorkspaceProtocol.URI,
                 SettingsStore.KEY_WORKSPACE_LINK_ENABLED,
                 SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED);
     }
 
     public View createWeltWindowLinkSettingsCard() {
         return createDeepLinkSettingsCard(
-                "贴边链接", "切换后需重启 SystemUI。", ImeWeltWindowProtocol.URI,
+                I18n.get(R.string.card_welt_link_title), I18n.get(R.string.card_welt_link_desc), ImeWeltWindowProtocol.URI,
                 SettingsStore.KEY_WELT_WINDOW_LINK_ENABLED,
                 SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED);
     }
@@ -724,15 +726,15 @@ public final class SettingsCardFactory {
             String switchKey, boolean defaultValue) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, uri, null, "复制链接", () -> {
+        activity.addActionButtonRow(content, uri, null, I18n.get(R.string.card_deep_link_copy_btn), () -> {
             ClipboardManager clipboard = (ClipboardManager)
                     activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard == null) {
-                activity.showToast("剪贴板不可用");
+                activity.showToast(I18n.get(R.string.card_clipboard_unavailable));
                 return;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText(title, uri));
-            activity.showToast(title + "已复制");
+            activity.showToast(I18n.get(R.string.card_deep_link_copied, title));
         });
         return activity.buildSectionCard(title, subtitle, content, false,
                 switchKey, defaultValue);
@@ -753,16 +755,16 @@ public final class SettingsCardFactory {
         LinearLayout options = new LinearLayout(activity);
         options.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(options, "窗口布局", null);
-        activity.addSliderRow(options, "顶部工具栏高度", null,
+        activity.addProfileSectionHeader(options, I18n.get(R.string.card_workbench_layout_header), null);
+        activity.addSliderRow(options, I18n.get(R.string.card_workbench_toolbar_height_title), null,
                 oneHanded ? SettingsStore.KEY_ONE_HANDED_WORKSPACE_TOOLBAR_HEIGHT_DP
                         : SettingsStore.KEY_WORKSPACE_TOOLBAR_HEIGHT_DP,
                 oneHanded ? SettingsStore.DEFAULT_ONE_HANDED_WORKSPACE_TOOLBAR_HEIGHT_DP
                         : SettingsStore.DEFAULT_WORKSPACE_TOOLBAR_HEIGHT_DP,
                 SettingsStore.MIN_WORKSPACE_TOOLBAR_HEIGHT_DP,
                 SettingsStore.MAX_WORKSPACE_TOOLBAR_HEIGHT_DP, "dp");
-        activity.addSwitchRow(options, "进入时展开侧边小窗",
-                "进入工作台时显示 3 个侧边小窗；关闭后从收起状态开始。",
+        activity.addSwitchRow(options, I18n.get(R.string.card_workbench_default_sidebar_title),
+                I18n.get(R.string.card_workbench_default_sidebar_desc),
                 oneHanded ? SettingsStore.KEY_ONE_HANDED_WORKSPACE_DEFAULT_SIDEBAR_ENABLED
                         : SettingsStore.KEY_WORKSPACE_DEFAULT_SIDEBAR_ENABLED,
                 oneHanded ? SettingsStore.DEFAULT_ONE_HANDED_WORKSPACE_DEFAULT_SIDEBAR_ENABLED
@@ -773,12 +775,11 @@ public final class SettingsCardFactory {
     public View createShareTargetsSettingsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, "管理分享面板",
-                "仅管理“分享”弹窗中的目标应用与快捷入口（如微信好友、朋友圈），不影响“打开方式”。"
-                        + "首次使用请在 LSPosed 中启用系统分享范围并重启分享进程或手机。",
-                "管理", () -> new ShareTargetsEditor(activity).show());
-        return activity.buildSectionCard("分享面板",
-                "可按内容类型隐藏和排序分享目标。切换开关后重启分享进程，启用了系统框架范围时需重启手机。",
+        activity.addActionButtonRow(content, I18n.get(R.string.card_share_manage_title),
+                I18n.get(R.string.card_share_manage_desc),
+                I18n.get(R.string.card_action_manage), () -> new ShareTargetsEditor(activity).show());
+        return activity.buildSectionCard(I18n.get(R.string.card_share_card_title),
+                I18n.get(R.string.card_share_card_desc),
                 content, false, SettingsStore.KEY_SHARE_TARGETS_ENABLED,
                 SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED);
     }
@@ -786,11 +787,11 @@ public final class SettingsCardFactory {
     public View createResolverTargetsSettingsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, "管理打开方式",
-                "按网页链接、图片、视频、音频、文档和安装包等类型隐藏或排序候选应用。规则内容可即时更新；功能已生效时，重开“打开方式”弹窗即可生效。",
-                "管理", () -> new ResolverTargetsEditor(activity).show());
-        return activity.buildSectionCard("打开方式",
-                "仅控制系统的“打开方式”弹窗（用其他应用打开文件或链接），不影响“分享面板”。需在 LSPosed 启用本模块及“系统框架（android）”范围并重启手机加载 Hook；规则内容可即时更新，功能开关涉及系统框架，更改后需重启手机生效。",
+        activity.addActionButtonRow(content, I18n.get(R.string.card_resolver_manage_title),
+                I18n.get(R.string.card_resolver_manage_desc),
+                I18n.get(R.string.card_action_manage), () -> new ResolverTargetsEditor(activity).show());
+        return activity.buildSectionCard(I18n.get(R.string.card_resolver_card_title),
+                I18n.get(R.string.card_resolver_card_desc),
                 content, false, ResolverTargetsUiApi.getProvider().isEnabled(activity),
                 (buttonView, isChecked) -> ResolverTargetsUiApi.getProvider().setEnabled(activity, isChecked));
     }
@@ -799,49 +800,49 @@ public final class SettingsCardFactory {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         TextView restartNote = new TextView(activity);
-        restartNote.setText("修改后需重启 CarLink 才能生效");
+        restartNote.setText(I18n.get(R.string.card_carlink_restart_note));
         restartNote.setTextColor(activity.subtextColor());
         restartNote.setTextSize(12);
         LinearLayout.LayoutParams restartNoteLp = activity.matchWrapWithTop(4);
         restartNoteLp.leftMargin = activity.dp(16);
         restartNoteLp.rightMargin = activity.dp(16);
         content.addView(restartNote, restartNoteLp);
-        activity.addSwitchRow(content, "扩展可流转应用",
-                "将有桌面入口的第三方应用加入 CarLink 应用管理页。修改后需重启 CarLink。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_expand_apps_title),
+                I18n.get(R.string.card_carlink_expand_apps_desc),
                 SettingsStore.KEY_CARLINK_EXPAND_APPS_ENABLED,
                 SettingsStore.DEFAULT_CARLINK_EXPAND_APPS_ENABLED);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "管理 CarLink 应用",
-                "使用 CarLink 原生页面选择、移除和排序车机应用。",
-                "打开", activity::openCarLinkAppManagement);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_carlink_manage_apps_title),
+                I18n.get(R.string.card_carlink_manage_apps_desc),
+                I18n.get(R.string.card_action_open), activity::openCarLinkAppManagement);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "修复网易云首次加载",
-                "禁止 CarLink 连接超时时强停网易云，首次加载等待20秒并只重试一次。切换后重启 CarLink 生效。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_netease_title),
+                I18n.get(R.string.card_carlink_netease_desc),
                 SettingsStore.KEY_CARLINK_NETEASE_COLD_START_FIX_ENABLED,
                 SettingsStore.DEFAULT_CARLINK_NETEASE_COLD_START_FIX_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "忽略车机昼夜样式",
-                "忽略车机发送的昼夜切换指令。修改后需重启 CarLink。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_day_night_title),
+                I18n.get(R.string.card_carlink_day_night_desc),
                 SettingsStore.KEY_CARLINK_DAY_NIGHT_ISOLATION_ENABLED,
                 SettingsStore.DEFAULT_CARLINK_DAY_NIGHT_ISOLATION_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "停止周期性界面重绘",
-                "连接状态变化后不再每秒强制刷新主界面。修改后需重启 CarLink。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_redraw_title),
+                I18n.get(R.string.card_carlink_redraw_desc),
                 SettingsStore.KEY_CARLINK_PERIODIC_REDRAW_DISABLED,
                 SettingsStore.DEFAULT_CARLINK_PERIODIC_REDRAW_DISABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "减少触摸调试日志",
-                "停止记录高频触摸坐标和界面尺寸。修改后需重启 CarLink。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_touch_log_title),
+                I18n.get(R.string.card_carlink_touch_log_desc),
                 SettingsStore.KEY_CARLINK_TOUCH_LOG_FILTER_ENABLED,
                 SettingsStore.DEFAULT_CARLINK_TOUCH_LOG_FILTER_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "清理任务监听器",
-                "CarLink 投屏界面关闭时清理任务监听器。修改后需重启 CarLink。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_carlink_listener_cleanup_title),
+                I18n.get(R.string.card_carlink_listener_cleanup_desc),
                 SettingsStore.KEY_CARLINK_TASK_LISTENER_CLEANUP_ENABLED,
                 SettingsStore.DEFAULT_CARLINK_TASK_LISTENER_CLEANUP_ENABLED);
         return activity.buildSectionCard(
                 "CarLink",
-                "管理应用流转和车机音乐兼容设置。",
+                I18n.get(R.string.card_carlink_card_desc),
                 content);
     }
 
@@ -852,16 +853,16 @@ public final class SettingsCardFactory {
         activity.addDivider(content);
         content.addView(buildMBackHeightPage(), activity.matchWrapWithTop(8));
         return activity.buildSectionCard(
-                "导航栏背景与抬高",
-                "调整导航栏透明背景、白条和 MBack 背景位置。“抬高”也会影响应用对底部区域的判断。",
+                I18n.get(R.string.card_mback_nav_title),
+                I18n.get(R.string.card_mback_nav_desc),
                 content, false, SettingsStore.KEY_MBACK_NAVIGATION_ENABLED,
                 SettingsStore.readMBackNavigationEnabled(activity.prefs()));
     }
 
     public View createImeToolbarSettingsCard() {
         return activity.buildSectionCard(
-                "输入法工具栏",
-                "接管输入法工具栏，可调整图标大小、透明度、位置和按钮布局。",
+                I18n.get(R.string.card_ime_toolbar_title),
+                I18n.get(R.string.card_ime_toolbar_desc),
                 activity.imeToolbarEditor().buildSettingsContent(),
                 false,
                 SettingsStore.KEY_IME_TOOLBAR_ENABLED,
@@ -870,7 +871,7 @@ public final class SettingsCardFactory {
 
     public View createImeVerificationCodeSettingsCard() {
         return activity.buildSectionCard(
-                "短信验证码自动复制",
+                I18n.get(R.string.card_ime_sms_code_title),
                 null,
                 activity.imeToolbarEditor().buildVerificationCodeSettingsContent());
     }
@@ -878,28 +879,28 @@ public final class SettingsCardFactory {
     public View createLauncherRecentsSettingsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(content, "iOS 式堆叠最近任务",
-                "仅在竖屏生效，将最近任务卡片显示为重叠堆叠布局；横屏保持系统原生样式。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_recents_ios_stack_title),
+                I18n.get(R.string.card_recents_ios_stack_desc),
                 SettingsStore.KEY_LAUNCHER_IOS_STACK_RECENTS_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_IOS_STACK_RECENTS_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "堆叠卡片模糊效果",
-                "关闭后保留堆叠布局，但不再模糊边缘卡片的截图和图标。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_recents_blur_title),
+                I18n.get(R.string.card_recents_blur_desc),
                 SettingsStore.KEY_LAUNCHER_IOS_STACK_RECENTS_BLUR_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_IOS_STACK_RECENTS_BLUR_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "卡片阴影",
-                "给后台卡片添加与下拉菜单相同的系统阴影，关闭后便于对比。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_recents_shadow_title),
+                I18n.get(R.string.card_recents_shadow_desc),
                 SettingsStore.KEY_LAUNCHER_IOS_STACK_RECENTS_SHADOW_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_IOS_STACK_RECENTS_SHADOW_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "显示“清除全部”按钮",
-                "仅在启用堆叠最近任务后生效。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_recents_clear_all_title),
+                I18n.get(R.string.card_recents_clear_all_desc),
                 SettingsStore.KEY_LAUNCHER_IOS_STACK_RECENTS_CLEAR_ALL_BUTTON_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_IOS_STACK_RECENTS_CLEAR_ALL_BUTTON_ENABLED);
         return activity.buildSectionCard(
-                "最近任务卡片",
-                "调整系统桌面的最近任务卡片布局，保留原有 Quickstep 手势入口。",
+                I18n.get(R.string.card_recents_card_title),
+                I18n.get(R.string.card_recents_card_desc),
                 content);
     }
 
@@ -908,8 +909,8 @@ public final class SettingsCardFactory {
         content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout detailOptions = new LinearLayout(activity);
         detailOptions.setOrientation(LinearLayout.VERTICAL);
-        MaterialSwitch masterSwitch = activity.addSwitchRow(content, "启用纯净安装器",
-                "跳过 Flyme 安全扫描和联网风险检查，但仍保留系统安装确认；关闭后不对软件包安装程序做任何修改。",
+        MaterialSwitch masterSwitch = activity.addSwitchRow(content, I18n.get(R.string.card_installer_enable_title),
+                I18n.get(R.string.card_installer_enable_desc),
                 SettingsStore.KEY_PACKAGE_INSTALLER_SAFETY_BYPASS_ENABLED,
                 SettingsStore.DEFAULT_PACKAGE_INSTALLER_SAFETY_BYPASS_ENABLED,
                 (buttonView, isChecked) -> {
@@ -919,35 +920,35 @@ public final class SettingsCardFactory {
         LinearLayout.LayoutParams detailOptionsLp = PageViewUtils.matchWrap();
         detailOptionsLp.leftMargin = activity.dp(12);
         activity.addDivider(detailOptions);
-        activity.addSwitchRow(detailOptions, "显示安装详细信息",
-                "在安装界面显示版本对比、支持 ABI、签名比对与本地路径；仅在启用纯净安装器后生效。",
+        activity.addSwitchRow(detailOptions, I18n.get(R.string.card_installer_details_title),
+                I18n.get(R.string.card_installer_details_desc),
                 SettingsStore.KEY_PACKAGE_INSTALLER_DETAILS_ENABLED,
                 SettingsStore.DEFAULT_PACKAGE_INSTALLER_DETAILS_ENABLED);
         activity.setEnabledRecursively(detailOptions, masterSwitch.isChecked());
         detailOptions.setAlpha(masterSwitch.isChecked() ? 1f : 0.45f);
         content.addView(detailOptions, detailOptionsLp);
         return activity.buildSectionCard(
-                "纯净安装器",
-                "调整软件包安装程序行为，修改后重启软件包安装程序生效。",
+                I18n.get(R.string.card_installer_card_title),
+                I18n.get(R.string.card_installer_card_desc),
                 content);
     }
 
     public View createSystemAppearanceSettingsCard() {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout content = addSection(root, "通知与最近任务卡片圆角", "分别调整通知卡片和最近任务卡片的圆角。");
+        LinearLayout content = addSection(root, I18n.get(R.string.card_sys_corners_title), I18n.get(R.string.card_sys_corners_desc));
         LinearLayout notificationCornerOptions = new LinearLayout(activity);
         notificationCornerOptions.setOrientation(LinearLayout.VERTICAL);
-        MaterialSwitch notificationCornerSwitch = activity.addSwitchRow(content, "自定义通知卡片圆角",
-                "开启后使用下方设置的圆角大小；关闭后恢复系统默认。",
+        MaterialSwitch notificationCornerSwitch = activity.addSwitchRow(content, I18n.get(R.string.card_sys_notif_corner_title),
+                I18n.get(R.string.card_sys_notif_corner_desc),
                 SettingsStore.KEY_NOTIFICATION_CARD_CORNER_RADIUS_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_CARD_CORNER_RADIUS_ENABLED,
                 (buttonView, isChecked) -> notificationCornerOptions.setAlpha(
                         isChecked ? 1f : 0.45f));
         LinearLayout.LayoutParams cornerOptionsLp = PageViewUtils.matchWrap();
         cornerOptionsLp.leftMargin = activity.dp(12);
-        activity.addSliderRow(notificationCornerOptions, "圆角大小",
-                "0dp 为直角。Flyme 主通知卡片默认约为 14dp。",
+        activity.addSliderRow(notificationCornerOptions, I18n.get(R.string.card_common_corner_radius_size),
+                I18n.get(R.string.card_sys_notif_corner_size_desc),
                 SettingsStore.KEY_NOTIFICATION_CARD_CORNER_RADIUS_DP,
                 SettingsStore.DEFAULT_NOTIFICATION_CARD_CORNER_RADIUS_DP,
                 0, 40, "dp");
@@ -956,26 +957,26 @@ public final class SettingsCardFactory {
         activity.addDivider(content);
         LinearLayout recentsCornerOptions = new LinearLayout(activity);
         recentsCornerOptions.setOrientation(LinearLayout.VERTICAL);
-        MaterialSwitch recentsCornerSwitch = activity.addSwitchRow(content, "自定义最近任务卡片圆角",
-                "调整最近任务中的应用预览卡片圆角；关闭后恢复系统默认。",
+        MaterialSwitch recentsCornerSwitch = activity.addSwitchRow(content, I18n.get(R.string.card_sys_recents_corner_title),
+                I18n.get(R.string.card_sys_recents_corner_desc),
                 SettingsStore.KEY_LAUNCHER_RECENTS_CARD_CORNER_RADIUS_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_RECENTS_CARD_CORNER_RADIUS_ENABLED,
                 (buttonView, isChecked) -> recentsCornerOptions.setAlpha(
                         isChecked ? 1f : 0.45f));
         LinearLayout.LayoutParams recentsCornerOptionsLp = PageViewUtils.matchWrap();
         recentsCornerOptionsLp.leftMargin = activity.dp(12);
-        activity.addSliderRow(recentsCornerOptions, "圆角大小",
-                "0dp 为直角。多数 Flyme 机型默认约为 24dp。",
+        activity.addSliderRow(recentsCornerOptions, I18n.get(R.string.card_common_corner_radius_size),
+                I18n.get(R.string.card_sys_recents_corner_size_desc),
                 SettingsStore.KEY_LAUNCHER_RECENTS_CARD_CORNER_RADIUS_DP,
                 SettingsStore.DEFAULT_LAUNCHER_RECENTS_CARD_CORNER_RADIUS_DP,
                 0, 40, "dp");
         recentsCornerOptions.setAlpha(recentsCornerSwitch.isChecked() ? 1f : 0.45f);
         content.addView(recentsCornerOptions, recentsCornerOptionsLp);
-        content = addSection(root, "通知背景", "调整系统通知卡片的背景效果和颜色。");
+        content = addSection(root, I18n.get(R.string.card_sys_notif_bg_title), I18n.get(R.string.card_sys_notif_bg_desc));
         LinearLayout blurOnlyOptions = new LinearLayout(activity);
         MaterialSwitch[] textColorSwitchHolder = new MaterialSwitch[1];
-        MaterialSwitch blurOnlySwitch = activity.addSwitchRow(content, "使用模糊通知背景",
-                "开启后移除通知原背景，只保留系统模糊层。",
+        MaterialSwitch blurOnlySwitch = activity.addSwitchRow(content, I18n.get(R.string.card_sys_notif_blur_only_title),
+                I18n.get(R.string.card_sys_notif_blur_only_desc),
                 SettingsStore.KEY_NOTIFICATION_SYSTEM_BLUR_ONLY_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_ONLY_ENABLED,
                 (buttonView, isChecked) -> {
@@ -987,8 +988,8 @@ public final class SettingsCardFactory {
         blurOnlyOptions.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams blurOnlyOptionsLp = PageViewUtils.matchWrap();
         blurOnlyOptionsLp.leftMargin = activity.dp(12);
-        activity.addChoiceRow(blurOnlyOptions, "通知背景颜色模式",
-                "选择跟随系统、日间或夜间模式显示通知背景颜色。",
+        activity.addChoiceRow(blurOnlyOptions, I18n.get(R.string.card_sys_notif_bg_mode_title),
+                I18n.get(R.string.card_sys_notif_bg_mode_desc),
                 SettingsStore.KEY_NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_MODE,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_MODE,
                 new int[]{
@@ -996,66 +997,66 @@ public final class SettingsCardFactory {
                         SettingsStore.NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_LIGHT,
                         SettingsStore.NOTIFICATION_SYSTEM_BLUR_CARRIER_COLOR_DARK
                 },
-                new String[]{"跟随系统", "日间模式", "夜间模式"});
-        activity.addTextSettingRow(blurOnlyOptions, "日间背景颜色",
-                "设置日间通知背景颜色，格式为 #AARRGGBB。",
+                new String[]{I18n.get(R.string.card_common_follow_system), I18n.get(R.string.card_sys_mode_light), I18n.get(R.string.card_sys_mode_dark)});
+        activity.addTextSettingRow(blurOnlyOptions, I18n.get(R.string.card_sys_notif_bg_light_title),
+                I18n.get(R.string.card_sys_notif_bg_light_desc),
                 SettingsStore.KEY_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR,
                 true,
-                "恢复默认",
+                I18n.get(R.string.card_action_reset_default),
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_LIGHT_COLOR);
-        activity.addTextSettingRow(blurOnlyOptions, "夜间背景颜色",
-                "设置夜间通知背景颜色，格式为 #AARRGGBB。",
+        activity.addTextSettingRow(blurOnlyOptions, I18n.get(R.string.card_sys_notif_bg_dark_title),
+                I18n.get(R.string.card_sys_notif_bg_dark_desc),
                 SettingsStore.KEY_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR,
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR,
                 true,
-                "恢复默认",
+                I18n.get(R.string.card_action_reset_default),
                 SettingsStore.DEFAULT_NOTIFICATION_SYSTEM_BLUR_DARK_COLOR);
-        MaterialSwitch textColorSwitch = activity.addSwitchRow(blurOnlyOptions, "通知文字跟随状态栏",
-                "通知文字使用当前状态栏图标颜色，仅在模糊通知背景开启时生效。",
+        MaterialSwitch textColorSwitch = activity.addSwitchRow(blurOnlyOptions, I18n.get(R.string.card_sys_notif_text_follow_title),
+                I18n.get(R.string.card_sys_notif_text_follow_desc),
                 SettingsStore.KEY_NOTIFICATION_TEXT_FOLLOW_STATUS_BAR_ENABLED,
                 SettingsStore.DEFAULT_NOTIFICATION_TEXT_FOLLOW_STATUS_BAR_ENABLED);
         textColorSwitchHolder[0] = textColorSwitch;
         textColorSwitch.setEnabled(blurOnlySwitch.isChecked());
         blurOnlyOptions.setAlpha(blurOnlySwitch.isChecked() ? 1f : 0.45f);
         content.addView(blurOnlyOptions, blurOnlyOptionsLp);
-        content = addSection(root, "桌面分页切换", "在底部分页指示器区域左右拖动，快速切换桌面页面。");
-        activity.addSwitchRow(content, "滑动分页指示器切换页面",
-                "支持一次拖动跨越多页；显示搜索入口时仍可滑动，点击仍打开搜索。修改后需重启系统桌面。",
+        content = addSection(root, I18n.get(R.string.card_sys_pager_title), I18n.get(R.string.card_sys_pager_desc));
+        activity.addSwitchRow(content, I18n.get(R.string.card_sys_pager_swipe_title),
+                I18n.get(R.string.card_sys_pager_swipe_desc),
                 SettingsStore.KEY_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED);
-        content = addSection(root, "桌面 Aicy 入口", "在桌面分页指示器位置显示 Aicy 入口，并可自定义入口文字和点击后打开的内容。");
-        activity.addSwitchRow(content, "显示 Aicy 入口",
-                "忽略桌面原开关和 Aicy 助手是否安装。",
+        content = addSection(root, I18n.get(R.string.card_sys_aicy_title), I18n.get(R.string.card_sys_aicy_desc));
+        activity.addSwitchRow(content, I18n.get(R.string.card_sys_aicy_enable_title),
+                I18n.get(R.string.card_sys_aicy_enable_desc),
                 SettingsStore.KEY_LAUNCHER_AICY_ENTRY_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_ENABLED);
-        activity.addTextSettingRow(content, "入口文字",
-                "设置入口显示文字；留空时只显示图标。",
+        activity.addTextSettingRow(content, I18n.get(R.string.card_sys_aicy_text_title),
+                I18n.get(R.string.card_sys_aicy_text_desc),
                 SettingsStore.KEY_LAUNCHER_AICY_ENTRY_TEXT,
                 SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_TEXT,
-                "仅显示图标",
+                I18n.get(R.string.card_sys_aicy_text_empty),
                 "Aicy",
                 true);
-        activity.addTextSettingRow(content, "点击后打开",
-                "填写应用包名、URL 或 Intent URI；留空时打开原生 Aicy 助手。",
+        activity.addTextSettingRow(content, I18n.get(R.string.card_sys_aicy_target_title),
+                I18n.get(R.string.card_sys_aicy_target_desc),
                 SettingsStore.KEY_LAUNCHER_AICY_ENTRY_TARGET,
                 SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_TARGET,
-                "原生 Aicy",
-                "com.example.app 或 intent://...",
+                I18n.get(R.string.card_sys_aicy_target_empty),
+                I18n.get(R.string.card_sys_aicy_target_hint),
                 true);
-        activity.addActionButtonRow(content, "测试入口",
-                "测试当前填写的打开目标。",
-                "立即测试", activity::testLaunchLauncherAicyTarget);
-        content = addSection(root, "桌面文件夹", "修改 Flyme 桌面文件夹图标的圆角背景颜色。");
-        activity.addTextSettingRow(content, "文件夹背景颜色",
-                "填写 #AARRGGBB 颜色值。留空表示跟随系统；纯透明为 #00000000。",
+        activity.addActionButtonRow(content, I18n.get(R.string.card_sys_aicy_test_title),
+                I18n.get(R.string.card_sys_aicy_test_desc),
+                I18n.get(R.string.card_action_test_now), activity::testLaunchLauncherAicyTarget);
+        content = addSection(root, I18n.get(R.string.card_sys_folder_title), I18n.get(R.string.card_sys_folder_desc));
+        activity.addTextSettingRow(content, I18n.get(R.string.card_sys_folder_bg_title),
+                I18n.get(R.string.card_sys_folder_bg_desc),
                 SettingsStore.KEY_LAUNCHER_FOLDER_BG_COLOR,
                 SettingsStore.DEFAULT_LAUNCHER_FOLDER_BG_COLOR,
-                "跟随系统",
+                I18n.get(R.string.card_common_follow_system),
                 "#73FFFFFF",
                 true);
         return root;
@@ -1064,179 +1065,179 @@ public final class SettingsCardFactory {
     public View createAdvancedToolsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, "状态栏位置微调",
-                "进入独立页面，微调时钟、电池、移动网络、Wi-Fi 和输入法工具栏的位置。",
-                "打开", activity::showPositionTuningPage);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_adv_position_title),
+                I18n.get(R.string.card_adv_position_desc),
+                I18n.get(R.string.card_action_open), activity::showPositionTuningPage);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "环形电池位置",
-                "调整摄像头环形电池相对挖孔中心的位置。",
-                "打开", activity::showCameraCirclePositionPage);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_adv_circle_pos_title),
+                I18n.get(R.string.card_adv_circle_pos_desc),
+                I18n.get(R.string.card_action_open), activity::showCameraCirclePositionPage);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "最近任务布局参数",
-                "打开独立页面，调整最近任务卡片的布局、动画、手势、视觉和性能。",
-                "打开", activity::showLauncherStackParamsPage);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_adv_stack_params_title),
+                I18n.get(R.string.card_adv_stack_params_desc),
+                I18n.get(R.string.card_action_open), activity::showLauncherStackParamsPage);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "移动网络状态模拟",
-                "打开独立页面，模拟 SIM 卡数量、默认上网卡、网络类型和信号等级。",
-                "打开", activity::showTelephonyDebugPage);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_adv_telephony_title),
+                I18n.get(R.string.card_adv_telephony_desc),
+                I18n.get(R.string.card_action_open), activity::showTelephonyDebugPage);
         return activity.buildSectionCard(
-                "高级工具",
-                "用于进一步调整布局或模拟移动网络状态。",
+                I18n.get(R.string.card_adv_section_title),
+                I18n.get(R.string.card_adv_section_desc),
                 content);
     }
 
     public View createConfigManagementCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, "导入配置",
-                "从新的模块配置文件中选择功能并恢复，只覆盖选中的设置。",
-                "导入", activity::startImportConfig);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_cfg_import_title),
+                I18n.get(R.string.card_cfg_import_desc),
+                I18n.get(R.string.card_action_import), activity::startImportConfig);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "导出配置",
-                "选择功能后导出模块设置，不包含图片、下载资源或系统状态。",
-                "导出", activity::startExportConfig);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_cfg_export_title),
+                I18n.get(R.string.card_cfg_export_desc),
+                I18n.get(R.string.card_action_export), activity::startExportConfig);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "恢复全部默认设置",
-                "清除当前模块设置，并恢复全部默认值。",
-                "恢复默认", activity::confirmResetAllSettings);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_cfg_reset_title),
+                I18n.get(R.string.card_cfg_reset_desc),
+                I18n.get(R.string.card_action_reset_default), activity::confirmResetAllSettings);
         return activity.buildSectionCard(
-                "配置备份与恢复",
-                "导入、导出或恢复模块配置。",
+                I18n.get(R.string.card_cfg_section_title),
+                I18n.get(R.string.card_cfg_section_desc),
                 content);
     }
 
     public View createPerformanceDebugCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(content, "多应用工作台日志",
-                "控制多应用工作台初始化和模块错误日志输出。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_perf_workspace_log_title),
+                I18n.get(R.string.card_perf_workspace_log_desc),
                 SettingsStore.KEY_WORKSPACE_FLOW_LOGGING_ENABLED,
                 SettingsStore.DEFAULT_WORKSPACE_FLOW_LOGGING_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "Wi-Fi 性能日志",
-                "开启后输出 Wi-Fi 更新过程的耗时日志，便于分析刷新开销。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_perf_wifi_log_title),
+                I18n.get(R.string.card_perf_wifi_log_desc),
                 SettingsStore.KEY_WIFI_PERF_LOGGING_ENABLED,
                 SettingsStore.DEFAULT_WIFI_PERF_LOGGING_ENABLED);
         return activity.buildSectionCard(
-                "性能日志",
-                "管理工作台和 Wi-Fi 的调试日志与性能数据输出。",
+                I18n.get(R.string.card_perf_section_title),
+                I18n.get(R.string.card_perf_section_desc),
                 content);
     }
 
     public View createLauncherStackParamsSettingsCard() {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout content = addSection(root, "卡片布局", "左侧和右侧均按用户面对屏幕时的方向理解。");
-        addStackParam(content, "右侧卡片露出比例", "数值越大，右侧卡片露出越多。",
+        LinearLayout content = addSection(root, I18n.get(R.string.card_stack_layout_title), I18n.get(R.string.card_stack_layout_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_right_visible_title), I18n.get(R.string.card_stack_right_visible_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_RIGHT_VISIBLE_PERCENT, 20, 120, "%");
-        addStackParam(content, "左侧卡片移动比例", "数值越大，左侧卡片移动距离越大。",
+        addStackParam(content, I18n.get(R.string.card_stack_left_move_title), I18n.get(R.string.card_stack_left_move_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_LEFT_MOVE_PERCENT, 0, 200, "%");
-        addStackParam(content, "左侧卡片静止内缩比例", "负数会让左侧卡片继续缩进屏幕外。",
+        addStackParam(content, I18n.get(R.string.card_stack_left_inset_title), I18n.get(R.string.card_stack_left_inset_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_LEFT_REST_INSET_PERCENT, -100, 60, "%");
-        addStackParam(content, "最小缩放", "边缘卡片的最小缩放比例。",
+        addStackParam(content, I18n.get(R.string.card_stack_min_scale_title), I18n.get(R.string.card_stack_min_scale_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_MIN_SCALE_PERCENT, 60, 110, "%");
-        content = addSection(root, "卡片缩放曲线", "拖动两个控制点，调整卡片从最小到最大时的缩放变化。");
+        content = addSection(root, I18n.get(R.string.card_stack_curve_title), I18n.get(R.string.card_stack_curve_desc));
         content.addView(
                 new LauncherStackScaleCurveView(activity),
                 activity.matchWrapWithTop(8));
-        addStackParam(content, "最大堆叠层数", "参与深度计算的最大层数。",
+        addStackParam(content, I18n.get(R.string.card_stack_max_layers_title), I18n.get(R.string.card_stack_max_layers_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_MAX_LAYERS, 1, 10, "");
 
-        content = addSection(root, "进入与回弹动画", "调整从应用或桌面进入最近任务，以及松手后的回弹动画。");
-        activity.addSwitchRow(content, "当前应用卡片居中",
-                "开启后从应用进入最近任务时，让当前应用卡片保持居中；关闭后保持下一张卡片居中。",
+        content = addSection(root, I18n.get(R.string.card_stack_entry_title), I18n.get(R.string.card_stack_entry_desc));
+        activity.addSwitchRow(content, I18n.get(R.string.card_stack_center_current_title),
+                I18n.get(R.string.card_stack_center_current_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_CURRENT_APP_CENTERED,
                 SettingsStore.DEFAULT_LAUNCHER_STACK_CURRENT_APP_CENTERED);
         activity.addDivider(content);
-        addStackParam(content, "入场抬升幅度", "最近任务入场时卡片向上抬升的幅度。",
+        addStackParam(content, I18n.get(R.string.card_stack_entry_lift_title), I18n.get(R.string.card_stack_entry_lift_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_ENTRY_LIFT_PERCENT, 0, 50, "%");
-        addStackParam(content, "入场初始展开程度", "入场起始阶段卡片的展开程度。",
+        addStackParam(content, I18n.get(R.string.card_stack_entry_spread_title), I18n.get(R.string.card_stack_entry_spread_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_ENTRY_INITIAL_SPREAD_PERCENT, 0, 250, "%");
-        addStackParam(content, "回弹初始展开程度", "手势松开后回弹动画的起始展开程度。",
+        addStackParam(content, I18n.get(R.string.card_stack_release_spread_title), I18n.get(R.string.card_stack_release_spread_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_RELEASE_INITIAL_SPREAD_PERCENT, 0, 200, "%");
-        addStackParam(content, "桌面入口显示数量", "从桌面进入后台时，轻量入场阶段参与显示的卡片数量。",
+        addStackParam(content, I18n.get(R.string.card_stack_desktop_count_title), I18n.get(R.string.card_stack_desktop_count_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DESKTOP_ENTRY_VISIBLE_COUNT, 1, 10, "");
-        addStackParam(content, "桌面入口锚点位置", "从桌面进入后台时，轻量入场阶段的起始锚点。",
+        addStackParam(content, I18n.get(R.string.card_stack_desktop_anchor_title), I18n.get(R.string.card_stack_desktop_anchor_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DESKTOP_ENTRY_ANCHOR_INDEX, 0, 9, "");
-        addStackParam(content, "手势松手回弹时长", "上滑进入后台后，堆叠回弹动画时长。",
+        addStackParam(content, I18n.get(R.string.card_stack_release_dur_title), I18n.get(R.string.card_stack_release_dur_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_GESTURE_RELEASE_DURATION_MS, 60, 1500, "ms");
 
-        content = addSection(root, "滑动展开范围", "左侧表示主卡片左边退走的卡片，右侧表示主卡片右边露出的卡片。");
-        addStackParam(content, "常驻显示范围", "左右滑动稳定后，锚点两侧参与显示的卡片范围。",
+        content = addSection(root, I18n.get(R.string.card_stack_range_title), I18n.get(R.string.card_stack_range_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_stable_radius_title), I18n.get(R.string.card_stack_stable_radius_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_STABLE_VISIBLE_RADIUS, 1, 8, "");
-        addStackParam(content, "入场显示范围", "进入最近任务轻量阶段，锚点两侧预先参与显示的卡片范围。",
+        addStackParam(content, I18n.get(R.string.card_stack_entry_radius_title), I18n.get(R.string.card_stack_entry_radius_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_ENTRY_LIGHT_RADIUS, 1, 6, "");
-        addStackParam(content, "回弹显示范围", "手势松开回弹时，保持完整视觉计算的卡片范围。",
+        addStackParam(content, I18n.get(R.string.card_stack_release_radius_title), I18n.get(R.string.card_stack_release_radius_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_GESTURE_RELEASE_CORE_RADIUS, 1, 8, "");
-        addStackParam(content, "AppFlow 入场显示范围", "应用进入最近任务过程中，保留动态 AppFlow 的卡片范围。",
+        addStackParam(content, I18n.get(R.string.card_stack_appflow_radius_title), I18n.get(R.string.card_stack_appflow_radius_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_APP_FLOW_LIGHT_RADIUS, 1, 8, "");
-        addStackParam(content, "右侧卡片基础展开速度", "右侧卡片展开的基础加速量。",
+        addStackParam(content, I18n.get(R.string.card_stack_right_base_speed_title), I18n.get(R.string.card_stack_right_base_speed_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_RIGHT_BASE_SPEEDUP_PERCENT, 0, 120, "%");
-        addStackParam(content, "右侧卡片深层展开速度", "越靠深层的右侧卡片展开越快。",
+        addStackParam(content, I18n.get(R.string.card_stack_right_deep_speed_title), I18n.get(R.string.card_stack_right_deep_speed_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_RIGHT_SPEEDUP_PERCENT, 0, 200, "%");
 
-        content = addSection(root, "左右滑动手感", "调整手指拖动、翻页判断和松手吸附。默认值保持 Flyme 原有手感。");
-        addStackParam(content, "拖动阻力", "数值越大，卡片跟随手指移动得越慢。",
+        content = addSection(root, I18n.get(R.string.card_stack_feel_title), I18n.get(R.string.card_stack_feel_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_drag_res_title), I18n.get(R.string.card_stack_drag_res_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_HORIZONTAL_DRAG_RESISTANCE_PERCENT, -100, 95, "%");
-        addStackParam(content, "翻页距离阈值", "数值越大，需要拖动更远才会切换任务。",
+        addStackParam(content, I18n.get(R.string.card_stack_page_thresh_title), I18n.get(R.string.card_stack_page_thresh_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_HORIZONTAL_PAGE_THRESHOLD_PERCENT, 1, 80, "%");
-        addStackParam(content, "快滑速度阈值", "数值越低，短促快滑越容易切换任务。",
+        addStackParam(content, I18n.get(R.string.card_stack_fling_vel_title), I18n.get(R.string.card_stack_fling_vel_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_HORIZONTAL_FLING_VELOCITY_DP, 50, 3000, "dp/s");
-        addStackParam(content, "松手吸附时长", "数值越大，卡片吸附到目标位置越慢。",
+        addStackParam(content, I18n.get(R.string.card_stack_snap_dur_title), I18n.get(R.string.card_stack_snap_dur_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_HORIZONTAL_SNAP_DURATION_MS, 50, 2500, "ms");
 
-        content = addSection(root, "退出与启动动画", "调整返回桌面和点击任务启动应用时的动画距离。");
-        addStackParam(content, "回桌面缩放量", "点空白回桌面时，卡片额外缩小的比例。",
+        content = addSection(root, I18n.get(R.string.card_stack_exit_title), I18n.get(R.string.card_stack_exit_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_blank_scale_title), I18n.get(R.string.card_stack_blank_scale_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_BLANK_EXIT_SCALE_DELTA_PERCENT, 0, 50, "%");
-        addStackParam(content, "回桌面额外位移", "点空白回桌面时，卡片额外滑出的距离。",
+        addStackParam(content, I18n.get(R.string.card_stack_blank_travel_title), I18n.get(R.string.card_stack_blank_travel_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_BLANK_EXIT_EXTRA_TRAVEL_PERCENT, 0, 150, "%");
-        addStackParam(content, "启动旁侧退出距离", "点击任务启动时，旁边卡片额外移开的距离。",
+        addStackParam(content, I18n.get(R.string.card_stack_launch_extra_title), I18n.get(R.string.card_stack_launch_extra_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_TASK_LAUNCH_EXTRA_WIDTH_PERCENT, 0, 200, "%");
 
-        content = addSection(root, "删除手势", "调整上滑删除任务的触发判断和动画。");
-        addStackParam(content, "删除成功动画", "任务删除成功时滑出动画时长。",
+        content = addSection(root, I18n.get(R.string.card_stack_dismiss_title), I18n.get(R.string.card_stack_dismiss_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_ok_title), I18n.get(R.string.card_stack_dismiss_ok_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_SUCCESS_ANIM_MS, 30, 1000, "ms");
-        addStackParam(content, "删除取消动画", "删除取消时回弹动画时长。",
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_cancel_title), I18n.get(R.string.card_stack_dismiss_cancel_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_CANCEL_ANIM_MS, 50, 1500, "ms");
-        addStackParam(content, "删除重排动画", "删除后剩余卡片重排动画时长。",
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_relayout_title), I18n.get(R.string.card_stack_dismiss_relayout_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_RELAYOUT_ANIM_MS, 50, 1500, "ms");
-        addStackParam(content, "拖动重排最大进度", "拖动删除过程中，列表提前重排的最大进度。",
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_drag_relayout_title), I18n.get(R.string.card_stack_dismiss_drag_relayout_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_DRAG_RELAYOUT_MAX_PERCENT, 0, 100, "%");
-        addStackParam(content, "纵向删除判定强度", "数值越大，越要求纵向滑动占主导。",
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_dominance_title), I18n.get(R.string.card_stack_dismiss_dominance_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_SECONDARY_DOMINANCE_PERCENT, 20, 400, "%");
-        addStackParam(content, "快速上滑删除阈值", "数值越低，快速上滑越容易触发删除。",
+        addStackParam(content, I18n.get(R.string.card_stack_dismiss_fling_title), I18n.get(R.string.card_stack_dismiss_fling_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_DISMISS_MIN_FLING_VELOCITY, 100, 6000, "");
 
-        content = addSection(root, "下拉菜单", "调整下拉任务卡片打开系统菜单所需的距离。");
-        addStackParam(content, "菜单触发距离", "数值越大，需要下拉更远才会弹出任务菜单。",
+        content = addSection(root, I18n.get(R.string.card_stack_menu_title), I18n.get(R.string.card_stack_menu_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_menu_dist_title), I18n.get(R.string.card_stack_menu_dist_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_MENU_PULL_THRESHOLD_DP, 10, 400, "dp");
 
-        content = addSection(root, "卡片视觉效果", "调整边缘卡片的模糊效果和隐藏阈值。");
-        addStackParam(content, "阴影强度", "数值越大，卡片周围的系统阴影越明显。",
+        content = addSection(root, I18n.get(R.string.card_stack_visual_title), I18n.get(R.string.card_stack_visual_desc));
+        addStackParam(content, I18n.get(R.string.card_stack_shadow_title), I18n.get(R.string.card_stack_shadow_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_SHADOW_ELEVATION_DP, 0, 16, "dp");
-        addStackParam(content, "最大模糊强度", "边缘卡片截图和图标的最大模糊强度。",
+        addStackParam(content, I18n.get(R.string.card_stack_max_blur_title), I18n.get(R.string.card_stack_max_blur_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_CONTENT_MAX_BLUR_DP, 0, 80, "dp");
-        addStackParam(content, "开始模糊的透明度", "卡片透明度低于此值后开始增加模糊效果。",
+        addStackParam(content, I18n.get(R.string.card_stack_blur_alpha_title), I18n.get(R.string.card_stack_blur_alpha_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_CONTENT_BLUR_START_ALPHA_PERCENT, 0, 100, "%");
-        addStackParam(content, "左侧卡片淡出距离", "数值越大，左侧卡片会在更长距离内逐渐淡出。",
+        addStackParam(content, I18n.get(R.string.card_stack_left_fade_title), I18n.get(R.string.card_stack_left_fade_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_LEFT_FADE_DISTANCE_PERCENT, 1, 150, "%");
-        addStackParam(content, "标题提前淡出距离", "数值越大，任务标题越早开始渐变，并在卡片开始淡出前消失。",
+        addStackParam(content, I18n.get(R.string.card_stack_title_fade_title), I18n.get(R.string.card_stack_title_fade_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_TITLE_FADE_DISTANCE_PERCENT, 100, 300, "%");
-        addStackParam(content, "左侧卡片隐藏阈值", "左侧卡片透明度低于此值后不再参与显示。",
+        addStackParam(content, I18n.get(R.string.card_stack_left_hide_title), I18n.get(R.string.card_stack_left_hide_desc),
                 SettingsStore.KEY_LAUNCHER_STACK_LEFT_RELEASE_ALPHA_THRESHOLD_PERCENT, 0, 100, "%");
 
-        content = addSection(root, "参数备份与恢复", "");
-        activity.addActionButtonRow(content, "导出最近任务参数",
-                "复制当前最近任务布局参数 JSON。",
-                "导出", activity::exportLauncherStackParamsToClipboard);
+        content = addSection(root, I18n.get(R.string.card_stack_backup_title), "");
+        activity.addActionButtonRow(content, I18n.get(R.string.card_stack_export_title),
+                I18n.get(R.string.card_stack_export_desc),
+                I18n.get(R.string.card_action_export), activity::exportLauncherStackParamsToClipboard);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "导入最近任务参数",
-                "粘贴最近任务布局参数 JSON 并写入当前设置。",
-                "导入", activity::showImportLauncherStackParamsDialog);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_stack_import_title),
+                I18n.get(R.string.card_stack_import_desc),
+                I18n.get(R.string.card_action_import), activity::showImportLauncherStackParamsDialog);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "恢复全部默认参数",
-                "只恢复本页最近任务参数，不影响功能开关。",
-                "恢复", activity::resetLauncherStackParams);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_stack_reset_title),
+                I18n.get(R.string.card_stack_reset_desc),
+                I18n.get(R.string.card_action_restore), activity::resetLauncherStackParams);
         return root;
     }
 
@@ -1264,41 +1265,41 @@ public final class SettingsCardFactory {
     public View createOneMindPerfControlCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(content, "禁用 OneMind 性能调节",
-                "开启后阻断 com.meizu.pps 的 CPU/GPU 性能锁和线程绑核，热控和刷新率不动。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_onemind_disable_title),
+                I18n.get(R.string.card_onemind_disable_desc),
                 SettingsStore.KEY_ONEMIND_PERF_DISABLE_ENABLED,
                 SettingsStore.DEFAULT_ONEMIND_PERF_DISABLE_ENABLED);
         activity.addDivider(content);
-        activity.addSwitchRow(content, "OneMind 日志输出",
-                "开启后把 PPS Hook 加载、调用入参和覆盖返回写入 logcat。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_onemind_log_title),
+                I18n.get(R.string.card_onemind_log_desc),
                 SettingsStore.KEY_ONEMIND_LOGCAT_ENABLED,
                 SettingsStore.DEFAULT_ONEMIND_LOGCAT_ENABLED);
         activity.addDivider(content);
         TextView status = new TextView(activity);
-        status.setText("未检测");
+        status.setText(I18n.get(R.string.card_onemind_status_untested));
         status.setTextColor(activity.subtextColor());
         status.setTextSize(13);
         content.addView(status, activity.matchWrap());
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "Hook 点检测",
-                "检查当前系统 com.meizu.pps 里目标类和方法是否仍存在。",
-                "检测", () -> activity.detectOneMindHookPoints(status));
+        activity.addActionButtonRow(content, I18n.get(R.string.card_onemind_detect_title),
+                I18n.get(R.string.card_onemind_detect_desc),
+                I18n.get(R.string.card_action_detect), () -> activity.detectOneMindHookPoints(status));
         return activity.buildSectionCard(
-                "OneMind 性能设置",
-                "只控制 PPS 的性能下发，不调整温控。",
+                I18n.get(R.string.card_onemind_section_title),
+                I18n.get(R.string.card_onemind_section_desc),
                 content);
     }
 
     public View createMzSafeOptimizationCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(content, "手机管家后台优化",
-                "阻止安装处置周期任务和自动垃圾扫描；保留存储碎片优化，但关闭统计上传和失败重试。",
+        activity.addSwitchRow(content, I18n.get(R.string.card_mzsafe_title),
+                I18n.get(R.string.card_mzsafe_desc),
                 SettingsStore.KEY_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED,
                 SettingsStore.DEFAULT_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED);
         return activity.buildSectionCard(
-                "手机管家后台优化",
-                "不影响电话短信拦截和流量统计。",
+                I18n.get(R.string.card_mzsafe_title),
+                I18n.get(R.string.card_mzsafe_section_desc),
                 content);
     }
 
@@ -1307,96 +1308,96 @@ public final class SettingsCardFactory {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout content = addSection(root, "时钟与通知区域", "调整状态栏时钟右侧的间距，会影响时间和通知图标之间的位置。");
-        activity.addPositionOffsetSliderRow(content, "时钟右边距",
-                "基于系统默认间距做增减。系统原本的右侧边距为 2dp。正数增大间距，负数减小间距。",
+        LinearLayout content = addSection(root, I18n.get(R.string.card_pos_clock_section_title), I18n.get(R.string.card_pos_clock_section_desc));
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_clock_right_title),
+                I18n.get(R.string.card_pos_clock_right_desc),
                 SettingsStore.KEY_CLOCK_RIGHT_PADDING_OFFSET_DP,
                 SettingsStore.DEFAULT_CLOCK_RIGHT_PADDING_OFFSET_DP * 10);
 
-        content = addSection(root, "电池", "仅在模块接管电池绘制后生效。");
-        activity.addPositionOffsetSliderRow(content, "电池图标",
-                "整体电池轮廓的 Y 轴位置。默认 0dp。",
+        content = addSection(root, I18n.get(R.string.card_pos_battery_section_title), I18n.get(R.string.card_pos_battery_section_desc));
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_battery_section_title),
+                I18n.get(R.string.card_pos_battery_icon_desc),
                 SettingsStore.KEY_BATTERY_ICON_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_BATTERY_ICON_Y_OFFSET_DP * 10);
         activity.addDivider(content);
-        activity.addPositionOffsetSliderRow(content, "闪电图标",
-                "只改充电 / 快充闪电图标的 Y 轴位置。默认 0dp。",
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_bolt_title),
+                I18n.get(R.string.card_pos_bolt_desc),
                 SettingsStore.KEY_BATTERY_BOLT_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_BATTERY_BOLT_Y_OFFSET_DP * 10);
 
-        content = addSection(root, "移动网络", "这些项只影响模块绘制的移动网络图标和 5G/5GA 标签。");
-        activity.addPositionOffsetSliderRow(content, "单层信号图标",
-                "单卡场景下信号柱的 Y 轴位置。默认 0dp。",
+        content = addSection(root, I18n.get(R.string.card_pos_signal_section_title), I18n.get(R.string.card_pos_signal_section_desc));
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_signal_single_title),
+                I18n.get(R.string.card_pos_signal_single_desc),
                 SettingsStore.KEY_SIGNAL_SINGLE_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_SIGNAL_SINGLE_Y_OFFSET_DP * 10);
         activity.addDivider(content);
-        activity.addPositionOffsetSliderRow(content, "5G / 5GA 标识",
-                "只改 5G / 5GA 文本标识的 Y 轴位置。默认 0dp。",
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_signal_badge_title),
+                I18n.get(R.string.card_pos_signal_badge_desc),
                 SettingsStore.KEY_SIGNAL_BADGE_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_SIGNAL_BADGE_Y_OFFSET_DP * 10);
         activity.addDivider(content);
-        activity.addPositionOffsetSliderRow(content, "双层信号图标",
-                "双卡合一场景下整组信号图形的 Y 轴位置。默认 0dp。",
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_signal_dual_title),
+                I18n.get(R.string.card_pos_signal_dual_desc),
                 SettingsStore.KEY_SIGNAL_DUAL_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_SIGNAL_DUAL_Y_OFFSET_DP * 10);
 
-        content = addSection(root, "Wi-Fi", "只改模块自绘的 Wi-Fi 图标。默认 0dp。");
-        activity.addPositionOffsetSliderRow(content, "Wi-Fi 图标",
-                "Wi-Fi 图标整体的 Y 轴位置。默认 0dp。",
+        content = addSection(root, "Wi-Fi", I18n.get(R.string.card_pos_wifi_section_desc));
+        activity.addPositionOffsetSliderRow(content, I18n.get(R.string.card_pos_wifi_icon_title),
+                I18n.get(R.string.card_pos_wifi_icon_desc),
                 SettingsStore.KEY_WIFI_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_WIFI_Y_OFFSET_DP * 10);
 
-        content = addSection(root, "应用与重置", "");
-        activity.addActionButtonRow(content, "应用当前调整",
-                "将本页待应用的调整一次性保存，并刷新当前状态栏。",
-                "应用", activity::applyAllPositionOffsets);
+        content = addSection(root, I18n.get(R.string.card_pos_apply_section_title), "");
+        activity.addActionButtonRow(content, I18n.get(R.string.card_pos_apply_title),
+                I18n.get(R.string.card_pos_apply_desc),
+                I18n.get(R.string.card_action_apply), activity::applyAllPositionOffsets);
         activity.addDivider(content);
-        activity.addActionButtonRow(content, "所有位置恢复 0",
-                "将本页位置调整设为 0；然后点击“应用当前调整”使其生效。",
-                "归零", activity::resetAllPositionOffsets);
+        activity.addActionButtonRow(content, I18n.get(R.string.card_pos_reset_title),
+                I18n.get(R.string.card_pos_reset_desc),
+                I18n.get(R.string.card_action_zero), activity::resetAllPositionOffsets);
         return root;
     }
 
     public View createCameraCirclePositionCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addTenthDpSliderRow(content, "横向偏移",
-                "正数向右移动，负数向左移动，最小单位 0.01dp。",
+        activity.addTenthDpSliderRow(content, I18n.get(R.string.card_circle_pos_x_title),
+                I18n.get(R.string.card_circle_pos_x_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_X_OFFSET_DP,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_X_OFFSET_DP * 100,
                 SettingsStore.CAMERA_CIRCLE_BATTERY_OFFSET_MIN_TENTH_DP,
                 SettingsStore.CAMERA_CIRCLE_BATTERY_OFFSET_MAX_TENTH_DP);
         activity.addDivider(content);
-        activity.addTenthDpSliderRow(content, "纵向偏移",
-                "正数向下移动，负数向上移动，最小单位 0.01dp。",
+        activity.addTenthDpSliderRow(content, I18n.get(R.string.card_circle_pos_y_title),
+                I18n.get(R.string.card_circle_pos_y_desc),
                 SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_Y_OFFSET_DP * 100,
                 SettingsStore.CAMERA_CIRCLE_BATTERY_OFFSET_MIN_TENTH_DP,
                 SettingsStore.CAMERA_CIRCLE_BATTERY_OFFSET_MAX_TENTH_DP);
         return activity.buildSectionCard(
-                "环形电池位置",
-                "偏移量会叠加到系统识别出的摄像头挖孔中心。",
+                I18n.get(R.string.card_adv_circle_pos_title),
+                I18n.get(R.string.card_circle_pos_card_desc),
                 content);
     }
 
     public View createTelephonyDebugSettingsCard() {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout content = addSection(root, "模拟开关",
-                "切换开关后需重启 SystemUI。模拟生效后，参数可即时调整。");
-        MaterialSwitch debugSwitch = activity.addSwitchRow(content, "启用移动网络状态模拟", null,
+        LinearLayout content = addSection(root, I18n.get(R.string.card_tel_sim_section_title),
+                I18n.get(R.string.card_tel_sim_section_desc));
+        MaterialSwitch debugSwitch = activity.addSwitchRow(content, I18n.get(R.string.card_tel_sim_enable_title), null,
                 SettingsStore.KEY_TELEPHONY_DEBUG_ENABLED,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_ENABLED);
         activity.addDivider(content);
-        activity.addChoiceRow(content, "SIM 卡数量",
-                "用于测试无卡、单卡和双卡时移动网络图标的布局和显示。",
+        activity.addChoiceRow(content, I18n.get(R.string.card_tel_sim_count_title),
+                I18n.get(R.string.card_tel_sim_count_desc),
                 SettingsStore.KEY_TELEPHONY_DEBUG_SIM_COUNT,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_SIM_COUNT,
                 new int[]{0, 1, 2},
-                new String[]{"0 张", "1 张", "2 张"});
+                new String[]{I18n.get(R.string.card_tel_sim_count_0), I18n.get(R.string.card_tel_sim_count_1), I18n.get(R.string.card_tel_sim_count_2)});
         activity.addDivider(content);
-        activity.addChoiceRow(content, "默认移动数据卡",
-                "双卡时，网络类型和 5G 标签跟随这里选择的 SIM 卡。",
+        activity.addChoiceRow(content, I18n.get(R.string.card_tel_default_data_title),
+                I18n.get(R.string.card_tel_default_data_desc),
                 SettingsStore.KEY_TELEPHONY_DEBUG_DEFAULT_DATA_SLOT,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_DEFAULT_DATA_SLOT,
                 new int[]{
@@ -1404,30 +1405,30 @@ public final class SettingsCardFactory {
                         SettingsStore.TELEPHONY_DEBUG_DEFAULT_DATA_SLOT_CARD1,
                         SettingsStore.TELEPHONY_DEBUG_DEFAULT_DATA_SLOT_CARD2
                 },
-                new String[]{"无", "卡 1", "卡 2"});
+                new String[]{I18n.get(R.string.card_common_none), I18n.get(R.string.card_common_sim1), I18n.get(R.string.card_common_sim2)});
 
         addTelephonyDebugSlotSection(root,
-                "卡 1",
-                "第一张测试卡。单卡场景默认看它；双卡合并图标时，上层柱读取它的信号等级。",
+                I18n.get(R.string.card_common_sim1),
+                I18n.get(R.string.card_tel_slot1_desc),
                 SettingsStore.KEY_TELEPHONY_DEBUG_SLOT1_NETWORK_PROFILE,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT1_NETWORK_PROFILE,
                 SettingsStore.KEY_TELEPHONY_DEBUG_SLOT1_SIGNAL_LEVEL,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT1_SIGNAL_LEVEL);
 
         addTelephonyDebugSlotSection(root,
-                "卡 2",
-                "第二张测试卡。只有插卡数量切到 2 张时才会参与模拟；双卡合并图标时，下层圆点读取它的信号等级。",
+                I18n.get(R.string.card_common_sim2),
+                I18n.get(R.string.card_tel_slot2_desc),
                 SettingsStore.KEY_TELEPHONY_DEBUG_SLOT2_NETWORK_PROFILE,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT2_NETWORK_PROFILE,
                 SettingsStore.KEY_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL,
                 SettingsStore.DEFAULT_TELEPHONY_DEBUG_SLOT2_SIGNAL_LEVEL);
 
-        content = addSection(root, "恢复设置", "");
-        activity.addActionButtonRow(content, "恢复真实移动网络状态",
-                "保留模拟参数，重启 SystemUI 后恢复。",
-                "恢复", () -> {
+        content = addSection(root, I18n.get(R.string.card_tel_restore_section_title), "");
+        activity.addActionButtonRow(content, I18n.get(R.string.card_tel_restore_title),
+                I18n.get(R.string.card_tel_restore_desc),
+                I18n.get(R.string.card_action_restore), () -> {
                     debugSwitch.setChecked(false);
-                    activity.showToast("已保存关闭，重启 SystemUI 后生效");
+                    activity.showToast(I18n.get(R.string.card_tel_restore_toast));
                 });
         return root;
     }
@@ -1437,20 +1438,20 @@ public final class SettingsCardFactory {
         card.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(activity);
-        title.setText("通知图标尺寸");
+        title.setText(I18n.get(R.string.card_notif_icon_size_header));
         title.setTextColor(activity.primaryColor());
         title.setTextSize(13);
         card.addView(title, activity.matchWrap());
 
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "通知图标大小",
-                "改的是状态栏里这个通知图标 View 占用的宽度，状态栏高度保持系统原来的值。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_notif_icon_size_title),
+                I18n.get(R.string.card_notif_icon_size_desc),
                 SettingsStore.KEY_NOTIFICATION_APP_ICON_SIZE_DP,
                 SettingsStore.DEFAULT_NOTIFICATION_APP_ICON_SIZE_DP,
                 12, 28, "dp");
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "图标容器内边距",
-                "改这个图标 View 的 padding。数值越大，图标会更靠中间。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_notif_icon_padding_title),
+                I18n.get(R.string.card_notif_icon_padding_desc),
                 SettingsStore.KEY_NOTIFICATION_APP_ICON_PADDING_DP,
                 SettingsStore.DEFAULT_NOTIFICATION_APP_ICON_PADDING_DP,
                 0, 8, "dp");
@@ -1460,7 +1461,7 @@ public final class SettingsCardFactory {
         LinearLayout anipHeader = new LinearLayout(activity);
         anipHeader.setOrientation(LinearLayout.VERTICAL);
         TextView anipTitle = new TextView(activity);
-        anipTitle.setText("通知图标来源");
+        anipTitle.setText(I18n.get(R.string.card_notif_icon_source_header));
         anipTitle.setTextColor(activity.primaryColor());
         anipTitle.setTextSize(13);
         anipHeader.addView(anipTitle);
@@ -1475,9 +1476,8 @@ public final class SettingsCardFactory {
         anipStatusRow.addView(anipStatus);
         anipStatusRow.setVisibility(View.GONE);
 
-        activity.addSwitchRow(card, "优先使用 ANIP 图标库",
-                "开启后，图标库已收录的应用改用 ANIP 的单色通知图标；未收录的应用仍使用桌面图标。"
-                        + "默认关闭。",
+        activity.addSwitchRow(card, I18n.get(R.string.card_anip_prefer_title),
+                I18n.get(R.string.card_anip_prefer_desc),
                 SettingsStore.KEY_ANIP_ICON_ENABLED,
                 SettingsStore.DEFAULT_ANIP_ICON_ENABLED,
                 (buttonView, isChecked) -> {
@@ -1486,9 +1486,9 @@ public final class SettingsCardFactory {
                 });
         card.addView(anipStatusRow, activity.matchWrapWithTop(2));
 
-        activity.addActionButtonRow(card, "通知图标库",
-                "查看已收录的应用、搜索名称或包名，并单独指定某个应用用哪种图标。",
-                "打开", () -> new AnipIconLibraryEditor(activity).show());
+        activity.addActionButtonRow(card, I18n.get(R.string.card_anip_library_title),
+                I18n.get(R.string.card_anip_library_desc),
+                I18n.get(R.string.card_action_open), () -> new AnipIconLibraryEditor(activity).show());
 
         updateAnipIconLibraryStatus(anipStatus);
         anipStatusRow.setVisibility(SettingsStore.readBoolean(
@@ -1508,7 +1508,7 @@ public final class SettingsCardFactory {
         if (status == null) {
             return;
         }
-        status.setText("正在读取图标库…");
+        status.setText(I18n.get(R.string.card_anip_status_loading));
         final android.content.Context appContext = activity.getApplicationContext();
         new Thread(() -> {
             String text;
@@ -1519,16 +1519,14 @@ public final class SettingsCardFactory {
                 int available = library.getRuleCount();
                 int overrides = AnipIconMode.readOverrides(activity.prefs()).size();
                 if (available <= 0) {
-                    text = "尚未下载图标库。点下方“通知图标库”打开后可以下载。";
+                    text = I18n.get(R.string.card_anip_status_not_downloaded);
+                } else if (overrides > 0) {
+                    text = I18n.get(R.string.card_anip_status_count_with_overrides, available, overrides);
                 } else {
-                    text = "图标库已收录 " + available + " 个应用";
-                    if (overrides > 0) {
-                        text += "，其中 " + overrides + " 个已单独指定";
-                    }
-                    text += "。";
+                    text = I18n.get(R.string.card_anip_status_count, available);
                 }
             } catch (Throwable ignored) {
-                text = "图标库读取失败，请重试。";
+                text = I18n.get(R.string.card_anip_status_error);
             }
             final String result = text;
             activity.runOnUiThread(() -> status.setText(result));
@@ -1539,35 +1537,35 @@ public final class SettingsCardFactory {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addApplySliderRow(content, "状态栏图标大小",
-                "默认值为 100%。调整右上角状态图标，以及模块接管后的电池和移动网络图标。通知图标、隐私权限图标和隐私圆点不在此处调整。",
+        activity.addApplySliderRow(content, I18n.get(R.string.card_scale_icon_title),
+                I18n.get(R.string.card_scale_icon_desc),
                 SettingsStore.KEY_STATUS_BAR_ICON_SCALE_PERCENT,
                 SettingsStore.DEFAULT_STATUS_BAR_ICON_SCALE_PERCENT, 50, 200, "%");
         batterySizingOptions = new LinearLayout(activity);
         batterySizingOptions.setOrientation(LinearLayout.VERTICAL);
         activity.addDivider(batterySizingOptions);
-        activity.addApplySliderRow(batterySizingOptions, "电池内部数字大小",
-                "只改电池图标内部的电量数字。默认 100%。",
+        activity.addApplySliderRow(batterySizingOptions, I18n.get(R.string.card_scale_battery_inner_title),
+                I18n.get(R.string.card_scale_battery_inner_desc),
                 SettingsStore.KEY_BATTERY_INNER_TEXT_SCALE_PERCENT,
                 SettingsStore.DEFAULT_BATTERY_INNER_TEXT_SCALE_PERCENT, 50, 200, "%");
         content.addView(batterySizingOptions, PageViewUtils.matchWrap());
         activity.addDivider(content);
-        activity.addApplySliderRow(content, "系统颜色不透明度",
-                "默认 90.2%。数值越大越不透明，100% 可去掉系统颜色这一层的透明效果。仅作用于跟随系统的配色，图标自身的不透明度仍会叠加。",
+        activity.addApplySliderRow(content, I18n.get(R.string.card_scale_sys_opacity_title),
+                I18n.get(R.string.card_scale_sys_opacity_desc),
                 SettingsStore.KEY_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT,
                 SettingsStore.DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT, 0, 1000, "%", 10);
         updateBatteryOptionsVisibility();
-        return activity.buildSectionCard("图标外观", null, content);
+        return activity.buildSectionCard(I18n.get(R.string.card_scale_card_title), null, content);
     }
 
     private LinearLayout buildMBackActionPage() {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "长按动作",
-                "只接管 MBack 长按操作，保留单击和其他系统操作。 ");
-        activity.addChoiceRow(page, "长触动作",
-                "可选发送 URL / Intent、底部时间弹窗，或者后台应用星图。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_mback_action_header),
+                I18n.get(R.string.card_mback_action_header_desc));
+        activity.addChoiceRow(page, I18n.get(R.string.card_mback_long_touch_title),
+                I18n.get(R.string.card_mback_long_touch_desc),
                 SettingsStore.KEY_MBACK_LONG_TOUCH_ACTION,
                 SettingsStore.DEFAULT_MBACK_LONG_TOUCH_ACTION,
                 new int[]{
@@ -1575,17 +1573,17 @@ public final class SettingsCardFactory {
                         SettingsStore.MBACK_LONG_TOUCH_ACTION_CLOCK_POPUP,
                         SettingsStore.MBACK_LONG_TOUCH_ACTION_STAR_APPS
                 },
-                new String[]{"URL / Intent", "底部时间弹窗", "后台应用星图"});
+                new String[]{"URL / Intent", I18n.get(R.string.card_mback_action_clock_popup), I18n.get(R.string.card_mback_action_star_apps)});
         activity.addDivider(page);
-        activity.addTextSettingRow(page, "目标 URL / Intent URI",
-                "只在“URL / Intent”模式下生效。支持 https://、自定义 scheme 和 intent:// URI。点击右侧内容编辑，留空则回退原始 AICY 行为。",
+        activity.addTextSettingRow(page, I18n.get(R.string.card_mback_intent_uri_title),
+                I18n.get(R.string.card_mback_intent_uri_desc),
                 SettingsStore.KEY_MBACK_LONG_TOUCH_INTENT_URI,
                 SettingsStore.DEFAULT_MBACK_LONG_TOUCH_INTENT_URI,
-                "未设置");
+                I18n.get(R.string.card_common_not_set));
         activity.addDivider(page);
-        activity.addActionButtonRow(page, "测试 URL / Intent",
-                "只测试当前填写的 URL / Intent URI，不测试底部时间弹窗模式。",
-                "立即测试", activity::testLaunchMBackIntent);
+        activity.addActionButtonRow(page, I18n.get(R.string.card_mback_test_intent_title),
+                I18n.get(R.string.card_mback_test_intent_desc),
+                I18n.get(R.string.card_action_test_now), activity::testLaunchMBackIntent);
         return page;
     }
 
@@ -1593,10 +1591,10 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "小窗选择面板",
-                "这里的设置只影响 Flyme 原生小窗面板，不影响多应用工作台。");
-        activity.addSwitchRow(page, "预热原生小窗面板",
-                "提前准备 Flyme 原生小窗选择面板，降低首次触发卡顿。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_winmode_panel_title),
+                I18n.get(R.string.card_winmode_panel_header_desc));
+        activity.addSwitchRow(page, I18n.get(R.string.card_winmode_prewarm_title),
+                I18n.get(R.string.card_winmode_prewarm_desc),
                 SettingsStore.KEY_WINDOWMODE_SIDE_GESTURE_PREWARM_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_SIDE_GESTURE_PREWARM_ENABLED);
         activity.addDivider(page);
@@ -1606,8 +1604,8 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_WINDOWMODE_HOVER_FULLSCREEN_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_HOVER_FULLSCREEN_ENABLED);
         hoverFullscreenOptions.setVisibility(hoverFullscreenEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(page, "长停全屏打开",
-                "手指在小窗选择面板某个应用上停留达到阈值后，抬手改为全屏打开。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_winmode_hover_fs_title),
+                I18n.get(R.string.card_winmode_hover_fs_desc),
                 SettingsStore.KEY_WINDOWMODE_HOVER_FULLSCREEN_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_HOVER_FULLSCREEN_ENABLED,
                 (buttonView, isChecked) -> hoverFullscreenOptions.setVisibility(
@@ -1622,8 +1620,8 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_LAUNCHER_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_LAUNCHER_ENABLED);
         twoRingOptions.setVisibility(twoRingEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(page, "小窗环数扩展",
-                "扩展 Flyme 原生小窗选择面板的环数；关闭后使用系统原生界面。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_winmode_two_ring_title),
+                I18n.get(R.string.card_winmode_two_ring_desc),
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_LAUNCHER_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_LAUNCHER_ENABLED,
                 (buttonView, isChecked) -> twoRingOptions.setVisibility(
@@ -1639,32 +1637,32 @@ public final class SettingsCardFactory {
         card.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(activity);
-        title.setText("环数扩展设置");
+        title.setText(I18n.get(R.string.card_winmode_two_ring_header));
         title.setTextColor(activity.primaryColor());
         title.setTextSize(13);
         card.addView(title, activity.matchWrap());
 
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "外环应用数量",
-                "最外环显示的应用数量，默认 7。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_winmode_outer_count_title),
+                I18n.get(R.string.card_winmode_outer_count_desc),
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_OUTER_APP_COUNT,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_OUTER_APP_COUNT,
-                0, SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_OUTER_APP_COUNT, " 个");
+                0, SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_OUTER_APP_COUNT, I18n.get(R.string.card_unit_apps_suffix));
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "内环应用数量",
-                "内环显示的普通应用数量，默认 4。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_winmode_inner_count_title),
+                I18n.get(R.string.card_winmode_inner_count_desc),
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_INNER_APP_COUNT,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_INNER_APP_COUNT,
-                0, SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_INNER_APP_COUNT, " 个");
+                0, SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_INNER_APP_COUNT, I18n.get(R.string.card_unit_apps_suffix));
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "内环图标大小",
-                "只改小窗环数扩展内环的应用图标大小，默认 100%。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_winmode_inner_scale_title),
+                I18n.get(R.string.card_winmode_inner_scale_desc),
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_INNER_ICON_SCALE_PERCENT,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_INNER_ICON_SCALE_PERCENT,
                 10, 100, "%");
         activity.addDivider(card);
-        activity.addApplySliderRow(card, "内环半径",
-                "内环到手势中心的距离，默认 62%。",
+        activity.addApplySliderRow(card, I18n.get(R.string.card_winmode_inner_radius_title),
+                I18n.get(R.string.card_winmode_inner_radius_desc),
                 SettingsStore.KEY_WINDOWMODE_TWO_RING_INNER_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_WINDOWMODE_TWO_RING_INNER_RADIUS_PERCENT,
                 10, 100, "%");
@@ -1676,27 +1674,27 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_WINDOWMODE_RECENT_INNER_RING_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_ENABLED);
         recentOptions.setVisibility(recentEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(card, "最内环显示最近使用应用",
-                "从最近任务中补充可小窗应用，并过滤当前面板已有应用。",
+        activity.addSwitchRow(card, I18n.get(R.string.card_winmode_recent_ring_title),
+                I18n.get(R.string.card_winmode_recent_ring_desc),
                 SettingsStore.KEY_WINDOWMODE_RECENT_INNER_RING_ENABLED,
                 SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_ENABLED,
                 (buttonView, isChecked) -> recentOptions.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
         activity.addDivider(recentOptions);
-        activity.addApplySliderRow(recentOptions, "最内环应用数量",
-                "最近使用应用这一环显示的应用数量，默认 4。",
+        activity.addApplySliderRow(recentOptions, I18n.get(R.string.card_winmode_recent_count_title),
+                I18n.get(R.string.card_winmode_recent_count_desc),
                 SettingsStore.KEY_WINDOWMODE_RECENT_INNER_RING_APP_COUNT,
                 SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_APP_COUNT,
-                0, SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_APP_COUNT, " 个");
+                0, SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_APP_COUNT, I18n.get(R.string.card_unit_apps_suffix));
         activity.addDivider(recentOptions);
-        activity.addApplySliderRow(recentOptions, "最内环图标大小",
-                "只改最近使用应用这一环的图标大小，默认 100%。",
+        activity.addApplySliderRow(recentOptions, I18n.get(R.string.card_winmode_recent_scale_title),
+                I18n.get(R.string.card_winmode_recent_scale_desc),
                 SettingsStore.KEY_WINDOWMODE_RECENT_INNER_RING_ICON_SCALE_PERCENT,
                 SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_ICON_SCALE_PERCENT,
                 10, 100, "%");
         activity.addDivider(recentOptions);
-        activity.addApplySliderRow(recentOptions, "最内环半径",
-                "最内环到手势中心的距离，默认 38%。",
+        activity.addApplySliderRow(recentOptions, I18n.get(R.string.card_winmode_recent_radius_title),
+                I18n.get(R.string.card_winmode_recent_radius_desc),
                 SettingsStore.KEY_WINDOWMODE_RECENT_INNER_RING_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_WINDOWMODE_RECENT_INNER_RING_RADIUS_PERCENT,
                 10, 100, "%");
@@ -1710,8 +1708,8 @@ public final class SettingsCardFactory {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addSliderRow(card, "触发阈值",
-                "停留达到该时间后，抬手全屏打开。",
+        activity.addSliderRow(card, I18n.get(R.string.card_winmode_hover_threshold_title),
+                I18n.get(R.string.card_winmode_hover_threshold_desc),
                 SettingsStore.KEY_WINDOWMODE_HOVER_FULLSCREEN_TIMEOUT_MS,
                 SettingsStore.DEFAULT_WINDOWMODE_HOVER_FULLSCREEN_TIMEOUT_MS,
                 300, 2000, "ms");
@@ -1722,35 +1720,35 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "导航栏背景与抬高",
-                "调整导航栏透明背景、白条和 MBack 背景位置。“抬高”也会影响应用对底部区域的判断。");
-        activity.addSwitchRow(page, "导航栏背景透明",
-                "将 MBack 所在导航栏背景设为透明，只改变背景，不改变 MBack 图标本身。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_mback_nav_title),
+                I18n.get(R.string.card_mback_nav_desc));
+        activity.addSwitchRow(page, I18n.get(R.string.card_mback_nav_transparent_title),
+                I18n.get(R.string.card_mback_nav_transparent_desc),
                 SettingsStore.KEY_MBACK_NAV_BAR_TRANSPARENT,
                 SettingsStore.DEFAULT_MBACK_NAV_BAR_TRANSPARENT);
         activity.addDivider(page);
-        activity.addSwitchRow(page, "隐藏导航栏白条",
-                "只隐藏 MBack 绘制的白色胶囊，不改变长按逻辑和背景位置。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_mback_hide_pill_title),
+                I18n.get(R.string.card_mback_hide_pill_desc),
                 SettingsStore.KEY_MBACK_HIDE_PILL,
                 SettingsStore.DEFAULT_MBACK_HIDE_PILL);
         activity.addDivider(page);
-        activity.addApplyInsetSliderRow(page, "小白条长度",
-                "调整白条长度。-1 表示保持系统默认。",
+        activity.addApplyInsetSliderRow(page, I18n.get(R.string.card_mback_pill_length_title),
+                I18n.get(R.string.card_mback_pill_length_desc),
                 SettingsStore.KEY_MBACK_PILL_LENGTH,
                 SettingsStore.DEFAULT_MBACK_PILL_LENGTH, -1, 200);
         activity.addDivider(page);
-        activity.addApplyInsetSliderRow(page, "小白条粗细",
-                "调整白条粗细，不改变导航栏高度。-1 表示保持系统默认。",
+        activity.addApplyInsetSliderRow(page, I18n.get(R.string.card_mback_pill_thickness_title),
+                I18n.get(R.string.card_mback_pill_thickness_desc),
                 SettingsStore.KEY_MBACK_PILL_THICKNESS,
                 SettingsStore.DEFAULT_MBACK_PILL_THICKNESS, -1, 12);
         activity.addDivider(page);
-        activity.addSwitchRow(page, "触发区域与动画跟随",
-                "保留系统外围容错范围，让触发区域和点击动画随小白条尺寸同步增减。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_mback_pill_sync_title),
+                I18n.get(R.string.card_mback_pill_sync_desc),
                 SettingsStore.KEY_MBACK_PILL_INTERACTION_SYNC_ENABLED,
                 SettingsStore.DEFAULT_MBACK_PILL_INTERACTION_SYNC_ENABLED);
         activity.addDivider(page);
-        activity.addApplyInsetSliderRow(page, "MBack 背景抬高",
-                "调整 MBack 背景向上抬高的距离。-1 表示系统默认，0 表示不额外抬高；此设置也会影响应用感知到的底部区域。",
+        activity.addApplyInsetSliderRow(page, I18n.get(R.string.card_mback_inset_title),
+                I18n.get(R.string.card_mback_inset_desc),
                 SettingsStore.KEY_MBACK_INSET_SIZE,
                 SettingsStore.DEFAULT_MBACK_INSET_SIZE, -1, 80);
         return page;
@@ -1760,10 +1758,10 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "导航栏高度",
-                "调整 MBack 导航栏窗口高度，减少底部透明可触区域对应用按钮的遮挡。");
-        activity.addApplyInsetSliderRow(page, "MBack 导航栏高度",
-                "控制 MBack 导航栏窗口高度。-1 表示系统默认，数值越小，底部透明可触区域越矮。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_mback_height_header),
+                I18n.get(R.string.card_mback_height_header_desc));
+        activity.addApplyInsetSliderRow(page, I18n.get(R.string.card_mback_height_title),
+                I18n.get(R.string.card_mback_height_desc),
                 SettingsStore.KEY_MBACK_NAV_BAR_HEIGHT,
                 SettingsStore.DEFAULT_MBACK_NAV_BAR_HEIGHT, -1, 80);
         return page;
@@ -1773,32 +1771,32 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "自动显示与隐藏",
-                "分别设置显示和隐藏阈值，连续满足条件后再切换，减少网速文字反复闪烁。");
-        activity.addSwitchRow(page, "根据网速自动显示",
-                "网速达到显示阈值时显示，低于隐藏阈值时隐藏。只影响显示，不改变采样。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_rate_auto_header),
+                I18n.get(R.string.card_rate_auto_desc));
+        activity.addSwitchRow(page, I18n.get(R.string.card_rate_auto_switch_title),
+                I18n.get(R.string.card_rate_auto_switch_desc),
                 SettingsStore.KEY_CONNECTION_RATE_AUTO_VISIBILITY_ENABLED,
                 SettingsStore.DEFAULT_CONNECTION_RATE_AUTO_VISIBILITY_ENABLED);
         activity.addDivider(page);
-        activity.addSliderRow(page, "显示阈值",
-                "网速达到此值后显示，单位 KB/s。",
+        activity.addSliderRow(page, I18n.get(R.string.card_rate_show_threshold_title),
+                I18n.get(R.string.card_rate_show_threshold_desc),
                 SettingsStore.KEY_CONNECTION_RATE_SHOW_THRESHOLD_KB,
                 SettingsStore.DEFAULT_CONNECTION_RATE_SHOW_THRESHOLD_KB, 0, 1024, "KB/s");
         activity.addDivider(page);
-        activity.addSliderRow(page, "隐藏阈值",
-                "网速低于此值后隐藏，单位 KB/s。",
+        activity.addSliderRow(page, I18n.get(R.string.card_rate_hide_threshold_title),
+                I18n.get(R.string.card_rate_hide_threshold_desc),
                 SettingsStore.KEY_CONNECTION_RATE_HIDE_THRESHOLD_KB,
                 SettingsStore.DEFAULT_CONNECTION_RATE_HIDE_THRESHOLD_KB, 0, 1024, "KB/s");
         activity.addDivider(page);
-        activity.addSliderRow(page, "显示确认次数",
-                "连续达到显示阈值多少次后显示。",
+        activity.addSliderRow(page, I18n.get(R.string.card_rate_show_count_title),
+                I18n.get(R.string.card_rate_show_count_desc),
                 SettingsStore.KEY_CONNECTION_RATE_SHOW_SAMPLE_COUNT,
-                SettingsStore.DEFAULT_CONNECTION_RATE_SHOW_SAMPLE_COUNT, 1, 5, "次");
+                SettingsStore.DEFAULT_CONNECTION_RATE_SHOW_SAMPLE_COUNT, 1, 5, I18n.get(R.string.card_unit_times_suffix));
         activity.addDivider(page);
-        activity.addSliderRow(page, "隐藏确认次数",
-                "连续低于隐藏阈值多少次后隐藏。",
+        activity.addSliderRow(page, I18n.get(R.string.card_rate_hide_count_title),
+                I18n.get(R.string.card_rate_hide_count_desc),
                 SettingsStore.KEY_CONNECTION_RATE_HIDE_SAMPLE_COUNT,
-                SettingsStore.DEFAULT_CONNECTION_RATE_HIDE_SAMPLE_COUNT, 1, 5, "次");
+                SettingsStore.DEFAULT_CONNECTION_RATE_HIDE_SAMPLE_COUNT, 1, 5, I18n.get(R.string.card_unit_times_suffix));
         return page;
     }
 
@@ -1806,33 +1804,33 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "字体粗细与大小",
-                "粗细设置也会影响系统电量数字，但不影响电池图标内部数字、网络标签和活动胶囊文字。");
-        activity.addSwitchRow(page, "自定义文字粗细",
-                "同步调整时间、日期、网速、锁屏运营商和系统电量数字。关闭后时间恢复常规粗细，其余恢复系统字体。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_time_typo_header),
+                I18n.get(R.string.card_time_typo_header_desc));
+        activity.addSwitchRow(page, I18n.get(R.string.card_time_bold_title),
+                I18n.get(R.string.card_time_bold_desc),
                 SettingsStore.KEY_CLOCK_BOLD_ENABLED, SettingsStore.DEFAULT_CLOCK_BOLD_ENABLED);
         activity.addDivider(page);
-        activity.addApplySliderRow(page, "字体粗细",
-                "数值越大越粗，范围 100–900；开启“自定义字体粗细”后生效。",
+        activity.addApplySliderRow(page, I18n.get(R.string.card_time_font_weight_title),
+                I18n.get(R.string.card_time_font_weight_desc),
                 SettingsStore.KEY_CLOCK_FONT_WEIGHT, SettingsStore.DEFAULT_CLOCK_FONT_WEIGHT, 100, 900, "");
         activity.addDivider(page);
-        activity.addApplySliderRow(page, "文字大小",
-                "缩放时间、日期、网速和锁屏运营商文字，100% 为系统默认大小；不影响系统电量数字。",
+        activity.addApplySliderRow(page, I18n.get(R.string.card_time_text_size_title),
+                I18n.get(R.string.card_time_text_size_desc),
                 SettingsStore.KEY_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT,
                 SettingsStore.DEFAULT_CLOCK_AND_CARRIER_TEXT_SIZE_PERCENT, 50, 200, "%");
         activity.addDivider(page);
-        activity.addTextSettingRow(page, "锁屏运营商文字",
+        activity.addTextSettingRow(page, I18n.get(R.string.card_time_carrier_text_title),
                 null,
                 SettingsStore.KEY_CLOCK_LOCKSCREEN_CARRIER_TEXT,
                 "",
-                "系统默认",
+                I18n.get(R.string.card_common_system_default),
                 null,
                 true,
-                "恢复默认",
+                I18n.get(R.string.card_action_reset_default),
                 "");
         activity.addDivider(page);
-        activity.addSwitchRow(page, "锁屏大时钟",
-                "使用模块绘制锁屏大时钟，目前只替换大数字区域。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_time_lockscreen_clock_title),
+                I18n.get(R.string.card_time_lockscreen_clock_desc),
                 SettingsStore.KEY_LOCKSCREEN_CANVAS_CLOCK_ENABLED,
                 SettingsStore.DEFAULT_LOCKSCREEN_CANVAS_CLOCK_ENABLED);
         return page;
@@ -1842,15 +1840,15 @@ public final class SettingsCardFactory {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "主状态栏时钟",
-                "只影响左上角主状态栏时钟，不影响锁屏时钟和其他时间显示。");
-        activity.addSwitchRow(page, "点击时钟显示详细信息",
-                "点击左上角时钟显示时间和日期；在窗口内下拉可展开更多信息，上滑可收回。",
+        activity.addProfileSectionHeader(page, I18n.get(R.string.card_time_main_clock_header),
+                I18n.get(R.string.card_time_main_clock_desc));
+        activity.addSwitchRow(page, I18n.get(R.string.card_time_detail_popup_title),
+                I18n.get(R.string.card_time_detail_popup_desc),
                 SettingsStore.KEY_CLOCK_DETAIL_POPUP_ENABLED,
                 SettingsStore.DEFAULT_CLOCK_DETAIL_POPUP_ENABLED);
         activity.addDivider(page);
-        activity.addSwitchRow(page, "显示农历",
-                "控制详细信息窗口是否显示农历日期。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_time_detail_lunar_title),
+                I18n.get(R.string.card_time_detail_lunar_desc),
                 SettingsStore.KEY_CLOCK_DETAIL_LUNAR_DATE_ENABLED,
                 SettingsStore.DEFAULT_CLOCK_DETAIL_LUNAR_DATE_ENABLED);
         activity.addDivider(page);
@@ -1861,16 +1859,16 @@ public final class SettingsCardFactory {
                 SettingsStore.KEY_CLOCK_DETAIL_ACTION_GRID_ENABLED,
                 SettingsStore.DEFAULT_CLOCK_DETAIL_ACTION_GRID_ENABLED);
         actionGridEditorSection.setVisibility(actionGridEnabled ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(page, "显示快捷入口图标",
-                "在详细信息区域显示最多 5 个快捷入口；候选项来自 Aicy 纵览中可扫描到的入口。",
+        activity.addSwitchRow(page, I18n.get(R.string.card_time_detail_shortcuts_title),
+                I18n.get(R.string.card_time_detail_shortcuts_desc),
                 SettingsStore.KEY_CLOCK_DETAIL_ACTION_GRID_ENABLED,
                 SettingsStore.DEFAULT_CLOCK_DETAIL_ACTION_GRID_ENABLED,
                 (buttonView, isChecked) -> actionGridEditorSection.setVisibility(
                         isChecked ? View.VISIBLE : View.GONE));
         activity.addDivider(actionGridEditorSection);
-        activity.addActionButtonRow(actionGridEditorSection, "编辑快捷入口",
-                "优先使用已缓存候选；可扫描/刷新 Aicy 纵览中的快捷入口。最多选择 5 个，长按已添加图标可排序，点击应用后保存。",
-                "编辑", activity::showClockDetailActionGridEditor);
+        activity.addActionButtonRow(actionGridEditorSection, I18n.get(R.string.card_time_detail_shortcuts_edit_title),
+                I18n.get(R.string.card_time_detail_shortcuts_edit_desc),
+                I18n.get(R.string.card_action_edit), activity::showClockDetailActionGridEditor);
         page.addView(actionGridEditorSection, activity.matchWrap());
         return page;
     }
@@ -1878,13 +1876,13 @@ public final class SettingsCardFactory {
     private LinearLayout buildBatteryHollowOptions() {
         LinearLayout card = activity.card(activity.surfaceSoftColor(), 22);
         TextView title = new TextView(activity);
-        title.setText("镂空电池");
+        title.setText(I18n.get(R.string.card_battery_hollow_card_title));
         title.setTextColor(activity.primaryColor());
         title.setTextSize(13);
         card.addView(title, activity.matchWrap());
         activity.addDivider(card);
-        activity.addSwitchRow(card, "填充随电量变化",
-                "关闭时内部始终填满；开启后内部填充会按剩余电量缩短，未填充部分保留灰色底色。",
+        activity.addSwitchRow(card, I18n.get(R.string.card_battery_hollow_fill_follows_title),
+                I18n.get(R.string.card_battery_hollow_fill_follows_desc),
                 SettingsStore.KEY_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL,
                 SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL);
         return card;
@@ -1898,8 +1896,8 @@ public final class SettingsCardFactory {
             String signalKey,
             int defaultSignalValue) {
         LinearLayout content = addSection(root, titleText, subtitleText);
-        activity.addChoiceRow(content, "网络类型",
-                "设置移动网络类型。4G 会隐藏 5G 标签；5G、5G CA、5GA 和 5G+ 会显示对应状态。",
+        activity.addChoiceRow(content, I18n.get(R.string.card_tel_net_type_title),
+                I18n.get(R.string.card_tel_net_type_desc),
                 networkKey,
                 defaultNetworkValue,
                 new int[]{
@@ -1912,14 +1910,14 @@ public final class SettingsCardFactory {
                         SettingsStore.TELEPHONY_DEBUG_NETWORK_PROFILE_5GA,
                         SettingsStore.TELEPHONY_DEBUG_NETWORK_PROFILE_5G_PLUS
                 },
-                new String[]{"无服务", "2G", "3G", "4G", "5G", "5G CA", "5GA", "5G+"});
+                new String[]{I18n.get(R.string.card_tel_net_offline), "2G", "3G", "4G", "5G", "5G CA", "5GA", "5G+"});
         activity.addDivider(content);
-        activity.addChoiceRow(content, "信号强度",
-                "设置 0 到 4 格的信号强度，移动网络图标会随之变化。",
+        activity.addChoiceRow(content, I18n.get(R.string.card_tel_signal_level_title),
+                I18n.get(R.string.card_tel_signal_level_desc),
                 signalKey,
                 defaultSignalValue,
                 new int[]{0, 1, 2, 3, 4},
-                new String[]{"0 格", "1 格", "2 格", "3 格", "4 格"});
+                new String[]{I18n.get(R.string.card_tel_signal_0), I18n.get(R.string.card_tel_signal_1), I18n.get(R.string.card_tel_signal_2), I18n.get(R.string.card_tel_signal_3), I18n.get(R.string.card_tel_signal_4)});
     }
 
 }

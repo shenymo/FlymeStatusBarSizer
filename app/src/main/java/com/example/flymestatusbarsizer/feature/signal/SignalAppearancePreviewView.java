@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.signal;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -34,7 +36,7 @@ public final class SignalAppearancePreviewView extends View {
         labelPaint.setColor(color);
         labelPaint.setTextAlign(Paint.Align.CENTER);
         labelPaint.setTextSize(13f * getResources().getDisplayMetrics().scaledDensity);
-        setContentDescription("信号外观放大预览：单卡满格；双卡合一，主卡三格、副卡两格");
+        setContentDescription(I18n.get(R.string.ed_signal_preview_cd));
         updateAppearance();
     }
 
@@ -81,8 +83,8 @@ public final class SignalAppearancePreviewView extends View {
         drawExample(canvas, getWidth() * 0.75f, size, true);
         float labelY = Math.min(getHeight() - 8f * density,
                 8f * density + size + 20f * density);
-        canvas.drawText("单卡", getWidth() * 0.25f, labelY, labelPaint);
-        canvas.drawText("双卡合一", getWidth() * 0.75f, labelY, labelPaint);
+        canvas.drawText(I18n.get(R.string.ed_signal_single_sim), getWidth() * 0.25f, labelY, labelPaint);
+        canvas.drawText(I18n.get(R.string.ed_signal_merged_dual_sim), getWidth() * 0.75f, labelY, labelPaint);
     }
 
     private void drawExample(Canvas canvas, float centerX, int size, boolean mergedDual) {

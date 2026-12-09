@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.app.Activity;
@@ -110,9 +112,10 @@ public final class LauncherOrganizer {
         boolean locked = false;
         boolean reloaded = false;
         try {
+            I18n.initHost(activity);
             ContentProviderClient client = activity.getContentResolver()
                     .acquireUnstableContentProviderClient(LauncherOrganizerProvider.URI);
-            if (client == null) throw new IllegalStateException("桌面通信服务不可用");
+            if (client == null) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_provider));
             Bundle mailbox;
             try {
                 mailbox = client.call("take", null, null);
@@ -123,14 +126,14 @@ public final class LauncherOrganizer {
             if (text.isEmpty()) return;
             JSONObject request = new JSONObject(text);
             id = request.getString("id");
-            if (!ready) throw new IllegalStateException("请等待桌面加载完成，并退出桌面编辑或拖拽状态后重试");
+            if (!ready) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_not_ready));
             Object model = call(activity, "getModel");
-            if (!(boolean) call(model, "isModelLoaded")) throw new IllegalStateException("桌面尚未加载完成");
+            if (!(boolean) call(model, "isModelLoaded")) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_model_not_loaded));
             ClassLoader loader = activity.getClassLoader();
             Object privacy = call(Class.forName(MZ + "privacymode.PrivacyModeManager", false, loader), "getInstance");
             if ((boolean) call(privacy, "isPrivacyModeRunning")
                     || (boolean) call(Class.forName(MZ + "utils.FlymeEasyModeUtils", false, loader), "isInEasyMode", Context.class, activity)) {
-                throw new IllegalStateException("请在普通桌面模式下整理");
+                throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_normal_mode_only));
             }
             Object controller = call(model, "getModelDbController");
             SQLiteDatabase db = (SQLiteDatabase) call(call(controller, "getDbHelper"), "getWritableDatabase");
@@ -141,16 +144,16 @@ public final class LauncherOrganizer {
             } else {
                 if ((boolean) call(Class.forName(MZ + "utils.WorkspaceLayoutLockUtils", false, loader),
                         "isLauncherLayoutLocked", Context.class, activity)) {
-                    throw new IllegalStateException("请先关闭桌面的“锁定布局”");
+                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_layout_locked));
                 }
                 FutureTask<Void> lock = new FutureTask<>(() -> {
                     if (activity.isDestroyed() || (boolean) call(activity, "isWorkspaceLoading")
                             || (boolean) call(activity, "isInEditMode")
                             || (boolean) call(call(activity, "getDragController"), "isDragging")) {
-                        throw new IllegalStateException("桌面正忙，请稍后重试");
+                        throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_busy));
                     }
                     if (!java.util.Arrays.equals(screenOrder, screenOrder(activity))) {
-                        throw new IllegalStateException("桌面页面顺序已变化，请重新读取");
+                        throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_screen_order_changed));
                     }
                     call(activity, "setWorkspaceLoadingMz", boolean.class, true);
                     return null;
@@ -162,28 +165,28 @@ public final class LauncherOrganizer {
                 if ("apply".equals(action)) {
                     JSONObject plan = new JSONObject(request.getString("data"));
                     if (!state.getString("hash").equals(plan.getString("hash"))) {
-                        throw new IllegalStateException("桌面或应用列表已变化，请重新读取并生成分类");
+                        throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_changed_reclassify));
                     }
                     LauncherOrganizerScope scope = new LauncherOrganizerScope(plan.getJSONObject("scope"));
                     apply(activity, profile, controller, db, state, plan.getJSONArray("groups"), scope);
                 } else if ("sort_usage".equals(action)) {
                     JSONObject plan = new JSONObject(request.getString("data"));
                     if (!state.getString("hash").equals(plan.getString("hash"))) {
-                        throw new IllegalStateException("桌面或应用列表已变化，请重新读取后重试");
+                        throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_changed_retry));
                     }
                     sortExistingFolders(profile, activity.getClassLoader(), db, state, plan.getJSONObject("usage"));
                 } else {
-                    throw new IllegalArgumentException("未知桌面操作");
+                    throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unknown_op));
                 }
                 changed = true;
                 // Invalidate old model state before allowing subsequent model tasks to execute.
                 call(model, "forceReload");
                 reloaded = true;
-                reply.putString("data", "整理已保存，桌面正在刷新");
+                reply.putString("data", I18n.get(R.string.nsl_organizer_saved_refreshing));
             }
         } catch (Throwable error) {
             while (error.getCause() != null) error = error.getCause();
-            reply.putString("error", (changed ? "布局已保存，但刷新失败；请重启桌面。" : "")
+            reply.putString("error", (changed ? I18n.get(R.string.nsl_organizer_saved_refresh_failed) : "")
                     + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()));
             FlymeStatusBarSizer.logLauncherWarning("Desktop organizer operation failed", error);
         } finally {
@@ -196,7 +199,7 @@ public final class LauncherOrganizer {
                 try {
                     ContentProviderClient client = activity.getContentResolver()
                             .acquireUnstableContentProviderClient(LauncherOrganizerProvider.URI);
-                    if (client == null) throw new IllegalStateException("桌面通信服务不可用");
+                    if (client == null) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_provider));
                     try {
                         client.call("finish", id, reply);
                     } finally {
@@ -260,7 +263,7 @@ public final class LauncherOrganizer {
                 apps.put(id, appJson(id, entry.getValue()));
             }
         }
-        if (apps.isEmpty()) throw new IllegalStateException("没有可整理的应用");
+        if (apps.isEmpty()) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_no_apps));
         JSONArray appArray = new JSONArray();
         for (JSONObject app : apps.values()) {
             JSONObject row = app.getJSONObject("row");
@@ -278,7 +281,7 @@ public final class LauncherOrganizer {
         JSONArray folderInfo = new JSONArray();
         for (int folder : new TreeSet<>(folders)) {
             JSONObject row = byId.get(folder);
-            folderInfo.put(new JSONObject().put("id", folder).put("name", row.optString("title", "文件夹"))
+            folderInfo.put(new JSONObject().put("id", folder).put("name", row.optString("title", I18n.get(R.string.nsl_common_folder)))
                     .put("screen", row.getInt("screen")));
         }
         JSONObject state = new JSONObject().put("database", db.getPath()).put("columns", columns)
@@ -294,7 +297,7 @@ public final class LauncherOrganizer {
 
     private static JSONObject appJson(String id, JSONObject row) throws Exception {
         String name = row.optString("title", packageName(row));
-        if (row.optInt("cloneId", 0) != 0) name += "（分身 " + row.getInt("cloneId") + "）";
+        if (row.optInt("cloneId", 0) != 0) name += I18n.get(R.string.nsl_organizer_clone_suffix, row.getInt("cloneId"));
         return new JSONObject().put("id", id).put("name", name).put("package", packageName(row)).put("row", row);
     }
 
@@ -344,7 +347,7 @@ public final class LauncherOrganizer {
             JSONObject group = groups.getJSONObject(i);
             int targetFolder = group.optInt("folderId", -1);
             if (targetFolder >= 0 && !validFolders.contains(targetFolder)) {
-                throw new IllegalArgumentException("目标文件夹已不存在，请重新读取桌面");
+                throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_target_folder_missing));
             }
             if (targetFolder < 0) {
                 positionedGroups.add(i);
@@ -409,13 +412,13 @@ public final class LauncherOrganizer {
         db.beginTransaction();
         try {
             // Recheck inside the transaction; no partial layout is made visible.
-            if (!state.getString("layoutHash").equals(layoutHash(state, readRows(db)))) throw new IllegalStateException("布局已变化，请重新读取");
+            if (!state.getString("layoutHash").equals(layoutHash(state, readRows(db)))) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_layout_changed));
             for (int i = 0; i < writes.length(); i++) {
                 JSONObject row = writes.getJSONObject(i);
                 ContentValues values = contentValues(row);
                 int id = row.getInt("_id");
                 if (moving.contains(id)) {
-                    if (db.update("favorites", values, "_id=?", new String[]{Integer.toString(id)}) != 1) throw new IllegalStateException("应用记录已变化");
+                    if (db.update("favorites", values, "_id=?", new String[]{Integer.toString(id)}) != 1) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_app_record_changed));
                 } else {
                     db.insertOrThrow("favorites", null, values);
                 }
@@ -437,13 +440,13 @@ public final class LauncherOrganizer {
         db.beginTransaction();
         try {
             if (!state.getString("layoutHash").equals(layoutHash(state, readRows(db)))) {
-                throw new IllegalStateException("布局已变化，请重新读取后重试");
+                throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_layout_changed_retry));
             }
             for (int i = 0; i < writes.length(); i++) {
                 JSONObject row = writes.getJSONObject(i);
                 ContentValues values = contentValues(row);
                 if (db.update("favorites", values, "_id=?", new String[]{Integer.toString(row.getInt("_id"))}) != 1) {
-                    throw new IllegalStateException("应用记录已变化，请重新读取后重试");
+                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_app_record_changed_retry));
                 }
             }
             db.setTransactionSuccessful();
@@ -627,7 +630,7 @@ public final class LauncherOrganizer {
 
     private static Object requiredField(Object object, String name) {
         Object value = ReflectUtils.getField(object, name);
-        if (value == null) throw new IllegalStateException("当前桌面缺少字段：" + name);
+        if (value == null) throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_missing_field, name));
         return value;
     }
 

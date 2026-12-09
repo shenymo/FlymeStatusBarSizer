@@ -50,6 +50,7 @@ import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.windowmode.FlymeMiniWindowLauncher;
 import com.example.flymestatusbarsizer.util.HapticFeedbackUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -432,7 +433,7 @@ public final class AppLauncherPanel {
             search = new EditText(context);
             search.setSingleLine(true);
             search.setTextSize(12);
-            search.setHint("搜首字母 · 长按开小窗");
+            search.setHint(I18n.get(context, R.string.hk_app_launcher_search_hint));
             search.setTextColor(paletteColor(0xff202426, 0xfff2f4f5));
             search.setHintTextColor(paletteColor(0xff7d8589, 0xffaeb6ba));
             search.setPadding(dp(8), 0, dp(8), 0);
@@ -454,7 +455,7 @@ public final class AppLauncherPanel {
             clearSearch.setTextSize(20);
             clearSearch.setGravity(Gravity.CENTER);
             clearSearch.setTextColor(paletteColor(0xff7d8589, 0xffaeb6ba));
-            clearSearch.setContentDescription("清空搜索");
+            clearSearch.setContentDescription(I18n.get(context, R.string.hk_app_launcher_clear_search));
             clearSearch.setVisibility(View.GONE);
             clearSearch.setOnClickListener(view -> search.performClick());
             searchArea.addView(clearSearch,
@@ -540,6 +541,8 @@ public final class AppLauncherPanel {
             windowManager.updateViewLayout(root, windowParams);
             updatePanelLayout();
             updateDarkMode(context.getResources().getConfiguration());
+            search.setHint(I18n.get(context, R.string.hk_app_launcher_search_hint));
+            clearSearch.setContentDescription(I18n.get(context, R.string.hk_app_launcher_clear_search));
             query.clear();
             queryGeneration++;
             updateSearch();
@@ -586,7 +589,7 @@ public final class AppLauncherPanel {
                 button.setGravity(Gravity.CENTER);
                 button.setTextColor(paletteColor(0xff273134, 0xffe4e9ea));
                 button.setBackground(background(paletteColor(0x16000000, 0x20ffffff), dp(7), Color.TRANSPARENT));
-                button.setContentDescription("输入 " + key);
+                button.setContentDescription(I18n.get(context, R.string.hk_app_launcher_input_key, key));
                 keyboardKeys.add(button);
                 button.setOnClickListener(view -> {
                     view.animate().cancel();
@@ -612,7 +615,7 @@ public final class AppLauncherPanel {
             indexRequested = true;
             loading = true;
             int requestId = ++loadRequestId;
-            if (visible && !query.isEmpty()) showMessage("正在准备应用");
+            if (visible && !query.isEmpty()) showMessage(I18n.get(context, R.string.hk_app_launcher_preparing));
             requestApps(context, this, requestId);
         }
 
@@ -766,18 +769,22 @@ public final class AppLauncherPanel {
             loadRequestId++;
             queryGeneration++;
             adapter.setEntries(Collections.emptyList());
-            showMessage(query.isEmpty() ? "请输入应用首字母" : "正在准备应用");
+            showMessage(I18n.get(context, query.isEmpty()
+                    ? R.string.hk_app_launcher_enter_initials
+                    : R.string.hk_app_launcher_preparing));
             if (!query.isEmpty()) ensureAppsLoaded();
         }
 
         private void scheduleSearch() {
             if (!indexRequested || loading) {
-                showMessage(query.isEmpty() ? "请输入应用首字母" : "正在准备应用");
+                showMessage(I18n.get(context, query.isEmpty()
+                    ? R.string.hk_app_launcher_enter_initials
+                    : R.string.hk_app_launcher_preparing));
                 return;
             }
             if (query.isEmpty()) {
                 adapter.setEntries(Collections.emptyList());
-                showMessage("请输入应用首字母");
+                showMessage(I18n.get(context, R.string.hk_app_launcher_enter_initials));
                 return;
             }
             List<String> querySnapshot = new ArrayList<>(query);
@@ -816,7 +823,7 @@ public final class AppLauncherPanel {
                 MAIN.post(() -> {
                     if (!isCurrent() || request.generation != queryGeneration) return;
                     adapter.setEntries(matches);
-                    showMessage(matches.isEmpty() ? "未找到匹配应用" : null);
+                    showMessage(matches.isEmpty() ? I18n.get(context, R.string.hk_app_launcher_no_matches) : null);
                 });
             }
         }
@@ -910,7 +917,7 @@ public final class AppLauncherPanel {
                 cancelHold();
                 values.clear();
                 values.addAll(next);
-                showMessage(values.isEmpty() ? "未找到匹配应用" : null);
+                showMessage(values.isEmpty() ? I18n.get(context, R.string.hk_app_launcher_no_matches) : null);
                 notifyDataSetChanged();
                 resultGrid.scrollToPosition(0);
             }
@@ -1039,7 +1046,7 @@ public final class AppLauncherPanel {
                                 context, launcherApps, entry.component, entry.user, entry.packageName);
                     }
                 } catch (Throwable error) {
-                    MAIN.post(() -> Toast.makeText(context, "无法打开小窗", Toast.LENGTH_SHORT).show());
+                    MAIN.post(() -> Toast.makeText(context, I18n.get(context, R.string.hk_cannot_open_floating_window), Toast.LENGTH_SHORT).show());
                 }
             });
         }
@@ -1049,7 +1056,7 @@ public final class AppLauncherPanel {
             clearSearch.setVisibility(showClear ? View.VISIBLE : View.GONE);
             search.setPadding(dp(8), 0, dp(showClear ? 32 : 8), 0);
             if (holdTriggered) {
-                search.setText("松手以小窗打开");
+                search.setText(I18n.get(context, R.string.hk_app_launcher_release_floating));
                 return;
             }
             StringBuilder text = new StringBuilder();

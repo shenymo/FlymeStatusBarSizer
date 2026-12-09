@@ -4,7 +4,11 @@ import android.content.SharedPreferences;
 import android.content.Context;
 import android.util.LruCache;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -16,28 +20,39 @@ import java.util.List;
 public final class RingerIconLibrary {
     private static final LruCache<String, RingerIconLibrary> CACHE = new LruCache<>(4);
     public enum Target {
-        SILENT("静音图标", "使用静音矢量图标",
+        SILENT(R.string.ed_ringer_silent_title, R.string.ed_ringer_silent_switch,
                 SettingsStore.KEY_STATUS_BAR_SILENT_VECTOR_ICON_ENABLED,
                 SettingsStore.KEY_STATUS_BAR_SILENT_ICON_LIBRARY, "ringer_silent"),
-        VIBRATE("震动图标", "使用震动矢量图标",
+        VIBRATE(R.string.ed_ringer_vibrate_title, R.string.ed_ringer_vibrate_switch,
                 SettingsStore.KEY_STATUS_BAR_VIBRATE_VECTOR_ICON_ENABLED,
                 SettingsStore.KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY, "ringer_vibrate"),
-        ALARM("闹钟图标", "使用闹钟矢量图标",
+        ALARM(R.string.ed_ringer_alarm_title, R.string.ed_ringer_alarm_switch,
                 SettingsStore.KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED,
                 SettingsStore.KEY_STATUS_BAR_ALARM_ICON_LIBRARY, "ringer_alarm");
 
-        public final String title;
-        public final String switchTitle;
+        @StringRes
+        public final int titleRes;
+        @StringRes
+        public final int switchTitleRes;
         public final String enabledKey;
         public final String key;
         public final String onlineType;
 
-        Target(String title, String switchTitle, String enabledKey, String key, String onlineType) {
-            this.title = title;
-            this.switchTitle = switchTitle;
+        Target(@StringRes int titleRes, @StringRes int switchTitleRes,
+                String enabledKey, String key, String onlineType) {
+            this.titleRes = titleRes;
+            this.switchTitleRes = switchTitleRes;
             this.enabledKey = enabledKey;
             this.key = key;
             this.onlineType = onlineType;
+        }
+
+        public String title() {
+            return I18n.get(titleRes);
+        }
+
+        public String switchTitle() {
+            return I18n.get(switchTitleRes);
         }
     }
     private static final String SILENT_XML = """

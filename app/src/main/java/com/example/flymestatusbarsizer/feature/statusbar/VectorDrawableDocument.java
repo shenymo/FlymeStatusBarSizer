@@ -2,6 +2,11 @@ package com.example.flymestatusbarsizer.feature.statusbar;
 
 import android.util.Xml;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
@@ -20,10 +25,29 @@ public final class VectorDrawableDocument {
 
     public enum Kind { TEXT, DIMENSION, NUMBER, COLOR, BOOLEAN, ENUM }
 
-    public record AttributeSpec(String name, String label, Kind kind, String defaultValue,
+    public record AttributeSpec(String name, @StringRes int labelRes, Kind kind,
+                                String defaultLiteral, @StringRes int defaultValueRes,
                                 String[] choices) {
-        public AttributeSpec(String name, String label, Kind kind, String defaultValue) {
-            this(name, label, kind, defaultValue, new String[0]);
+        public AttributeSpec(String name, @StringRes int labelRes, Kind kind, String defaultValue) {
+            this(name, labelRes, kind, defaultValue, 0, new String[0]);
+        }
+
+        public AttributeSpec(String name, @StringRes int labelRes, Kind kind, String defaultValue,
+                             String[] choices) {
+            this(name, labelRes, kind, defaultValue, 0, choices);
+        }
+
+        public static AttributeSpec withLocalizedDefault(String name, @StringRes int labelRes,
+                                                         Kind kind, @StringRes int defaultValueRes) {
+            return new AttributeSpec(name, labelRes, kind, "", defaultValueRes, new String[0]);
+        }
+
+        public String label() {
+            return I18n.get(labelRes);
+        }
+
+        public String defaultValue() {
+            return defaultValueRes != 0 ? I18n.get(defaultValueRes) : defaultLiteral;
         }
     }
 
@@ -48,7 +72,7 @@ public final class VectorDrawableDocument {
 
     public static VectorDrawableDocument parse(String xml) {
         if (xml == null || xml.trim().isEmpty()) {
-            throw new IllegalArgumentException("请输入 Android Vector XML");
+            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_empty));
         }
         try {
             XmlPullParser parser = Xml.newPullParser();
@@ -62,16 +86,16 @@ public final class VectorDrawableDocument {
                 if (event == XmlPullParser.START_TAG) {
                     String tag = qualifiedTag(parser);
                     if (!isSupportedTag(tag)) {
-                        throw new IllegalArgumentException("不支持标签：" + tag);
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_unsupported_tag, tag));
                     }
                     if (parser.getDepth() == 1 && root != null) {
-                        throw new IllegalArgumentException("XML 只能有一个根标签");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_single_root));
                     }
                     if (parser.getDepth() > 1 && root == null) {
-                        throw new IllegalArgumentException("根标签必须是 vector");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector));
                     }
                     if (root == null && !"vector".equals(tag) && !"animated-vector".equals(tag)) {
-                        throw new IllegalArgumentException("根标签必须是 vector 或 animated-vector");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector_or_animated));
                     }
                     Node node = new Node(tag);
                     List<AttributeSpec> allowed = specsFor(tag);
@@ -81,7 +105,7 @@ public final class VectorDrawableDocument {
                         boolean known = allowed.stream().anyMatch(spec -> spec.name().equals(name));
                         if (!known && !ANDROID.equals(namespace) && !AAPT.equals(namespace)
                                 && !namespace.isEmpty()) {
-                            throw new IllegalArgumentException("不支持属性：" + name);
+                            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_unsupported_attr, name));
                         }
                         String value = parser.getAttributeValue(i).trim();
                         node.attributes.put(AAPT.equals(namespace) ? "aapt:" + name : name, value);
@@ -91,7 +115,7 @@ public final class VectorDrawableDocument {
                     } else {
                         if (stack.isEmpty() || "path".equals(stack.peek().tag)
                                 || "clip-path".equals(stack.peek().tag)) {
-                            throw new IllegalArgumentException("path 不能包含子标签");
+                            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_path_children));
                         }
                         stack.peek().children.add(node);
                     }
@@ -99,24 +123,24 @@ public final class VectorDrawableDocument {
                     if ("path".equals(tag) || "clip-path".equals(tag)) paths++;
                 } else if (event == XmlPullParser.END_TAG) {
                     if (stack.isEmpty() || !stack.pop().tag.equals(qualifiedTag(parser))) {
-                        throw new IllegalArgumentException("标签嵌套有误：" + parser.getName());
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_nesting, parser.getName()));
                     }
                 } else if (event == XmlPullParser.TEXT && !parser.isWhitespace()) {
-                    throw new IllegalArgumentException("矢量标签中不能包含文本");
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_no_text));
                 }
             }
             if (root == null || !stack.isEmpty()
                     || (paths == 0 && !"animated-vector".equals(root.tag))) {
-                throw new IllegalArgumentException("请提供包含 path 的完整 vector XML");
+                throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_incomplete_vector));
             }
             if (!"vector".equals(root.tag) && !"animated-vector".equals(root.tag)) {
-                throw new IllegalArgumentException("根标签必须是 vector 或 animated-vector");
+                throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector_or_animated));
             }
             VectorDrawableDocument document = new VectorDrawableDocument(root);
             RingerVectorXml.parse(document.toXml());
             return document;
         } catch (XmlPullParserException | IOException error) {
-            throw new IllegalArgumentException("XML 格式错误：" + error.getMessage(), error);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_format, error.getMessage()), error);
         }
     }
 
@@ -181,90 +205,90 @@ public final class VectorDrawableDocument {
     private static Map<String, List<AttributeSpec>> specs() {
         LinkedHashMap<String, List<AttributeSpec>> result = new LinkedHashMap<>();
         result.put("vector", List.of(
-                new AttributeSpec("name", "名称", Kind.TEXT, "自定义图标"),
-                new AttributeSpec("width", "显示宽度", Kind.DIMENSION, "24dp"),
-                new AttributeSpec("height", "显示高度", Kind.DIMENSION, "24dp"),
-                new AttributeSpec("viewportWidth", "坐标宽度", Kind.NUMBER, "24"),
-                new AttributeSpec("viewportHeight", "坐标高度", Kind.NUMBER, "24"),
-                new AttributeSpec("alpha", "整体透明度", Kind.NUMBER, "1"),
-                new AttributeSpec("tint", "整体颜色", Kind.COLOR, "#FFFFFFFF"),
-                new AttributeSpec("tintMode", "颜色混合模式", Kind.ENUM, "src_in",
+                AttributeSpec.withLocalizedDefault("name", R.string.ed_name_hint, Kind.TEXT, R.string.ed_vec_default_icon_name),
+                new AttributeSpec("width", R.string.ed_vec_attr_width, Kind.DIMENSION, "24dp"),
+                new AttributeSpec("height", R.string.ed_vec_attr_height, Kind.DIMENSION, "24dp"),
+                new AttributeSpec("viewportWidth", R.string.ed_vec_attr_vp_width, Kind.NUMBER, "24"),
+                new AttributeSpec("viewportHeight", R.string.ed_vec_attr_vp_height, Kind.NUMBER, "24"),
+                new AttributeSpec("alpha", R.string.ed_vec_attr_alpha, Kind.NUMBER, "1"),
+                new AttributeSpec("tint", R.string.ed_vec_attr_tint, Kind.COLOR, "#FFFFFFFF"),
+                new AttributeSpec("tintMode", R.string.ed_vec_attr_tint_mode, Kind.ENUM, "src_in",
                         new String[]{"src_in", "src_over", "src_atop", "multiply", "screen", "add"}),
-                new AttributeSpec("autoMirrored", "自动镜像", Kind.BOOLEAN, "false")));
+                new AttributeSpec("autoMirrored", R.string.ed_vec_attr_auto_mirrored, Kind.BOOLEAN, "false")));
         result.put("animated-vector", List.of(
-                new AttributeSpec("drawable", "矢量资源", Kind.TEXT, "")));
+                new AttributeSpec("drawable", R.string.ed_vec_attr_drawable, Kind.TEXT, "")));
         result.put("group", List.of(
-                new AttributeSpec("name", "名称", Kind.TEXT, "图层组"),
-                new AttributeSpec("rotation", "旋转角度", Kind.NUMBER, "0"),
-                new AttributeSpec("pivotX", "旋转中心 X", Kind.NUMBER, "0"),
-                new AttributeSpec("pivotY", "旋转中心 Y", Kind.NUMBER, "0"),
-                new AttributeSpec("scaleX", "水平缩放", Kind.NUMBER, "1"),
-                new AttributeSpec("scaleY", "垂直缩放", Kind.NUMBER, "1"),
-                new AttributeSpec("translateX", "水平位移", Kind.NUMBER, "0"),
-                new AttributeSpec("translateY", "垂直位移", Kind.NUMBER, "0")));
+                AttributeSpec.withLocalizedDefault("name", R.string.ed_name_hint, Kind.TEXT, R.string.ed_vec_node_group),
+                new AttributeSpec("rotation", R.string.ed_vec_attr_rotation, Kind.NUMBER, "0"),
+                new AttributeSpec("pivotX", R.string.ed_vec_attr_pivot_x, Kind.NUMBER, "0"),
+                new AttributeSpec("pivotY", R.string.ed_vec_attr_pivot_y, Kind.NUMBER, "0"),
+                new AttributeSpec("scaleX", R.string.ed_vec_attr_scale_x, Kind.NUMBER, "1"),
+                new AttributeSpec("scaleY", R.string.ed_vec_attr_scale_y, Kind.NUMBER, "1"),
+                new AttributeSpec("translateX", R.string.ed_vec_attr_translate_x, Kind.NUMBER, "0"),
+                new AttributeSpec("translateY", R.string.ed_vec_attr_translate_y, Kind.NUMBER, "0")));
         result.put("path", pathSpecs());
         result.put("clip-path", List.of(
-                new AttributeSpec("name", "名称", Kind.TEXT, "裁剪区域"),
-                new AttributeSpec("pathData", "路径数据", Kind.TEXT, "M0,0L1,0L1,1Z"),
-                new AttributeSpec("fillType", "填充规则", Kind.ENUM, "nonZero",
+                AttributeSpec.withLocalizedDefault("name", R.string.ed_name_hint, Kind.TEXT, R.string.ed_vec_default_clip_name),
+                new AttributeSpec("pathData", R.string.ed_vec_path_data_hint, Kind.TEXT, "M0,0L1,0L1,1Z"),
+                new AttributeSpec("fillType", R.string.ed_vec_attr_fill_type, Kind.ENUM, "nonZero",
                         new String[]{"nonZero", "evenOdd"})));
-        result.put("aapt:attr", List.of(new AttributeSpec("name", "目标属性", Kind.TEXT, "android:fillColor")));
+        result.put("aapt:attr", List.of(new AttributeSpec("name", R.string.ed_vec_attr_target_attr, Kind.TEXT, "android:fillColor")));
         result.put("gradient", List.of(
-                new AttributeSpec("type", "渐变类型", Kind.ENUM, "linear", new String[]{"linear", "radial", "sweep"}),
-                new AttributeSpec("startX", "起点 X", Kind.NUMBER, "0"),
-                new AttributeSpec("startY", "起点 Y", Kind.NUMBER, "0"),
-                new AttributeSpec("endX", "终点 X", Kind.NUMBER, "0"),
-                new AttributeSpec("endY", "终点 Y", Kind.NUMBER, "0"),
-                new AttributeSpec("centerX", "中心 X", Kind.NUMBER, "0"),
-                new AttributeSpec("centerY", "中心 Y", Kind.NUMBER, "0"),
-                new AttributeSpec("gradientRadius", "渐变半径", Kind.NUMBER, "0"),
-                new AttributeSpec("tileMode", "平铺模式", Kind.ENUM, "clamp", new String[]{"clamp", "repeat", "mirror"}),
-                new AttributeSpec("startColor", "起始颜色", Kind.COLOR, "#FFFFFFFF"),
-                new AttributeSpec("centerColor", "中心颜色", Kind.COLOR, "#FFFFFFFF"),
-                new AttributeSpec("endColor", "结束颜色", Kind.COLOR, "#00000000")));
+                new AttributeSpec("type", R.string.ed_vec_attr_gradient_type, Kind.ENUM, "linear", new String[]{"linear", "radial", "sweep"}),
+                new AttributeSpec("startX", R.string.ed_vec_attr_start_x, Kind.NUMBER, "0"),
+                new AttributeSpec("startY", R.string.ed_vec_attr_start_y, Kind.NUMBER, "0"),
+                new AttributeSpec("endX", R.string.ed_vec_attr_end_x, Kind.NUMBER, "0"),
+                new AttributeSpec("endY", R.string.ed_vec_attr_end_y, Kind.NUMBER, "0"),
+                new AttributeSpec("centerX", R.string.ed_vec_attr_center_x, Kind.NUMBER, "0"),
+                new AttributeSpec("centerY", R.string.ed_vec_attr_center_y, Kind.NUMBER, "0"),
+                new AttributeSpec("gradientRadius", R.string.ed_vec_attr_gradient_radius, Kind.NUMBER, "0"),
+                new AttributeSpec("tileMode", R.string.ed_vec_attr_tile_mode, Kind.ENUM, "clamp", new String[]{"clamp", "repeat", "mirror"}),
+                new AttributeSpec("startColor", R.string.ed_vec_attr_start_color, Kind.COLOR, "#FFFFFFFF"),
+                new AttributeSpec("centerColor", R.string.ed_vec_attr_center_color, Kind.COLOR, "#FFFFFFFF"),
+                new AttributeSpec("endColor", R.string.ed_vec_attr_end_color, Kind.COLOR, "#00000000")));
         result.put("item", List.of(
-                new AttributeSpec("color", "颜色", Kind.COLOR, "#FFFFFFFF"),
-                new AttributeSpec("offset", "偏移", Kind.NUMBER, "0")));
+                new AttributeSpec("color", R.string.ed_vec_attr_color, Kind.COLOR, "#FFFFFFFF"),
+                new AttributeSpec("offset", R.string.ed_vec_attr_offset, Kind.NUMBER, "0")));
         result.put("target", List.of(
-                new AttributeSpec("name", "目标名称", Kind.TEXT, ""),
-                new AttributeSpec("animation", "动画资源", Kind.TEXT, "")));
+                new AttributeSpec("name", R.string.ed_vec_attr_target_name, Kind.TEXT, ""),
+                new AttributeSpec("animation", R.string.ed_vec_attr_animation, Kind.TEXT, "")));
         result.put("objectAnimator", List.of(
-                new AttributeSpec("propertyName", "属性名称", Kind.TEXT, "alpha"),
-                new AttributeSpec("duration", "持续时间", Kind.NUMBER, "300"),
-                new AttributeSpec("startOffset", "开始延迟", Kind.NUMBER, "0"),
-                new AttributeSpec("repeatCount", "重复次数", Kind.NUMBER, "0"),
-                new AttributeSpec("repeatMode", "重复模式", Kind.ENUM, "restart", new String[]{"restart", "reverse"}),
-                new AttributeSpec("valueFrom", "起始值", Kind.TEXT, "0"),
-                new AttributeSpec("valueTo", "结束值", Kind.TEXT, "1"),
-                new AttributeSpec("interpolator", "插值器", Kind.TEXT, "@android:interpolator/linear")));
-        result.put("set", List.of(new AttributeSpec("ordering", "播放顺序", Kind.ENUM, "together", new String[]{"together", "sequentially"})));
-        result.put("propertyValuesHolder", List.of(new AttributeSpec("propertyName", "属性名称", Kind.TEXT, "alpha")));
+                new AttributeSpec("propertyName", R.string.ed_vec_attr_property_name, Kind.TEXT, "alpha"),
+                new AttributeSpec("duration", R.string.ed_vec_attr_duration, Kind.NUMBER, "300"),
+                new AttributeSpec("startOffset", R.string.ed_vec_attr_start_offset, Kind.NUMBER, "0"),
+                new AttributeSpec("repeatCount", R.string.ed_vec_attr_repeat_count, Kind.NUMBER, "0"),
+                new AttributeSpec("repeatMode", R.string.ed_vec_attr_repeat_mode, Kind.ENUM, "restart", new String[]{"restart", "reverse"}),
+                new AttributeSpec("valueFrom", R.string.ed_vec_attr_value_from, Kind.TEXT, "0"),
+                new AttributeSpec("valueTo", R.string.ed_vec_attr_value_to, Kind.TEXT, "1"),
+                new AttributeSpec("interpolator", R.string.ed_vec_attr_interpolator, Kind.TEXT, "@android:interpolator/linear")));
+        result.put("set", List.of(new AttributeSpec("ordering", R.string.ed_vec_attr_ordering, Kind.ENUM, "together", new String[]{"together", "sequentially"})));
+        result.put("propertyValuesHolder", List.of(new AttributeSpec("propertyName", R.string.ed_vec_attr_property_name, Kind.TEXT, "alpha")));
         result.put("keyframe", List.of(
-                new AttributeSpec("fraction", "关键帧比例", Kind.NUMBER, "0"),
-                new AttributeSpec("value", "关键帧值", Kind.TEXT, "0"),
-                new AttributeSpec("interpolator", "插值器", Kind.TEXT, "@android:interpolator/linear")));
+                new AttributeSpec("fraction", R.string.ed_vec_attr_fraction, Kind.NUMBER, "0"),
+                new AttributeSpec("value", R.string.ed_vec_attr_keyframe_value, Kind.TEXT, "0"),
+                new AttributeSpec("interpolator", R.string.ed_vec_attr_interpolator, Kind.TEXT, "@android:interpolator/linear")));
         return Collections.unmodifiableMap(result);
     }
 
     private static List<AttributeSpec> pathSpecs() {
         return List.of(
-                new AttributeSpec("name", "名称", Kind.TEXT, "形状"),
-                new AttributeSpec("pathData", "路径数据", Kind.TEXT, "M0,0L1,0L1,1Z"),
-                new AttributeSpec("fillColor", "填充颜色", Kind.COLOR, "#FFFFFFFF"),
-                new AttributeSpec("fillAlpha", "填充透明度", Kind.NUMBER, "1"),
-                new AttributeSpec("fillType", "填充规则", Kind.ENUM, "nonZero",
+                AttributeSpec.withLocalizedDefault("name", R.string.ed_name_hint, Kind.TEXT, R.string.ed_vec_default_shape_name),
+                new AttributeSpec("pathData", R.string.ed_vec_path_data_hint, Kind.TEXT, "M0,0L1,0L1,1Z"),
+                new AttributeSpec("fillColor", R.string.ed_vec_attr_fill_color, Kind.COLOR, "#FFFFFFFF"),
+                new AttributeSpec("fillAlpha", R.string.ed_vec_attr_fill_alpha, Kind.NUMBER, "1"),
+                new AttributeSpec("fillType", R.string.ed_vec_attr_fill_type, Kind.ENUM, "nonZero",
                         new String[]{"nonZero", "evenOdd"}),
-                new AttributeSpec("strokeColor", "描边颜色", Kind.COLOR, "#00000000"),
-                new AttributeSpec("strokeAlpha", "描边透明度", Kind.NUMBER, "1"),
-                new AttributeSpec("strokeWidth", "描边宽度", Kind.NUMBER, "0"),
-                new AttributeSpec("strokeLineCap", "线头样式", Kind.ENUM, "butt",
+                new AttributeSpec("strokeColor", R.string.ed_vec_attr_stroke_color, Kind.COLOR, "#00000000"),
+                new AttributeSpec("strokeAlpha", R.string.ed_vec_attr_stroke_alpha, Kind.NUMBER, "1"),
+                new AttributeSpec("strokeWidth", R.string.ed_vec_attr_stroke_width, Kind.NUMBER, "0"),
+                new AttributeSpec("strokeLineCap", R.string.ed_vec_attr_stroke_line_cap, Kind.ENUM, "butt",
                         new String[]{"butt", "round", "square"}),
-                new AttributeSpec("strokeLineJoin", "拐角样式", Kind.ENUM, "miter",
+                new AttributeSpec("strokeLineJoin", R.string.ed_vec_attr_stroke_line_join, Kind.ENUM, "miter",
                         new String[]{"miter", "round", "bevel"}),
-                new AttributeSpec("strokeMiterLimit", "斜接限制", Kind.NUMBER, "4"),
-                new AttributeSpec("trimPathStart", "裁剪起点", Kind.NUMBER, "0"),
-                new AttributeSpec("trimPathEnd", "裁剪终点", Kind.NUMBER, "1"),
-                new AttributeSpec("trimPathOffset", "裁剪偏移", Kind.NUMBER, "0"));
+                new AttributeSpec("strokeMiterLimit", R.string.ed_vec_attr_stroke_miter_limit, Kind.NUMBER, "4"),
+                new AttributeSpec("trimPathStart", R.string.ed_vec_attr_trim_start, Kind.NUMBER, "0"),
+                new AttributeSpec("trimPathEnd", R.string.ed_vec_attr_trim_end, Kind.NUMBER, "1"),
+                new AttributeSpec("trimPathOffset", R.string.ed_vec_attr_trim_offset, Kind.NUMBER, "0"));
     }
 
     public static final class Node {

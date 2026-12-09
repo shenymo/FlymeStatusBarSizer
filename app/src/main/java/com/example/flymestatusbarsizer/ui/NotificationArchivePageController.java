@@ -38,6 +38,7 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 
 import com.example.flymestatusbarsizer.MainActivity;
@@ -45,6 +46,7 @@ import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -110,9 +112,9 @@ public final class NotificationArchivePageController {
     private final Set<String> selectedPackages = new LinkedHashSet<>();
     private final Set<String> selectedEventTypes = new LinkedHashSet<>();
     private final EventTypeFilterItem[] eventTypeFilters = {
-            new EventTypeFilterItem(NotificationArchive.EVENT_POST, "新增", EVENT_COLOR_POST),
-            new EventTypeFilterItem(NotificationArchive.EVENT_UPDATE, "更新", EVENT_COLOR_UPDATE),
-            new EventTypeFilterItem(NotificationArchive.EVENT_REMOVE, "移除", EVENT_COLOR_REMOVE)
+            new EventTypeFilterItem(NotificationArchive.EVENT_POST, R.string.nsl_archive_event_post, EVENT_COLOR_POST),
+            new EventTypeFilterItem(NotificationArchive.EVENT_UPDATE, R.string.nsl_archive_event_update, EVENT_COLOR_UPDATE),
+            new EventTypeFilterItem(NotificationArchive.EVENT_REMOVE, R.string.nsl_archive_event_remove, EVENT_COLOR_REMOVE)
     };
     private final List<DisplayRow> displayedRows = new ArrayList<>();
 
@@ -168,7 +170,7 @@ public final class NotificationArchivePageController {
     private void updateListenerAccessButton() {
         if (listenerAccessButton == null) return;
         boolean granted = NotificationArchive.isListenerAccessGranted(activity);
-        listenerAccessButton.setText(granted ? "已授权" : "去授权");
+        listenerAccessButton.setText(I18n.get(granted ? R.string.nsl_archive_access_granted : R.string.nsl_archive_access_grant));
         listenerAccessButton.setAlpha(granted ? 0.7f : 1f);
     }
 
@@ -176,7 +178,7 @@ public final class NotificationArchivePageController {
         try {
             activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         } catch (Throwable ignored) {
-            activity.showToast("无法打开通知访问设置");
+            activity.showToast(I18n.get(R.string.nsl_archive_access_open_failed));
         }
     }
 
@@ -204,7 +206,7 @@ public final class NotificationArchivePageController {
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         enabledSwitch = new MaterialSwitch(activity);
         activity.styleSwitch(enabledSwitch);
-        enabledSwitch.setText("记录通知归档");
+        enabledSwitch.setText(I18n.get(R.string.nsl_archive_enable_switch));
         enabledSwitch.setTextSize(15);
         enabledSwitch.setTextColor(activity.textColor());
         enabledSwitch.setMaxLines(1);
@@ -219,17 +221,17 @@ public final class NotificationArchivePageController {
             SettingsStore.notifyChanged(activity);
             if (checked && !NotificationArchive.isListenerAccessGranted(activity)) {
                 openListenerAccessSettings();
-                activity.showToast("请授予通知访问权限");
+                activity.showToast(I18n.get(R.string.nsl_archive_grant_access_toast));
             } else if (!checked) {
                 final Context appContext = activity.getApplicationContext();
                 QUERY_EXECUTOR.execute(() -> {
                     boolean revoked = NotificationArchive.revokeListenerAccess(appContext);
-                    activity.runOnUiThread(() -> activity.showToast(revoked
-                            ? "通知归档已关闭，通知读取权限已撤销"
-                            : "通知归档已关闭，通知读取权限撤销失败（未获取root权限）"));
+                    activity.runOnUiThread(() -> activity.showToast(I18n.get(revoked
+                            ? R.string.nsl_archive_disabled_revoked
+                            : R.string.nsl_archive_disabled_revoke_failed)));
                 });
             } else {
-                activity.showToast("通知归档已开启");
+                activity.showToast(I18n.get(R.string.nsl_archive_enabled_toast));
             }
         });
         topRow.addView(enabledSwitch, new LinearLayout.LayoutParams(0,
@@ -237,17 +239,17 @@ public final class NotificationArchivePageController {
         listenerAccessButton = buildChip("");
         listenerAccessButton.setBackground(activity.roundRect(activity.surfaceStrongColor(), 16));
         listenerAccessButton.setTextColor(activity.textColor());
-        listenerAccessButton.setContentDescription("通知访问权限");
+        listenerAccessButton.setContentDescription(I18n.get(R.string.nsl_archive_access_desc));
         activity.setTapClickListener(listenerAccessButton, v -> openListenerAccessSettings());
         LinearLayout.LayoutParams accessLp = PageViewUtils.wrapWrap();
         accessLp.leftMargin = activity.dp(8);
         topRow.addView(listenerAccessButton, accessLp);
         updateListenerAccessButton();
-        TextView exportButton = buildChip("导出");
+        TextView exportButton = buildChip(I18n.get(R.string.nsl_archive_export));
         exportButton.setMaxLines(1);
         exportButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
         exportButton.setTextColor(activity.primaryDeepColor());
-        exportButton.setContentDescription("导出");
+        exportButton.setContentDescription(I18n.get(R.string.nsl_archive_export));
         activity.setTapClickListener(exportButton,
                 v -> activity.openPage(MainActivity.Page.NOTIFICATION_EXPORT));
         LinearLayout.LayoutParams exportLp = PageViewUtils.wrapWrap();
@@ -293,8 +295,8 @@ public final class NotificationArchivePageController {
         bar.addView(searchIcon, new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)));
 
         keywordInput = new EditText(activity);
-        keywordInput.setHint("关键词");
-        keywordInput.setContentDescription("关键词过滤");
+        keywordInput.setHint(I18n.get(R.string.nsl_archive_keyword_hint));
+        keywordInput.setContentDescription(I18n.get(R.string.nsl_archive_keyword_filter));
         keywordInput.setTextSize(14);
         keywordInput.setTextColor(activity.textColor());
         keywordInput.setHintTextColor(activity.subtextColor());
@@ -313,7 +315,7 @@ public final class NotificationArchivePageController {
         clearKeywordButton.setTextSize(15);
         clearKeywordButton.setTextColor(activity.subtextColor());
         clearKeywordButton.setGravity(Gravity.CENTER);
-        clearKeywordButton.setContentDescription("清除关键词");
+        clearKeywordButton.setContentDescription(I18n.get(R.string.nsl_archive_clear_keyword));
         clearKeywordButton.setVisibility(View.GONE);
         activity.setTapClickListener(clearKeywordButton, v -> {
             keywordInput.setText("");
@@ -355,7 +357,7 @@ public final class NotificationArchivePageController {
         filterRow.setOrientation(LinearLayout.HORIZONTAL);
         filterRow.setGravity(Gravity.CENTER_VERTICAL);
 
-        customDayChip = buildDropdownChip("今天");
+        customDayChip = buildDropdownChip(I18n.get(R.string.nsl_common_today));
         customDayChipLabel = (TextView) customDayChip.getChildAt(0);
         customDayChipArrow = (ImageView) customDayChip.getChildAt(1);
         activity.setTapClickListener(customDayChip, v -> showDayPicker());
@@ -369,7 +371,7 @@ public final class NotificationArchivePageController {
             filterRow.addView(item.chip, chipLp);
         }
 
-        packageChip = buildDropdownChip("全部应用");
+        packageChip = buildDropdownChip(I18n.get(R.string.nsl_common_all_apps));
         packageChipLabel = (TextView) packageChip.getChildAt(0);
         packageChipArrow = (ImageView) packageChip.getChildAt(1);
         packageChipLabel.setMaxWidth(activity.dp(180));
@@ -393,7 +395,7 @@ public final class NotificationArchivePageController {
         ImageView refreshButton = new ImageView(activity);
         refreshButton.setImageResource(R.drawable.ic_refresh_24px);
         refreshButton.setColorFilter(activity.subtextColor());
-        refreshButton.setContentDescription("刷新");
+        refreshButton.setContentDescription(I18n.get(R.string.nsl_common_refresh));
         refreshButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
         refreshButton.setBackground(activity.roundRect(Color.TRANSPARENT, 18));
         activity.setTapClickListener(refreshButton, v -> reload());
@@ -402,7 +404,7 @@ public final class NotificationArchivePageController {
         settingsButton = new ImageView(activity);
         settingsButton.setImageResource(R.drawable.ic_settings_tune);
         settingsButton.setColorFilter(activity.subtextColor());
-        settingsButton.setContentDescription("归档名单");
+        settingsButton.setContentDescription(I18n.get(R.string.nsl_archive_rules_title));
         settingsButton.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
         activity.setTapClickListener(settingsButton, v -> showArchiveRules());
         filterRow.addView(settingsButton, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
@@ -457,7 +459,7 @@ public final class NotificationArchivePageController {
 
         // App filter section
         LinearLayout appCard = buildRuleSectionCard();
-        MaterialSwitch appFilterSwitch = buildRuleSectionSwitch("应用过滤", initialAppEnabled);
+        MaterialSwitch appFilterSwitch = buildRuleSectionSwitch(I18n.get(R.string.nsl_archive_app_filter), initialAppEnabled);
         appCard.addView(appFilterSwitch, PageViewUtils.matchWrap());
 
         LinearLayout appFilterBody = new LinearLayout(activity);
@@ -466,8 +468,8 @@ public final class NotificationArchivePageController {
 
         int[] draftAppMode = {initialAppMode};
         appFilterBody.addView(buildModeSegmentedControl(
-                "黑名单（排除所选）",
-                "白名单（仅所选）",
+                I18n.get(R.string.nsl_archive_blacklist_selected),
+                I18n.get(R.string.nsl_archive_whitelist_selected),
                 initialAppMode,
                 mode -> draftAppMode[0] = mode),
                 PageViewUtils.matchWrap());
@@ -507,7 +509,7 @@ public final class NotificationArchivePageController {
             if (!appFilterSwitch.isChecked()) {
                 return;
             }
-            showAppMultiSelectDialog("选择过滤应用", true, draftAppPackages, picked -> {
+            showAppMultiSelectDialog(I18n.get(R.string.nsl_archive_select_filter_apps), true, draftAppPackages, picked -> {
                 draftAppPackages.clear();
                 draftAppPackages.addAll(picked);
                 refreshAppSelectionRow.run();
@@ -519,7 +521,7 @@ public final class NotificationArchivePageController {
 
         // Keyword filter section
         LinearLayout keywordCard = buildRuleSectionCard();
-        MaterialSwitch keywordFilterSwitch = buildRuleSectionSwitch("关键词过滤", initialKeywordEnabled);
+        MaterialSwitch keywordFilterSwitch = buildRuleSectionSwitch(I18n.get(R.string.nsl_archive_keyword_filter), initialKeywordEnabled);
         keywordCard.addView(keywordFilterSwitch, PageViewUtils.matchWrap());
 
         LinearLayout keywordFilterBody = new LinearLayout(activity);
@@ -528,20 +530,20 @@ public final class NotificationArchivePageController {
 
         int[] draftKeywordMode = {initialKeywordMode};
         keywordFilterBody.addView(buildModeSegmentedControl(
-                "黑名单（排除命中）",
-                "白名单（仅留命中）",
+                I18n.get(R.string.nsl_archive_blacklist_matched),
+                I18n.get(R.string.nsl_archive_whitelist_matched),
                 initialKeywordMode,
                 mode -> draftKeywordMode[0] = mode),
                 PageViewUtils.matchWrap());
 
-        EditText keywordsInput = buildRuleMultilineInput("关键词，用逗号或换行分隔", savedKeywords);
+        EditText keywordsInput = buildRuleMultilineInput(I18n.get(R.string.nsl_archive_keywords_input_hint), savedKeywords);
         keywordFilterBody.addView(keywordsInput, PageViewUtils.matchWrapWithTop(activity, 10));
         bindRuleFilterSwitch(keywordFilterSwitch, keywordFilterBody);
         body.addView(keywordCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
         // Channel filter section
         LinearLayout channelCard = buildRuleSectionCard();
-        MaterialSwitch channelFilterSwitch = buildRuleSectionSwitch("频道过滤", initialChannelEnabled);
+        MaterialSwitch channelFilterSwitch = buildRuleSectionSwitch(I18n.get(R.string.nsl_archive_channel_filter), initialChannelEnabled);
         channelCard.addView(channelFilterSwitch, PageViewUtils.matchWrap());
 
         LinearLayout channelFilterBody = new LinearLayout(activity);
@@ -550,13 +552,13 @@ public final class NotificationArchivePageController {
 
         int[] draftChannelMode = {initialChannelMode};
         channelFilterBody.addView(buildModeSegmentedControl(
-                "黑名单（排除命中）",
-                "白名单（仅留命中）",
+                I18n.get(R.string.nsl_archive_blacklist_matched),
+                I18n.get(R.string.nsl_archive_whitelist_matched),
                 initialChannelMode,
                 mode -> draftChannelMode[0] = mode),
                 PageViewUtils.matchWrap());
 
-        EditText channelsInput = buildRuleMultilineInput("频道 ID，用逗号或换行分隔", savedChannels);
+        EditText channelsInput = buildRuleMultilineInput(I18n.get(R.string.nsl_archive_channels_input_hint), savedChannels);
         channelFilterBody.addView(channelsInput, PageViewUtils.matchWrapWithTop(activity, 10));
         bindRuleFilterSwitch(channelFilterSwitch, channelFilterBody);
         body.addView(channelCard, PageViewUtils.matchWrapWithTop(activity, 12));
@@ -566,7 +568,7 @@ public final class NotificationArchivePageController {
         eventTypeCard.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(10));
 
         TextView eventTypeTitle = new TextView(activity);
-        eventTypeTitle.setText("记录类型");
+        eventTypeTitle.setText(I18n.get(R.string.nsl_archive_record_types));
         eventTypeTitle.setTextSize(15);
         eventTypeTitle.setTypeface(MEDIUM_TYPEFACE);
         eventTypeTitle.setTextColor(activity.textColor());
@@ -579,7 +581,7 @@ public final class NotificationArchivePageController {
         for (int i = 0; i < eventTypeFilters.length; i++) {
             EventTypeFilterItem item = eventTypeFilters[i];
             CheckBox check = new CheckBox(activity);
-            check.setText(item.label);
+            check.setText(item.getLabel());
             check.setTextSize(14);
             check.setTextColor(activity.textColor());
             check.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
@@ -603,7 +605,7 @@ public final class NotificationArchivePageController {
         storageCard.setPadding(activity.dp(14), activity.dp(14), activity.dp(14), activity.dp(14));
 
         TextView storageSectionTitle = new TextView(activity);
-        storageSectionTitle.setText("存储与保留");
+        storageSectionTitle.setText(I18n.get(R.string.nsl_archive_storage_retention));
         storageSectionTitle.setTextSize(15);
         storageSectionTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         storageSectionTitle.setTextColor(activity.textColor());
@@ -614,14 +616,14 @@ public final class NotificationArchivePageController {
         storageUsageRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView storageUsageLabel = new TextView(activity);
-        storageUsageLabel.setText("当前归档占用");
+        storageUsageLabel.setText(I18n.get(R.string.nsl_archive_storage_usage));
         storageUsageLabel.setTextSize(13);
         storageUsageLabel.setTextColor(activity.subtextColor());
         storageUsageRow.addView(storageUsageLabel, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView storageUsageValue = new TextView(activity);
-        storageUsageValue.setText("计算中…");
+        storageUsageValue.setText(I18n.get(R.string.nsl_archive_calculating));
         storageUsageValue.setTextSize(13);
         storageUsageValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         storageUsageValue.setTextColor(activity.textColor());
@@ -636,14 +638,14 @@ public final class NotificationArchivePageController {
         retentionTextCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView retentionLabel = new TextView(activity);
-        retentionLabel.setText("最多保留天数");
+        retentionLabel.setText(I18n.get(R.string.nsl_archive_retention_days));
         retentionLabel.setTextSize(14);
         retentionLabel.setTextColor(activity.textColor());
         retentionTextCol.addView(retentionLabel, PageViewUtils.matchWrap());
 
         TextView retentionHint = new TextView(activity);
-        retentionHint.setText("范围 " + MIN_RETENTION_DAYS + " ~ " + MAX_RETENTION_DAYS
-                + " 天，默认 " + NotificationArchive.DEFAULT_RETENTION_DAYS + " 天");
+        retentionHint.setText(I18n.get(R.string.nsl_archive_retention_hint,
+                MIN_RETENTION_DAYS, MAX_RETENTION_DAYS, NotificationArchive.DEFAULT_RETENTION_DAYS));
         retentionHint.setTextSize(11);
         retentionHint.setTextColor(activity.subtextColor());
         retentionTextCol.addView(retentionHint, PageViewUtils.matchWrapWithTop(activity, 2));
@@ -681,7 +683,7 @@ public final class NotificationArchivePageController {
         retentionInputWrap.addView(retentionInput, PageViewUtils.wrapWrap());
 
         TextView retentionUnit = new TextView(activity);
-        retentionUnit.setText("天");
+        retentionUnit.setText(I18n.get(R.string.nsl_archive_unit_days));
         retentionUnit.setTextSize(13);
         retentionUnit.setTextColor(activity.subtextColor());
         LinearLayout.LayoutParams unitLp = PageViewUtils.wrapWrap();
@@ -705,10 +707,10 @@ public final class NotificationArchivePageController {
         retentionInput.setOnFocusChangeListener(inputFocusListener);
 
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("归档名单")
+                .setTitle(I18n.get(R.string.nsl_archive_rules_title))
                 .setView(scroll)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", (d, w) -> {
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setPositiveButton(I18n.get(R.string.nsl_common_save), (d, w) -> {
                     String keywordsText = keywordsInput.getText() == null
                             ? "" : keywordsInput.getText().toString().trim();
                     String channelsText = channelsInput.getText() == null
@@ -767,7 +769,7 @@ public final class NotificationArchivePageController {
                 bytes = NotificationArchive.getStorageBytes(appContext);
             } catch (Throwable ignored) {
             }
-            final String text = bytes >= 0L ? formatStorageBytes(bytes) : "读取失败";
+            final String text = bytes >= 0L ? formatStorageBytes(bytes) : I18n.get(R.string.nsl_archive_read_failed);
             activity.runOnUiThread(() -> {
                 if (!activity.isDestroyed() && !activity.isFinishing() && dialog.isShowing()) {
                     storageUsageValue.setText(text);
@@ -930,7 +932,7 @@ public final class NotificationArchivePageController {
             if (summaryLp != null) {
                 summaryLp.leftMargin = 0;
             }
-            summaryView.setText("选择目标应用");
+            summaryView.setText(I18n.get(R.string.nsl_archive_select_target_apps));
             summaryView.setTextColor(activity.subtextColor());
             return;
         }
@@ -962,7 +964,7 @@ public final class NotificationArchivePageController {
         if (selected.size() == 1) {
             summaryView.setText(firstLabel);
         } else {
-            summaryView.setText(firstLabel + " 等 " + selected.size() + " 个应用");
+            summaryView.setText(I18n.get(R.string.nsl_archive_apps_summary, firstLabel, selected.size()));
         }
     }
 
@@ -1015,28 +1017,28 @@ public final class NotificationArchivePageController {
 
         String yesterday = yesterdayDayString();
         if (isAllDays) {
-            customDayChipLabel.setText("全部日期");
+            customDayChipLabel.setText(I18n.get(R.string.nsl_common_all_dates));
         } else if (isToday) {
-            customDayChipLabel.setText("今天");
+            customDayChipLabel.setText(I18n.get(R.string.nsl_common_today));
         } else if (isCustomDay) {
-            customDayChipLabel.setText(yesterday.equals(selectedDay) ? "昨天" : selectedDay);
+            customDayChipLabel.setText(yesterday.equals(selectedDay) ? I18n.get(R.string.nsl_common_yesterday) : selectedDay);
         }
         styleDropdownChip(customDayChip, customDayChipLabel, customDayChipArrow, !isAllDays);
-        customDayChip.setContentDescription("按日期筛选：" + customDayChipLabel.getText());
+        customDayChip.setContentDescription(I18n.get(R.string.nsl_archive_filter_by_date_desc, customDayChipLabel.getText()));
 
         boolean pkgFiltered = !allPackagesSelected;
         if (allPackagesSelected) {
-            packageChipLabel.setText("全部应用");
+            packageChipLabel.setText(I18n.get(R.string.nsl_common_all_apps));
         } else if (selectedPackages.isEmpty()) {
-            packageChipLabel.setText("未选应用");
+            packageChipLabel.setText(I18n.get(R.string.nsl_archive_no_apps_selected));
         } else if (selectedPackages.size() == 1) {
             packageChipLabel.setText(resolveAppLabel(selectedPackages.iterator().next()));
         } else {
             String first = resolveAppLabel(selectedPackages.iterator().next());
-            packageChipLabel.setText(first + " 等" + selectedPackages.size() + "个");
+            packageChipLabel.setText(I18n.get(R.string.nsl_archive_apps_chip_summary, first, selectedPackages.size()));
         }
         styleDropdownChip(packageChip, packageChipLabel, packageChipArrow, pkgFiltered);
-        packageChip.setContentDescription("筛选应用：" + packageChipLabel.getText());
+        packageChip.setContentDescription(I18n.get(R.string.nsl_archive_filter_apps_desc, packageChipLabel.getText()));
 
         for (EventTypeFilterItem item : eventTypeFilters) {
             if (item.chip == null) {
@@ -1044,7 +1046,9 @@ public final class NotificationArchivePageController {
             }
             boolean active = selectedEventTypes.contains(item.eventType);
             item.chip.setSelected(active);
-            String stateDesc = item.label + "通知筛选" + (active ? "已启用" : "已停用");
+            String stateDesc = I18n.get(active
+                    ? R.string.nsl_archive_event_filter_enabled
+                    : R.string.nsl_archive_event_filter_disabled, item.getLabel());
             item.chip.setContentDescription(stateDesc);
             item.chip.setTooltipText(stateDesc);
             item.dot.setAlpha(active ? 1f : 0.3f);
@@ -1057,7 +1061,7 @@ public final class NotificationArchivePageController {
         chip.setMinimumWidth(activity.dp(32));
         chip.setMinimumHeight(activity.dp(36));
         chip.setBackground(activity.roundRect(Color.TRANSPARENT, 18));
-        chip.setTooltipText(item.label + "通知筛选");
+        chip.setTooltipText(I18n.get(R.string.nsl_archive_event_filter_tooltip, item.getLabel()));
 
         View dot = new View(activity);
         GradientDrawable dotDrawable = new GradientDrawable();
@@ -1206,7 +1210,7 @@ public final class NotificationArchivePageController {
         List<DisplayRow> prepared = new ArrayList<>(rows.size());
         for (NotificationArchive.Row row : rows) {
             String appLabel = TextUtils.isEmpty(row.packageName)
-                    ? "未知"
+                    ? I18n.get(R.string.nsl_common_unknown)
                     : resolveAppLabel(context, row.packageName);
             String formattedTime = rowTimeFormat.format(new Date(row.time));
             String summary = extractSummary(row);
@@ -1234,11 +1238,11 @@ public final class NotificationArchivePageController {
                     || !TextUtils.isEmpty(keyword)
                     || isEventTypeFiltered();
             if (hasNonDayFilter) {
-                empty.setText("暂无符合筛选条件的记录");
+                empty.setText(I18n.get(R.string.nsl_archive_empty_filtered));
             } else if (filtered && todayDayString().equals(selectedDay)) {
-                empty.setText("今天暂无记录");
+                empty.setText(I18n.get(R.string.nsl_archive_empty_today));
             } else {
-                empty.setText("暂无记录");
+                empty.setText(I18n.get(R.string.nsl_archive_empty_all));
             }
             empty.setTextSize(14);
             empty.setTextColor(activity.subtextColor());
@@ -1246,7 +1250,7 @@ public final class NotificationArchivePageController {
             emptyBox.addView(empty, PageViewUtils.wrapWrap());
 
             if (!TextUtils.isEmpty(selectedDay)) {
-                TextView switchAll = buildChip("查看全部日期");
+                TextView switchAll = buildChip(I18n.get(R.string.nsl_archive_view_all_dates));
                 switchAll.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
                 switchAll.setTextColor(activity.primaryDeepColor());
                 activity.setTapClickListener(switchAll, v -> {
@@ -1317,7 +1321,7 @@ public final class NotificationArchivePageController {
         }
         loadMoreButton.setEnabled(!loading);
         loadMoreButton.setAlpha(loading ? 0.6f : 1f);
-        loadMoreButton.setText(loading ? "加载中…" : "加载更多");
+        loadMoreButton.setText(I18n.get(loading ? R.string.nsl_common_loading : R.string.nsl_common_load_more));
     }
 
     private View buildRowDivider() {
@@ -1391,18 +1395,18 @@ public final class NotificationArchivePageController {
         String label;
         int color;
         if (NotificationArchive.EVENT_POST.equals(eventType)) {
-            label = "新增";
+            label = I18n.get(R.string.nsl_archive_event_post);
             color = EVENT_COLOR_POST;
         } else if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
-            label = "更新";
+            label = I18n.get(R.string.nsl_archive_event_update);
             color = EVENT_COLOR_UPDATE;
         } else if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
-            label = "移除";
+            label = I18n.get(R.string.nsl_archive_event_remove);
             color = EVENT_COLOR_REMOVE;
         } else {
             TextView badge = new TextView(activity);
             badge.setText(NotificationArchive.EVENT_LOST.equals(eventType)
-                    ? "丢失" : TextUtils.isEmpty(eventType) ? "-" : eventType);
+                    ? I18n.get(R.string.nsl_archive_event_lost) : TextUtils.isEmpty(eventType) ? "-" : eventType);
             badge.setTextSize(11);
             badge.setTypeface(MEDIUM_TYPEFACE);
             badge.setTextColor(NotificationArchive.EVENT_LOST.equals(eventType)
@@ -1428,13 +1432,13 @@ public final class NotificationArchivePageController {
         String yesterday = yesterdayDayString();
 
         String[] labels = {
-                "今天 (" + today + ")",
-                "昨天 (" + yesterday + ")",
-                "全部日期",
-                "选择日期…"
+                I18n.get(R.string.nsl_archive_day_today_fmt, today),
+                I18n.get(R.string.nsl_archive_day_yesterday_fmt, yesterday),
+                I18n.get(R.string.nsl_common_all_dates),
+                I18n.get(R.string.nsl_archive_pick_date_ellipsis)
         };
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("按日期筛选")
+                .setTitle(I18n.get(R.string.nsl_archive_filter_by_date_title))
                 .setItems(labels, (d, which) -> {
                     if (which == 0) {
                         selectedDay = today;
@@ -1485,7 +1489,7 @@ public final class NotificationArchivePageController {
         Set<String> initial = allPackagesSelected
                 ? new LinkedHashSet<>(knownPackages)
                 : new LinkedHashSet<>(selectedPackages);
-        showAppMultiSelectDialog("筛选应用", false, initial, picked -> {
+        showAppMultiSelectDialog(I18n.get(R.string.nsl_archive_filter_apps_title), false, initial, picked -> {
             selectedPackages.clear();
             selectedPackages.addAll(picked);
             allPackagesSelected = knownPackages.isEmpty() || picked.containsAll(knownPackages);
@@ -1521,7 +1525,7 @@ public final class NotificationArchivePageController {
         searchRow.addView(searchIcon, new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)));
 
         EditText searchInput = new EditText(activity);
-        searchInput.setHint("搜索应用名称或包名");
+        searchInput.setHint(I18n.get(R.string.nsl_common_search_app_hint));
         searchInput.setTextSize(14);
         searchInput.setTextColor(activity.textColor());
         searchInput.setHintTextColor(activity.subtextColor());
@@ -1545,7 +1549,7 @@ public final class NotificationArchivePageController {
         clearSearch.setImageResource(R.drawable.ic_share_clear);
         clearSearch.setColorFilter(activity.subtextColor());
         clearSearch.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
-        clearSearch.setContentDescription("清空搜索");
+        clearSearch.setContentDescription(I18n.get(R.string.nsl_common_clear_search));
         clearSearch.setVisibility(View.INVISIBLE);
         activity.setTapClickListener(clearSearch, v -> searchInput.setText(""));
         searchRow.addView(clearSearch, new LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)));
@@ -1570,7 +1574,7 @@ public final class NotificationArchivePageController {
         selectAllGroup.addView(masterCheck, PageViewUtils.wrapWrap());
 
         TextView masterLabel = new TextView(activity);
-        masterLabel.setText("全选");
+        masterLabel.setText(I18n.get(R.string.nsl_common_select_all));
         masterLabel.setTextSize(13);
         masterLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         masterLabel.setTextColor(activity.textColor());
@@ -1587,7 +1591,7 @@ public final class NotificationArchivePageController {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView deselectAllBtn = new TextView(activity);
-        deselectAllBtn.setText("取消全选");
+        deselectAllBtn.setText(I18n.get(R.string.nsl_common_deselect_all));
         deselectAllBtn.setTextSize(12);
         deselectAllBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         deselectAllBtn.setTextColor(activity.primaryDeepColor());
@@ -1615,7 +1619,7 @@ public final class NotificationArchivePageController {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView statusView = new TextView(activity);
-        statusView.setText("正在加载应用…");
+        statusView.setText(I18n.get(R.string.nsl_archive_loading_apps));
         statusView.setTextSize(13);
         statusView.setTextColor(activity.subtextColor());
         statusView.setGravity(Gravity.CENTER);
@@ -1635,8 +1639,8 @@ public final class NotificationArchivePageController {
             }
             boolean allVisibleSelected = totalVisible > 0 && selectedVisible == totalVisible;
             masterCheck.setChecked(allVisibleSelected);
-            masterLabel.setText(allVisibleSelected ? "取消全选" : "全选");
-            countLabel.setText("已选 " + pendingSelected.size() + " / " + allEntries.size());
+            masterLabel.setText(I18n.get(allVisibleSelected ? R.string.nsl_common_deselect_all : R.string.nsl_common_select_all));
+            countLabel.setText(I18n.get(R.string.nsl_archive_selected_count_ratio, pendingSelected.size(), allEntries.size()));
             boolean hasAnyVisibleSelected = selectedVisible > 0;
             deselectAllBtn.setEnabled(hasAnyVisibleSelected);
             deselectAllBtn.setAlpha(hasAnyVisibleSelected ? 1f : 0.45f);
@@ -1740,11 +1744,11 @@ public final class NotificationArchivePageController {
                 }
             }
             if (allEntries.isEmpty()) {
-                statusView.setText("暂无已读取通知的应用");
+                statusView.setText(I18n.get(R.string.nsl_archive_no_recorded_apps));
                 statusView.setVisibility(View.VISIBLE);
                 listView.setVisibility(View.GONE);
             } else if (visibleEntries.isEmpty()) {
-                statusView.setText("没有找到匹配的应用");
+                statusView.setText(I18n.get(R.string.nsl_common_no_matching_apps));
                 statusView.setVisibility(View.VISIBLE);
                 listView.setVisibility(View.GONE);
             } else {
@@ -1802,8 +1806,8 @@ public final class NotificationArchivePageController {
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(content)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (d, w) -> onConfirm.accept(new LinkedHashSet<>(pendingSelected)))
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, w) -> onConfirm.accept(new LinkedHashSet<>(pendingSelected)))
                 .create();
         dialog.show();
         Window window = dialog.getWindow();
@@ -1932,15 +1936,15 @@ public final class NotificationArchivePageController {
 
             boolean hasAbove = false;
             if (!TextUtils.isEmpty(info.title)) {
-                addContentBlock(contentCard, "通知标题", info.title, 15, true, false);
+                addContentBlock(contentCard, I18n.get(R.string.nsl_archive_detail_notif_title), info.title, 15, true, false);
                 hasAbove = true;
             }
             if (!TextUtils.isEmpty(info.text)) {
-                addContentBlock(contentCard, "通知正文", info.text, 13, false, hasAbove);
+                addContentBlock(contentCard, I18n.get(R.string.nsl_archive_detail_notif_text), info.text, 13, false, hasAbove);
                 hasAbove = true;
             }
             if (!TextUtils.isEmpty(info.subText)) {
-                addContentBlock(contentCard, "附加内容", info.subText, 12, false, hasAbove);
+                addContentBlock(contentCard, I18n.get(R.string.nsl_archive_detail_subtext), info.subText, 12, false, hasAbove);
             }
 
             LinearLayout.LayoutParams cardLp = PageViewUtils.matchWrap();
@@ -1948,23 +1952,23 @@ public final class NotificationArchivePageController {
             body.addView(contentCard, cardLp);
         }
 
-        addDetailLine(body, "应用包名", info.packageName);
-        addDetailLine(body, "频道", info.channel);
-        addDetailLine(body, "时间", formattedTime);
-        addDetailLine(body, "事件类型", formatEventType(info.eventType));
-        addDetailLine(body, "事件原因", formatEventReason(info.eventType, info.reason));
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_pkg), info.packageName);
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_channel), info.channel);
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_time), formattedTime);
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_event_type), formatEventType(info.eventType));
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_event_reason), formatEventReason(info.eventType, info.reason));
         if (info.droppedCount > 0) {
-            addDetailLine(body, "丢弃数量", String.valueOf(info.droppedCount));
+            addDetailLine(body, I18n.get(R.string.nsl_archive_detail_dropped), String.valueOf(info.droppedCount));
         }
-        addDetailLine(body, "分类", info.category);
-        addDetailLine(body, "通知 Key", info.key);
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_category), info.category);
+        addDetailLine(body, I18n.get(R.string.nsl_archive_detail_key), info.key);
         if (info.id > 0) {
-            addDetailLine(body, "记录 ID", String.valueOf(info.id));
+            addDetailLine(body, I18n.get(R.string.nsl_archive_detail_record_id), String.valueOf(info.id));
         }
 
         MaterialButton addRuleButton = new MaterialButton(
                 activity, null, com.google.android.material.R.attr.materialButtonStyle);
-        addRuleButton.setText("添加规则");
+        addRuleButton.setText(I18n.get(R.string.nsl_archive_add_rule));
         addRuleButton.setTextColor(activity.primaryDeepColor());
         addRuleButton.setTextSize(14);
         addRuleButton.setTypeface(MEDIUM_TYPEFACE);
@@ -1982,14 +1986,14 @@ public final class NotificationArchivePageController {
         });
         body.addView(addRuleButton, PageViewUtils.matchWrapWithTop(activity, 12));
 
-        String title = TextUtils.isEmpty(info.packageName) ? "事件详情" : resolveAppLabel(info.packageName);
+        String title = TextUtils.isEmpty(info.packageName) ? I18n.get(R.string.nsl_archive_event_detail_title) : resolveAppLabel(info.packageName);
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton("关闭", null)
-                .setNeutralButton("复制", (d, w) -> copyRowToClipboard(info, formattedTime));
+                .setPositiveButton(I18n.get(R.string.nsl_common_close), null)
+                .setNeutralButton(I18n.get(R.string.nsl_common_copy), (d, w) -> copyRowToClipboard(info, formattedTime));
         if (!TextUtils.isEmpty(info.packageName)) {
-            builder.setNegativeButton("只看此应用", (d, w) -> {
+            builder.setNegativeButton(I18n.get(R.string.nsl_archive_only_this_app), (d, w) -> {
                 allPackagesSelected = false;
                 selectedPackages.clear();
                 selectedPackages.add(info.packageName);
@@ -2061,26 +2065,26 @@ public final class NotificationArchivePageController {
 
     private void copyRowToClipboard(DetailInfo info, String formattedTime) {
         StringBuilder sb = new StringBuilder();
-        appendCopyLine(sb, "通知标题", info.title);
-        appendCopyLine(sb, "通知正文", info.text);
-        appendCopyLine(sb, "附加内容", info.subText);
-        appendCopyLine(sb, "应用包名", info.packageName);
-        appendCopyLine(sb, "频道", info.channel);
-        appendCopyLine(sb, "时间", formattedTime);
-        appendCopyLine(sb, "事件类型", formatEventType(info.eventType));
-        appendCopyLine(sb, "事件原因", formatEventReason(info.eventType, info.reason));
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_notif_title), info.title);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_notif_text), info.text);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_subtext), info.subText);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_pkg), info.packageName);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_channel), info.channel);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_time), formattedTime);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_event_type), formatEventType(info.eventType));
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_event_reason), formatEventReason(info.eventType, info.reason));
         if (info.droppedCount > 0) {
-            appendCopyLine(sb, "丢弃数量", String.valueOf(info.droppedCount));
+            appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_dropped), String.valueOf(info.droppedCount));
         }
-        appendCopyLine(sb, "分类", info.category);
-        appendCopyLine(sb, "通知 Key", info.key);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_category), info.category);
+        appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_key), info.key);
         if (info.id > 0) {
-            appendCopyLine(sb, "记录 ID", String.valueOf(info.id));
+            appendCopyLine(sb, I18n.get(R.string.nsl_archive_detail_record_id), String.valueOf(info.id));
         }
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard != null) {
             clipboard.setPrimaryClip(ClipData.newPlainText("notification_archive_event", sb.toString()));
-            activity.showToast("已复制");
+            activity.showToast(I18n.get(R.string.nsl_common_copied));
         }
     }
 
@@ -2319,16 +2323,16 @@ public final class NotificationArchivePageController {
 
     private static String formatEventType(String eventType) {
         if (NotificationArchive.EVENT_POST.equals(eventType)) {
-            return "新增 (post)";
+            return I18n.get(R.string.nsl_archive_event_post_detail);
         }
         if (NotificationArchive.EVENT_UPDATE.equals(eventType)) {
-            return "更新 (update)";
+            return I18n.get(R.string.nsl_archive_event_update_detail);
         }
         if (NotificationArchive.EVENT_REMOVE.equals(eventType)) {
-            return "移除 (remove)";
+            return I18n.get(R.string.nsl_archive_event_remove_detail);
         }
         if (NotificationArchive.EVENT_LOST.equals(eventType)) {
-            return "丢失 (lost)";
+            return I18n.get(R.string.nsl_archive_event_lost_detail);
         }
         return eventType == null ? "" : eventType;
     }
@@ -2343,35 +2347,35 @@ public final class NotificationArchivePageController {
         } catch (NumberFormatException ignored) {
             return reason;
         }
-        String description = switch (code) {
-            case 1 -> "用户点击通知";
-            case 2 -> "用户移除单条通知";
-            case 3 -> "用户清除全部通知";
-            case 4 -> "通知处理发生错误";
-            case 5 -> "应用包发生变更";
-            case 6 -> "用户已停止";
-            case 7 -> "应用通知被禁用";
-            case 8 -> "应用取消单条通知";
-            case 9 -> "应用取消全部通知";
-            case 10 -> "通知监听器取消单条通知";
-            case 11 -> "通知监听器取消全部通知";
-            case 12 -> "群组摘要通知被取消";
-            case 13 -> "系统进行通知群组优化";
-            case 14 -> "应用已暂停";
-            case 15 -> "用户配置文件已关闭";
-            case 16 -> "通知自动分组已解除";
-            case 17 -> "通知渠道被禁用";
-            case 18 -> "通知已延后";
-            case 19 -> "通知超时";
-            case 20 -> "通知渠道已删除";
-            case 21 -> "应用数据已清除";
-            case 22 -> "通知助手取消通知";
-            case 23 -> "设备进入锁定模式";
-            case 24 -> "Live 通知转为保留时长处理";
-            case 25 -> "Live 通知转为额外通知操作";
-            default -> code == 0 ? "未知移除原因" : "未识别的移除原因";
+        @StringRes int descRes = switch (code) {
+            case 1 -> R.string.nsl_archive_reason_1;
+            case 2 -> R.string.nsl_archive_reason_2;
+            case 3 -> R.string.nsl_archive_reason_3;
+            case 4 -> R.string.nsl_archive_reason_4;
+            case 5 -> R.string.nsl_archive_reason_5;
+            case 6 -> R.string.nsl_archive_reason_6;
+            case 7 -> R.string.nsl_archive_reason_7;
+            case 8 -> R.string.nsl_archive_reason_8;
+            case 9 -> R.string.nsl_archive_reason_9;
+            case 10 -> R.string.nsl_archive_reason_10;
+            case 11 -> R.string.nsl_archive_reason_11;
+            case 12 -> R.string.nsl_archive_reason_12;
+            case 13 -> R.string.nsl_archive_reason_13;
+            case 14 -> R.string.nsl_archive_reason_14;
+            case 15 -> R.string.nsl_archive_reason_15;
+            case 16 -> R.string.nsl_archive_reason_16;
+            case 17 -> R.string.nsl_archive_reason_17;
+            case 18 -> R.string.nsl_archive_reason_18;
+            case 19 -> R.string.nsl_archive_reason_19;
+            case 20 -> R.string.nsl_archive_reason_20;
+            case 21 -> R.string.nsl_archive_reason_21;
+            case 22 -> R.string.nsl_archive_reason_22;
+            case 23 -> R.string.nsl_archive_reason_23;
+            case 24 -> R.string.nsl_archive_reason_24;
+            case 25 -> R.string.nsl_archive_reason_25;
+            default -> code == 0 ? R.string.nsl_archive_reason_unknown : R.string.nsl_archive_reason_unrecognized;
         };
-        return description + "（原因码 " + code + "）";
+        return I18n.get(R.string.nsl_archive_reason_code_fmt, I18n.get(descRes), code);
     }
 
     private static long firstPositiveLong(JSONObject primary, JSONObject secondary, String... keys) {
@@ -2668,15 +2672,20 @@ public final class NotificationArchivePageController {
 
     private static final class EventTypeFilterItem {
         final String eventType;
-        final String label;
+        @StringRes
+        final int labelRes;
         final int dotColor;
         LinearLayout chip;
         View dot;
 
-        EventTypeFilterItem(String eventType, String label, int dotColor) {
+        EventTypeFilterItem(String eventType, @StringRes int labelRes, int dotColor) {
             this.eventType = eventType;
-            this.label = label;
+            this.labelRes = labelRes;
             this.dotColor = dotColor;
+        }
+
+        String getLabel() {
+            return I18n.get(labelRes);
         }
     }
 }

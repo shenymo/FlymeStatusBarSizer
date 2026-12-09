@@ -42,6 +42,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
@@ -120,7 +121,7 @@ public final class NotificationRulesEditor {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         emptyView = new TextView(activity);
-        emptyView.setText("暂无规则");
+        emptyView.setText(I18n.get(R.string.nsl_rules_empty));
         emptyView.setTextSize(14);
         emptyView.setTextColor(activity.subtextColor());
         emptyView.setGravity(Gravity.CENTER);
@@ -136,7 +137,7 @@ public final class NotificationRulesEditor {
         addButton.setGravity(Gravity.CENTER);
         addButton.setTextColor(activity.primaryColor());
         addButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
-        addButton.setContentDescription("新增规则");
+        addButton.setContentDescription(I18n.get(R.string.nsl_rules_add_desc));
         activity.setTapClickListener(addButton,
                 v -> showRuleEditorDialog(-1, null, null, this::renderList));
         FrameLayout.LayoutParams addLp = new FrameLayout.LayoutParams(
@@ -169,7 +170,7 @@ public final class NotificationRulesEditor {
 
         ImageView back = new ImageView(activity);
         back.setImageResource(R.drawable.ic_settings_back);
-        back.setContentDescription("返回");
+        back.setContentDescription(I18n.get(R.string.nsl_common_back));
         back.setScaleType(ImageView.ScaleType.CENTER);
         activity.setTapClickListener(back, v -> pageDialog.dismiss());
         row.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
@@ -178,7 +179,7 @@ public final class NotificationRulesEditor {
         heading.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(activity);
-        title.setText("通知规则");
+        title.setText(I18n.get(R.string.nsl_rules_title));
         title.setTextColor(activity.textColor());
         title.setTextSize(20);
         title.setTypeface(null, Typeface.BOLD);
@@ -199,7 +200,9 @@ public final class NotificationRulesEditor {
             return;
         }
         List<NotificationRules.Rule> rules = loadRules();
-        countView.setText(rules.isEmpty() ? "暂无规则" : "共 " + rules.size() + " 条");
+        countView.setText(rules.isEmpty()
+                ? I18n.get(R.string.nsl_rules_empty)
+                : I18n.get(R.string.nsl_rules_count, rules.size()));
         emptyView.setVisibility(rules.isEmpty() ? View.VISIBLE : View.GONE);
         listLayout.removeAllViews();
 
@@ -225,7 +228,7 @@ public final class NotificationRulesEditor {
         topRow.setGravity(Gravity.CENTER_VERTICAL);
 
         boolean isBlock = rule.action() == NotificationRules.Action.BLOCK;
-        String actionText = isBlock ? "完全屏蔽" : "只隐藏图标";
+        String actionText = I18n.get(isBlock ? R.string.nsl_rules_action_block : R.string.nsl_rules_action_hide_icon);
         TextView actionBadge = new TextView(activity);
         actionBadge.setText(actionText);
         actionBadge.setTextSize(11);
@@ -237,7 +240,7 @@ public final class NotificationRulesEditor {
         topRow.addView(actionBadge, PageViewUtils.wrapWrap());
 
         String ruleTitle = TextUtils.isEmpty(rule.packageName())
-                ? "不限应用" : resolveAppLabel(rule.packageName());
+                ? I18n.get(R.string.nsl_rules_any_app) : resolveAppLabel(rule.packageName());
         TextView title = new TextView(activity);
         title.setText(ruleTitle);
         title.setTextSize(14);
@@ -253,7 +256,7 @@ public final class NotificationRulesEditor {
 
         MaterialSwitch enabledSwitch = new MaterialSwitch(activity);
         activity.styleSwitch(enabledSwitch);
-        enabledSwitch.setContentDescription(ruleTitle + "，" + actionText + "，规则开关");
+        enabledSwitch.setContentDescription(I18n.get(R.string.nsl_rules_switch_desc, ruleTitle, actionText));
         enabledSwitch.setChecked(rule.enabled());
         LinearLayout.LayoutParams switchLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -264,7 +267,7 @@ public final class NotificationRulesEditor {
         deleteBtn.setImageResource(R.drawable.ic_delete_24px);
         deleteBtn.setColorFilter(activity.subtextColor());
         deleteBtn.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
-        deleteBtn.setContentDescription("删除规则");
+        deleteBtn.setContentDescription(I18n.get(R.string.nsl_rules_delete_title));
         activity.setTapClickListener(deleteBtn,
                 v -> confirmDeleteRule(index, null, this::renderList));
         topRow.addView(deleteBtn, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
@@ -273,14 +276,14 @@ public final class NotificationRulesEditor {
 
         LinearLayout conditions = new LinearLayout(activity);
         conditions.setOrientation(LinearLayout.VERTICAL);
-        addConditionSummaryLine(conditions, "包名", rule.packageName());
-        addConditionSummaryLine(conditions, "渠道", rule.channelId());
-        addConditionSummaryLine(conditions, "标题", rule.titleKeyword());
+        addConditionSummaryLine(conditions, I18n.get(R.string.nsl_rules_cond_pkg), rule.packageName());
+        addConditionSummaryLine(conditions, I18n.get(R.string.nsl_rules_cond_channel), rule.channelId());
+        addConditionSummaryLine(conditions, I18n.get(R.string.nsl_rules_cond_title), rule.titleKeyword());
         if (rule.notificationId() != null) {
             addConditionSummaryLine(conditions, "ID", String.valueOf(rule.notificationId()));
         }
         if (rule.tag() != null) {
-            addConditionSummaryLine(conditions, "Tag", rule.tag().isEmpty() ? "空" : rule.tag());
+            addConditionSummaryLine(conditions, "Tag", rule.tag().isEmpty() ? I18n.get(R.string.nsl_common_empty) : rule.tag());
         }
         card.addView(conditions, PageViewUtils.matchWrapWithTop(activity, 6));
 
@@ -420,7 +423,7 @@ public final class NotificationRulesEditor {
         card.setFocusableInTouchMode(true);
 
         TextView titleView = new TextView(activity);
-        titleView.setText(isEdit ? "编辑规则" : "添加规则");
+        titleView.setText(I18n.get(isEdit ? R.string.nsl_rules_edit_title : R.string.nsl_archive_add_rule));
         titleView.setTextSize(19);
         titleView.setTypeface(MEDIUM_TYPEFACE);
         titleView.setTextColor(activity.textColor());
@@ -439,14 +442,14 @@ public final class NotificationRulesEditor {
                 action -> selectedAction[0] = action), PageViewUtils.matchWrap());
 
         TextView conditionsHeader = new TextView(activity);
-        conditionsHeader.setText("匹配条件（同时满足）");
+        conditionsHeader.setText(I18n.get(R.string.nsl_rules_conditions_header));
         conditionsHeader.setTextSize(12);
         conditionsHeader.setTextColor(activity.subtextColor());
         body.addView(conditionsHeader, PageViewUtils.matchWrapWithTop(activity, 14));
 
         ConditionField packageField = buildConditionField(
-                "包名",
-                "例如 com.example.app",
+                I18n.get(R.string.nsl_rules_cond_pkg),
+                I18n.get(R.string.nsl_rules_pkg_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                 initialRule != null && initialRule.packageName() != null,
                 initialRule != null && initialRule.packageName() != null
@@ -455,8 +458,8 @@ public final class NotificationRulesEditor {
         body.addView(packageField.card, PageViewUtils.matchWrapWithTop(activity, 8));
 
         ConditionField channelField = buildConditionField(
-                "渠道 ID",
-                "例如 message_channel",
+                I18n.get(R.string.nsl_rules_channel_id),
+                I18n.get(R.string.nsl_rules_channel_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                 initialRule != null && initialRule.channelId() != null,
                 initialRule != null && initialRule.channelId() != null
@@ -468,8 +471,8 @@ public final class NotificationRulesEditor {
                 ? initialRule.titleKeyword()
                 : (suggestedTitle != null ? suggestedTitle : "");
         ConditionField titleField = buildConditionField(
-                "标题关键词",
-                "包含的标题文本",
+                I18n.get(R.string.nsl_rules_title_keyword),
+                I18n.get(R.string.nsl_rules_title_hint),
                 InputType.TYPE_CLASS_TEXT,
                 initialRule != null && initialRule.titleKeyword() != null,
                 initialTitleText,
@@ -477,8 +480,8 @@ public final class NotificationRulesEditor {
         body.addView(titleField.card, PageViewUtils.matchWrapWithTop(activity, 8));
 
         ConditionField idField = buildConditionField(
-                "通知 ID",
-                "整数，支持 0 或负数",
+                I18n.get(R.string.nsl_rules_notif_id),
+                I18n.get(R.string.nsl_rules_notif_id_hint),
                 InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED,
                 initialRule != null && initialRule.notificationId() != null,
                 initialRule != null && initialRule.notificationId() != null
@@ -488,7 +491,7 @@ public final class NotificationRulesEditor {
 
         ConditionField tagField = buildConditionField(
                 "Tag",
-                "留空表示匹配无 Tag 的通知",
+                I18n.get(R.string.nsl_rules_tag_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                 initialRule != null && initialRule.tag() != null,
                 initialRule != null && initialRule.tag() != null
@@ -540,7 +543,7 @@ public final class NotificationRulesEditor {
         buttonBar.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(14));
 
         if (isEdit) {
-            TextView deleteButton = buildDialogActionButton("删除", activity.errorColor());
+            TextView deleteButton = buildDialogActionButton(I18n.get(R.string.nsl_common_delete), activity.errorColor());
             activity.setTapClickListener(deleteButton, v -> {
                 hideKeyboard(backdrop);
                 confirmDeleteRule(editingIndex, editorDialog::dismiss, onSaved);
@@ -551,14 +554,14 @@ public final class NotificationRulesEditor {
         View spacer = new View(activity);
         buttonBar.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
-        TextView cancelButton = buildDialogActionButton("取消", activity.primaryColor());
+        TextView cancelButton = buildDialogActionButton(I18n.get(R.string.nsl_common_cancel), activity.primaryColor());
         activity.setTapClickListener(cancelButton, v -> {
             hideKeyboard(backdrop);
             editorDialog.dismiss();
         });
         buttonBar.addView(cancelButton, PageViewUtils.wrapWrap());
 
-        TextView saveButton = buildDialogActionButton("保存", activity.primaryColor());
+        TextView saveButton = buildDialogActionButton(I18n.get(R.string.nsl_common_save), activity.primaryColor());
         activity.setTapClickListener(saveButton, v -> {
             NotificationRules.Rule built = validateAndBuildRule(
                     selectedAction[0], packageField, channelField, titleField, idField, tagField);
@@ -574,7 +577,7 @@ public final class NotificationRulesEditor {
             NotificationRules.save(activity, updated);
             hideKeyboard(backdrop);
             editorDialog.dismiss();
-            activity.showToast("规则已保存");
+            activity.showToast(I18n.get(R.string.nsl_rules_saved));
             if (onSaved != null) {
                 onSaved.run();
             }
@@ -671,7 +674,7 @@ public final class NotificationRulesEditor {
         if (packageField.check.isChecked()) {
             packageName = readTrimmed(packageField.input);
             if (packageName.isEmpty()) {
-                packageField.input.setError("请输入包名");
+                packageField.input.setError(I18n.get(R.string.nsl_rules_err_pkg));
                 packageField.input.requestFocus();
                 return null;
             }
@@ -681,7 +684,7 @@ public final class NotificationRulesEditor {
         if (channelField.check.isChecked()) {
             channelId = readTrimmed(channelField.input);
             if (channelId.isEmpty()) {
-                channelField.input.setError("请输入渠道 ID");
+                channelField.input.setError(I18n.get(R.string.nsl_rules_err_channel));
                 channelField.input.requestFocus();
                 return null;
             }
@@ -691,7 +694,7 @@ public final class NotificationRulesEditor {
         if (titleField.check.isChecked()) {
             titleKeyword = readTrimmed(titleField.input);
             if (titleKeyword.isEmpty()) {
-                titleField.input.setError("请输入标题关键词");
+                titleField.input.setError(I18n.get(R.string.nsl_rules_err_title));
                 titleField.input.requestFocus();
                 return null;
             }
@@ -701,14 +704,14 @@ public final class NotificationRulesEditor {
         if (idField.check.isChecked()) {
             String rawId = readTrimmed(idField.input);
             if (rawId.isEmpty()) {
-                idField.input.setError("请输入通知 ID");
+                idField.input.setError(I18n.get(R.string.nsl_rules_err_id));
                 idField.input.requestFocus();
                 return null;
             }
             try {
                 notificationId = Integer.valueOf(Integer.parseInt(rawId));
             } catch (NumberFormatException ignored) {
-                idField.input.setError("请输入有效整数");
+                idField.input.setError(I18n.get(R.string.nsl_rules_err_int));
                 idField.input.requestFocus();
                 return null;
             }
@@ -721,14 +724,14 @@ public final class NotificationRulesEditor {
 
         if (packageName == null && channelId == null && titleKeyword == null
                 && notificationId == null && tag == null) {
-            activity.showToast("请至少选择一个条件");
+            activity.showToast(I18n.get(R.string.nsl_rules_err_no_condition));
             return null;
         }
 
         NotificationRules.Rule candidate = new NotificationRules.Rule(
                 action, packageName, channelId, titleKeyword, notificationId, tag);
         if (!candidate.isValid()) {
-            activity.showToast("规则无效，请检查条件");
+            activity.showToast(I18n.get(R.string.nsl_rules_err_invalid));
             return null;
         }
         return candidate;
@@ -742,8 +745,8 @@ public final class NotificationRulesEditor {
         track.setBackground(activity.roundRect(activity.surfaceColor(), 12));
         track.setPadding(activity.dp(3), activity.dp(3), activity.dp(3), activity.dp(3));
 
-        TextView hideIconOption = buildSegmentOption("只隐藏图标");
-        TextView blockOption = buildSegmentOption("完全屏蔽");
+        TextView hideIconOption = buildSegmentOption(I18n.get(R.string.nsl_rules_action_hide_icon));
+        TextView blockOption = buildSegmentOption(I18n.get(R.string.nsl_rules_action_block));
 
         track.addView(hideIconOption, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -855,7 +858,7 @@ public final class NotificationRulesEditor {
 
         if (withAppPicker) {
             TextView pickAppBtn = activity.chip(
-                    "选择应用",
+                    I18n.get(R.string.nsl_rules_pick_app),
                     activity.primaryContainerColor(),
                     activity.primaryDeepColor());
             activity.setTapClickListener(pickAppBtn, v -> {
@@ -914,10 +917,10 @@ public final class NotificationRulesEditor {
             Runnable afterDeleted,
             Runnable onChanged) {
         AlertDialog confirm = new MaterialAlertDialogBuilder(activity)
-                .setTitle("删除规则")
-                .setMessage("确定删除这条通知规则？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle(I18n.get(R.string.nsl_rules_delete_title))
+                .setMessage(I18n.get(R.string.nsl_rules_delete_confirm))
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setPositiveButton(I18n.get(R.string.nsl_common_delete), (d, w) -> {
                     List<NotificationRules.Rule> rules = loadRules();
                     if (index >= 0 && index < rules.size()) {
                         rules.remove(index);
@@ -929,7 +932,7 @@ public final class NotificationRulesEditor {
                     if (onChanged != null) {
                         onChanged.run();
                     }
-                    activity.showToast("已删除规则");
+                    activity.showToast(I18n.get(R.string.nsl_rules_deleted));
                 })
                 .create();
         confirm.show();
@@ -959,7 +962,7 @@ public final class NotificationRulesEditor {
         searchRow.addView(searchIcon, new LinearLayout.LayoutParams(activity.dp(18), activity.dp(18)));
 
         EditText searchInput = new EditText(activity);
-        searchInput.setHint("搜索应用名称或包名");
+        searchInput.setHint(I18n.get(R.string.nsl_common_search_app_hint));
         searchInput.setTextSize(14);
         searchInput.setTextColor(activity.textColor());
         searchInput.setHintTextColor(activity.subtextColor());
@@ -983,7 +986,7 @@ public final class NotificationRulesEditor {
         clearSearch.setImageResource(R.drawable.ic_share_clear);
         clearSearch.setColorFilter(activity.subtextColor());
         clearSearch.setPadding(activity.dp(8), activity.dp(8), activity.dp(8), activity.dp(8));
-        clearSearch.setContentDescription("清空搜索");
+        clearSearch.setContentDescription(I18n.get(R.string.nsl_common_clear_search));
         clearSearch.setVisibility(View.INVISIBLE);
         activity.setTapClickListener(clearSearch, v -> searchInput.setText(""));
         searchRow.addView(clearSearch, new LinearLayout.LayoutParams(activity.dp(34), activity.dp(34)));
@@ -991,7 +994,7 @@ public final class NotificationRulesEditor {
         content.addView(searchRow, PageViewUtils.matchWrap());
 
         TextView status = new TextView(activity);
-        status.setText("正在加载应用列表…");
+        status.setText(I18n.get(R.string.nsl_rules_loading_apps));
         status.setTextSize(13);
         status.setTextColor(activity.subtextColor());
         status.setGravity(Gravity.CENTER);
@@ -1077,9 +1080,9 @@ public final class NotificationRulesEditor {
                 ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(320)));
 
         AlertDialog pickerDialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("选择应用")
+                .setTitle(I18n.get(R.string.nsl_rules_pick_app))
                 .setView(content)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
                 .create();
         pickerDialog.show();
         Window window = pickerDialog.getWindow();
@@ -1103,7 +1106,7 @@ public final class NotificationRulesEditor {
             }
             adapter.notifyDataSetChanged();
             if (visibleApps.isEmpty() && !allApps.isEmpty()) {
-                status.setText("没有匹配的应用");
+                status.setText(I18n.get(R.string.nsl_common_no_matching_apps));
                 status.setVisibility(View.VISIBLE);
                 list.setVisibility(View.GONE);
             } else if (!visibleApps.isEmpty()) {
@@ -1170,7 +1173,7 @@ public final class NotificationRulesEditor {
                 allApps.clear();
                 allApps.addAll(loaded);
                 if (allApps.isEmpty()) {
-                    status.setText("未找到已安装应用");
+                    status.setText(I18n.get(R.string.nsl_rules_no_installed_apps));
                     status.setVisibility(View.VISIBLE);
                     list.setVisibility(View.GONE);
                 } else {

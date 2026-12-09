@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.AlertDialog;
 import android.graphics.Color;
@@ -39,7 +41,7 @@ public final class ColorPreferenceEditor {
         swatch.setGravity(Gravity.CENTER);
         swatch.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8));
         swatch.setMinHeight(activity.dp(44));
-        swatch.setContentDescription(title + "颜色，点击修改");
+        swatch.setContentDescription(I18n.get(R.string.ed_color_swatch_edit_cd, title));
         updateSwatch(swatch, readColor(key, defaultColor));
         row.addView(swatch);
         activity.setTapClickListener(swatch, v -> showColorDialog(title, key, defaultColor, swatch));
@@ -56,13 +58,17 @@ public final class ColorPreferenceEditor {
         EditText input = new EditText(activity);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setHint("#RRGGBB，例如 #088BFF");
-        input.setContentDescription("十六进制颜色");
+        input.setHint(I18n.get(R.string.ed_color_hex_hint));
+        input.setContentDescription(I18n.get(R.string.ed_color_hex_cd));
         content.addView(input);
         ColorPaletteView palette = new ColorPaletteView(activity, color -> input.setText(hex(color)));
         content.addView(palette, 0);
         SeekBar[] channels = new SeekBar[3];
-        String[] labels = {"红", "绿", "蓝"};
+        String[] labels = {
+                I18n.get(R.string.ed_color_red),
+                I18n.get(R.string.ed_color_green),
+                I18n.get(R.string.ed_color_blue)
+        };
         for (int i = 0; i < channels.length; i++) {
             LinearLayout channelRow = new LinearLayout(activity);
             channelRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -74,7 +80,7 @@ public final class ColorPreferenceEditor {
                     activity.dp(42), -2));
             SeekBar slider = new SeekBar(activity);
             slider.setMax(255);
-            slider.setContentDescription(labels[i] + "色分量");
+            slider.setContentDescription(I18n.get(R.string.ed_color_channel_cd, labels[i]));
             activity.styleSeekBar(slider);
             channels[i] = slider;
             channelRow.addView(slider, new LinearLayout.LayoutParams(-1, activity.dp(40)));
@@ -108,15 +114,15 @@ public final class ColorPreferenceEditor {
         input.setText(hex(readColor(key, defaultColor)));
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(content);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(title + "颜色")
-                .setMessage("输入色值或拖动红、绿、蓝滑块。支持六位十六进制颜色。")
-                .setView(scroll).setNegativeButton("取消", null)
-                .setNeutralButton("恢复默认", (d, w) -> {
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_color_dialog_title, title))
+                .setMessage(I18n.get(R.string.ed_color_dialog_msg))
+                .setView(scroll).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setNeutralButton(I18n.get(R.string.ed_reset_default), (d, w) -> {
                     palette.recordApplied(defaultColor);
                     putColor(key, defaultColor);
                     updateSwatch(swatch, defaultColor);
                 })
-                .setPositiveButton("应用", null).create();
+                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
         dialog.show();
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);
@@ -128,7 +134,7 @@ public final class ColorPreferenceEditor {
                 updateSwatch(swatch, color);
                 dialog.dismiss();
             } catch (IllegalArgumentException e) {
-                input.setError("请输入六位十六进制颜色，例如 #088BFF");
+                input.setError(I18n.get(R.string.ed_color_hex_err));
             }
         });
     }

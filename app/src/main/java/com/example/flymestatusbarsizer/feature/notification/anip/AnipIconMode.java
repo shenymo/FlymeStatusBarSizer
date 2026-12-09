@@ -2,7 +2,9 @@ package com.example.flymestatusbarsizer.feature.notification.anip;
 
 import android.content.SharedPreferences;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import org.json.JSONObject;
 
@@ -132,11 +134,11 @@ public final class AnipIconMode {
     public static String describe(int mode) {
         switch (mode) {
             case ANIP:
-                return "ANIP 图标";
+                return I18n.get(R.string.nsl_anip_mode_anip);
             case APPLICATION:
-                return "应用图标";
+                return I18n.get(R.string.nsl_anip_mode_app);
             default:
-                return "跟随总开关";
+                return I18n.get(R.string.nsl_anip_mode_follow);
         }
     }
 }

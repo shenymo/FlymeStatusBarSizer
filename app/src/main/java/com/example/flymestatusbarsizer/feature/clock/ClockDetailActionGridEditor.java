@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.AlertDialog;
 import android.content.ClipData;
@@ -79,10 +81,10 @@ public final class ClockDetailActionGridEditor {
         refreshViews(workingSpecs, selectedCellViews, selectedSummaryView, candidateRows);
 
         AlertDialog dialog = new AlertDialog.Builder(activity)
-                .setTitle("编辑快捷入口")
-                .setMessage("候选项优先读取本地缓存；点击“扫描/刷新”可重新读取 Aicy 纵览中的快捷入口。最多选择 5 个，长按已添加图标可排序。")
+                .setTitle(I18n.get(activity, R.string.hk_cd_grid_dialog_title))
+                .setMessage(I18n.get(activity, R.string.hk_cd_grid_dialog_msg))
                 .setView(scrollView)
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(activity, R.string.hk_common_cancel), null)
                 .show();
         activity.attachDialogButtonHaptics(dialog);
     }
@@ -95,18 +97,18 @@ public final class ClockDetailActionGridEditor {
         LinearLayout card = activity.card(activity.surfaceSoftColor(), 24);
         activity.addProfileSectionHeader(
                 card,
-                "已添加入口",
-                "点击图标可移除；长按已添加图标可排序；恢复默认会按 Aicy 纵览的默认优先级重建前 5 项。");
+                I18n.get(activity, R.string.hk_cd_grid_added_title),
+                I18n.get(activity, R.string.hk_cd_grid_added_desc));
 
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(buildChipButton("恢复默认", v -> {
+        actions.addView(buildChipButton(I18n.get(activity, R.string.hk_bg_reset_btn), v -> {
             activity.performTapHaptic(v);
             applySpecs(workingSpecs, ClockDetailAssistantActionCatalog.createAssistantPresetGrid());
             refreshViews(workingSpecs, selectedCellViews, selectedSummaryView, candidateRows);
-            activity.showToast("已恢复默认入口顺序");
+            activity.showToast(I18n.get(activity, R.string.hk_cd_grid_reset_done));
         }), chipButtonLayoutParams(false));
-        actions.addView(buildChipButton("保存配置", v -> {
+        actions.addView(buildChipButton(I18n.get(activity, R.string.hk_cd_grid_save_btn), v -> {
             activity.performTapHaptic(v);
             saveWorkingSpecs(workingSpecs);
         }), chipButtonLayoutParams(true));
@@ -201,13 +203,13 @@ public final class ClockDetailActionGridEditor {
         LinearLayout card = activity.card(activity.featureSurfaceColor(), 24);
         activity.addProfileSectionHeader(
                 card,
-                "可选快捷启动",
-                "列表优先读取已缓存结果；点击“扫描/刷新”重新读取 Aicy 纵览中的快捷入口。");
+                I18n.get(activity, R.string.hk_cd_grid_candidates_title),
+                I18n.get(activity, R.string.hk_cd_grid_candidates_desc));
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.addView(buildChipButton("扫描/刷新", v -> {
+        actions.addView(buildChipButton(I18n.get(activity, R.string.hk_cd_grid_scan_btn), v -> {
             activity.performTapHaptic(v);
             rescanAssistantActions(
                     v,
@@ -274,7 +276,7 @@ public final class ClockDetailActionGridEditor {
 
     private TextView buildCandidateEmptyView() {
         TextView emptyView = new TextView(activity);
-        emptyView.setText("尚未读取到 Aicy 纵览中的快捷入口，请点击“扫描/刷新”。");
+        emptyView.setText(I18n.get(activity, R.string.hk_cd_grid_empty));
         emptyView.setTextColor(activity.subtextColor());
         emptyView.setTextSize(13);
         return emptyView;
@@ -291,7 +293,7 @@ public final class ClockDetailActionGridEditor {
             triggerView.setEnabled(false);
             triggerView.setAlpha(0.58f);
         }
-        activity.showToast("正在扫描 Aicy 纵览中的快捷入口...");
+        activity.showToast(I18n.get(activity, R.string.hk_cd_grid_scanning));
         new Thread(() -> {
             String cacheJson = ClockDetailAssistantActionCatalog.buildAvailableActionCacheJson(activity);
             String[] availableActions = ClockDetailAssistantActionCatalog.actionValuesFromCacheJson(cacheJson);
@@ -302,7 +304,7 @@ public final class ClockDetailActionGridEditor {
                 }
                 if (availableActions.length == 0 || cacheJson.isEmpty()) {
                     refreshViews(workingSpecs, selectedCellViews, selectedSummaryView, candidateRows);
-                    activity.showToast("没有扫描到 Aicy 纵览中的快捷入口");
+                    activity.showToast(I18n.get(activity, R.string.hk_cd_grid_scan_empty));
                     return;
                 }
                 activity.putStringSetting(
@@ -316,7 +318,7 @@ public final class ClockDetailActionGridEditor {
                         selectedSummaryView,
                         candidateRows);
                 refreshViews(workingSpecs, selectedCellViews, selectedSummaryView, candidateRows);
-                activity.showToast("已缓存 " + availableActions.length + " 个快捷启动");
+                activity.showToast(I18n.get(activity, R.string.hk_cd_grid_cached_count, availableActions.length));
             });
         }, "clock-detail-assistant-scan").start();
     }
@@ -357,7 +359,7 @@ public final class ClockDetailActionGridEditor {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 1f));
 
-        TextView stateChip = activity.chip("添加", activity.surfaceColor(), activity.primaryColor());
+        TextView stateChip = activity.chip(I18n.get(activity, R.string.hk_cd_grid_add), activity.surfaceColor(), activity.primaryColor());
         row.addView(stateChip, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -370,7 +372,7 @@ public final class ClockDetailActionGridEditor {
                 return;
             }
             if (selectedCount(workingSpecs) >= ClockDetailActionSpec.SLOT_COUNT) {
-                activity.showToast("最多只能选择 5 个图标入口");
+                activity.showToast(I18n.get(activity, R.string.hk_cd_grid_max_limit));
                 return;
             }
             addAction(workingSpecs, action);
@@ -408,7 +410,7 @@ public final class ClockDetailActionGridEditor {
         activity.putStringSetting(
                 SettingsStore.KEY_CLOCK_DETAIL_ACTION_GRID_ITEMS_JSON,
                 ClockDetailActionCodec.encode(normalized));
-        activity.showToast("快捷入口已保存");
+        activity.showToast(I18n.get(activity, R.string.hk_cd_grid_saved));
     }
 
     private void refreshViews(
@@ -427,10 +429,8 @@ public final class ClockDetailActionGridEditor {
             updateSelectedCell(selectedCellViews[slot], spec, entry);
         }
         if (selectedSummaryView != null) {
-            StringBuilder summary = new StringBuilder();
-        summary.append("已添加 ").append(selectedCount).append(" / ").append(ClockDetailActionSpec.SLOT_COUNT);
-            summary.append("。点图标移除，长按拖动排序。");
-            selectedSummaryView.setText(summary);
+            selectedSummaryView.setText(I18n.get(activity, R.string.hk_cd_grid_summary,
+                    selectedCount, ClockDetailActionSpec.SLOT_COUNT));
         }
         if (candidateRows != null) {
             for (Map.Entry<String, CandidateRowViews> entry : candidateRows.entrySet()) {
@@ -460,9 +460,10 @@ public final class ClockDetailActionGridEditor {
         if (!selected) {
             cellViews.iconView.setImageDrawable(null);
             cellViews.iconView.setAlpha(0.32f);
-            cellViews.titleView.setText("空位置");
+            String emptySlot = I18n.get(activity, R.string.hk_cd_grid_empty_slot);
+            cellViews.titleView.setText(emptySlot);
             cellViews.titleView.setTextColor(activity.tertiaryColor());
-            cellViews.root.setContentDescription("空位置");
+            cellViews.root.setContentDescription(emptySlot);
             return;
         }
         cellViews.iconView.setImageDrawable(entry != null && entry.hasIcon()
@@ -499,7 +500,7 @@ public final class ClockDetailActionGridEditor {
         rowViews.iconView.setAlpha(1f);
         rowViews.titleView.setText(ClockDetailAssistantActionCatalog.resolveActionName(action));
         rowViews.subtitleView.setText(buildCandidateSubtitle(action));
-        rowViews.stateChip.setText(selected ? "已添加" : "添加");
+        rowViews.stateChip.setText(I18n.get(activity, selected ? R.string.hk_cd_grid_added : R.string.hk_cd_grid_add));
         rowViews.stateChip.setTextColor(selected ? android.graphics.Color.WHITE : activity.primaryColor());
         rowViews.stateChip.setBackground(selected
                 ? activity.roundRect(activity.primaryColor(), 99)

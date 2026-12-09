@@ -1,6 +1,7 @@
 package com.example.flymestatusbarsizer.feature.onehanded;
 
 import android.app.Activity;
+import android.content.Context;
 import android.app.KeyguardManager;
 import android.app.WallpaperColors;
 import android.app.WallpaperManager;
@@ -28,6 +29,8 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
+
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.HashSet;
 import java.util.List;
@@ -62,6 +65,10 @@ public final class OneStepActivity extends Activity implements SurfaceHolder.Cal
     private boolean sentImeAnimating;
     private final Runnable timeout = this::onAttachmentTimeout;
     private final Runnable forceFinish = this::finishHost;
+
+    @Override protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(I18n.wrapContext(newBase));
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);

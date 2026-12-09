@@ -23,6 +23,8 @@ import android.widget.Toast;
 
 import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.lang.reflect.Method;
@@ -177,7 +179,7 @@ public final class OneStepLauncherBridge {
                     // Workspace task ownership currently stays within the foreground Android user.
                     int targetUserId = ReflectUtils.invokeNoArgInt(target, "getIdentifier", -1);
                     if (!target.equals(Process.myUserHandle()) && targetUserId != 999) {
-                        Toast.makeText(context, "暂不支持在工作台中打开其他用户的应用", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, I18n.get(context, R.string.hk_ws_other_user_unsupported), Toast.LENGTH_SHORT).show();
                         return null;
                     }
                     PendingIntent pending = createPendingIntent(context, intent, info, target);
@@ -203,7 +205,7 @@ public final class OneStepLauncherBridge {
                 } catch (Exception error) {
                     if (animation != null) animation.cancel();
                     OneStepFlowLog.w(OneHandedTaskHooks.TAG, "Cannot launch into workspace", error);
-                    Toast.makeText(context, "无法在工作台中打开应用", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, I18n.get(context, R.string.hk_ws_cannot_open_app_in_ws), Toast.LENGTH_SHORT).show();
                     return null;
                 }
             });

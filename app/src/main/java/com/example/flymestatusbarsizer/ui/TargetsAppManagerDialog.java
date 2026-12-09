@@ -28,6 +28,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -87,12 +88,12 @@ final class TargetsAppManagerDialog {
         root.setBackgroundColor(activity.surfaceColor());
 
         LinearLayout titleRow = row();
-        ImageView back = iconButton(R.drawable.ic_settings_back, "返回");
+        ImageView back = iconButton(R.drawable.ic_settings_back, I18n.get(R.string.nsl_common_back));
         activity.setTapClickListener(back, v -> dialog.dismiss());
         titleRow.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout heading = column();
-        TextView title = text("按应用管理", 20, activity.textColor());
+        TextView title = text(I18n.get(R.string.nsl_targets_manage_by_app), 20, activity.textColor());
         title.setTypeface(null, Typeface.BOLD);
         heading.addView(title);
         subtitle = text("", 11, activity.subtextColor());
@@ -127,7 +128,7 @@ final class TargetsAppManagerDialog {
         });
         searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
 
-        clearSearch = iconButton(R.drawable.ic_share_clear, "清空搜索");
+        clearSearch = iconButton(R.drawable.ic_share_clear, I18n.get(R.string.nsl_common_clear_search));
         clearSearch.setVisibility(View.INVISIBLE);
         activity.setTapClickListener(clearSearch, v -> search.setText(""));
         searchRow.addView(clearSearch, new LinearLayout.LayoutParams(dp(36), dp(36)));
@@ -151,7 +152,7 @@ final class TargetsAppManagerDialog {
         list.setAdapter(adapter);
         content.addView(list, new FrameLayout.LayoutParams(-1, -1));
 
-        empty = text("没有找到匹配的应用", 14, activity.subtextColor());
+        empty = text(I18n.get(R.string.nsl_common_no_matching_apps), 14, activity.subtextColor());
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(dp(24), dp(16), dp(24), dp(16));
         empty.setVisibility(View.GONE);
@@ -187,7 +188,7 @@ final class TargetsAppManagerDialog {
             AppGroup group = byPackage.get(pkg);
             if (group == null) {
                 String rawAppName = target.appName == null ? "" : target.appName.trim();
-                String name = rawAppName.isEmpty() || rawAppName.equals(pkg) ? "应用" : rawAppName;
+                String name = rawAppName.isEmpty() || rawAppName.equals(pkg) ? I18n.get(R.string.nsl_common_app) : rawAppName;
                 Drawable appIcon = target.appIcon != null ? target.appIcon
                         : target.icon != null ? target.icon : fallbackIcon;
                 group = new AppGroup(pkg, name, appIcon);
@@ -281,7 +282,7 @@ final class TargetsAppManagerDialog {
                 if (draft.isHidden(entry.component)) hiddenEntries++;
             }
         }
-        subtitle.setText(typeLabel + " · 已隐藏 " + hiddenEntries + "/" + totalEntries);
+        subtitle.setText(I18n.get(R.string.nsl_targets_app_subtitle, typeLabel, hiddenEntries, totalEntries));
     }
 
     private void applyChanges() {
@@ -387,7 +388,7 @@ final class TargetsAppManagerDialog {
 
             toggle.setOnCheckedChangeListener(null);
             toggle.setChecked(!allHidden);
-            toggle.setContentDescription(group.appName + "，" + switchDescriptionSuffix);
+            toggle.setContentDescription(I18n.get(R.string.nsl_targets_app_switch_desc, group.appName, switchDescriptionSuffix));
             toggle.setOnCheckedChangeListener((view, checked) -> {
                 draft.setHiddenAll(group.components(), !checked);
                 applyChanges();
@@ -417,13 +418,13 @@ final class TargetsAppManagerDialog {
         private String summaryText(AppGroup group, int shown, int total) {
             if (total == 1) {
                 String entryLabel = group.entries.get(0).label;
-                String state = shown == 0 ? "已隐藏" : "显示中";
+                String state = I18n.get(shown == 0 ? R.string.nsl_targets_state_hidden : R.string.nsl_targets_state_shown);
                 return entryLabel.isEmpty() || entryLabel.equals(group.appName)
                         ? state : entryLabel + " · " + state;
             }
-            if (shown == total) return total + " 个入口 · 全部显示";
-            if (shown == 0) return total + " 个入口 · 已全部隐藏";
-            return shown + "/" + total + " 个入口显示中";
+            if (shown == total) return I18n.get(R.string.nsl_targets_entries_all_shown, total);
+            if (shown == 0) return I18n.get(R.string.nsl_targets_entries_all_hidden, total);
+            return I18n.get(R.string.nsl_targets_entries_partial, shown, total);
         }
 
         private View buildEntryRow(Entry entry) {
@@ -451,7 +452,7 @@ final class TargetsAppManagerDialog {
             Switch entrySwitch = new Switch(activity);
             activity.styleSwitch(entrySwitch);
             entrySwitch.setChecked(!hidden);
-            entrySwitch.setContentDescription(entry.label + "，显示开关");
+            entrySwitch.setContentDescription(I18n.get(R.string.nsl_targets_entry_switch_desc, entry.label));
             entrySwitch.setOnCheckedChangeListener((view, checked) -> {
                 draft.setHidden(entry.component, !checked);
                 applyChanges();

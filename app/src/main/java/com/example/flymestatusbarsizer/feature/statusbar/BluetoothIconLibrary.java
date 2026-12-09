@@ -7,7 +7,9 @@ import android.graphics.drawable.AnimationDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.LruCache;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -45,6 +47,9 @@ public final class BluetoothIconLibrary {
     public record Pack(String id, String name, Map<BluetoothIconState, Icon> icons) {
         public Pack { icons = Map.copyOf(icons); }
         public boolean builtIn() { return DEFAULT_PACK.equals(id); }
+        public String displayName() {
+            return builtIn() ? I18n.get(R.string.ed_bt_builtin_pack) : name;
+        }
 
         private JSONObject encodeIcons() throws JSONException {
             JSONObject sources = new JSONObject();
@@ -131,7 +136,7 @@ public final class BluetoothIconLibrary {
                     + xml.substring(start).replace("</vector>", "</group></vector>");
             icons.put(state, new Icon(xml, RingerVectorXml.parse(xml)));
         }
-        return new BluetoothIconLibrary(List.of(new Pack(DEFAULT_PACK, "内置图标包", icons)), DEFAULT_PACK);
+        return new BluetoothIconLibrary(List.of(new Pack(DEFAULT_PACK, "Built-in Icon Pack", icons)), DEFAULT_PACK);
     }
 
     public static BluetoothIconLibrary load(SharedPreferences prefs, Context context) {
@@ -166,7 +171,7 @@ public final class BluetoothIconLibrary {
                         if (xml != null) icons.put(state.id, xml);
                     }
                 }
-                Pack migrated = readPack("legacy:bluetooth", "原有配置", icons, context);
+                Pack migrated = readPack("legacy:bluetooth", I18n.get(R.string.ed_bt_legacy_config), icons, context);
                 if (!migrated.icons().equals(DEFAULTS.selectedPack().icons())) {
                     packs.add(migrated);
                     selected = migrated.id();
@@ -208,7 +213,7 @@ public final class BluetoothIconLibrary {
         try {
             JSONObject pack = new JSONObject(payload);
             if (pack.getInt("version") != 1) {
-                throw new IllegalArgumentException("不支持的蓝牙图标包版本");
+                throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_version));
             }
             JSONObject sources = pack.getJSONObject("icons");
             EnumMap<BluetoothIconState, Icon> icons = new EnumMap<>(BluetoothIconState.class);
@@ -216,12 +221,12 @@ public final class BluetoothIconLibrary {
                 try {
                     icons.put(state, parseIcon(sources.getString(state.id), context));
                 } catch (JSONException | IllegalArgumentException invalid) {
-                    throw new IllegalArgumentException(state.title + "图标无效", invalid);
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_bt_state_icon_invalid, state.title()), invalid);
                 }
             }
             return new Pack(id, name, icons);
         } catch (JSONException invalid) {
-            throw new IllegalArgumentException("蓝牙图标包格式错误", invalid);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_format), invalid);
         }
     }
 

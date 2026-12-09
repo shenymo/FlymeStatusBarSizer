@@ -6,6 +6,9 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.text.TextUtils;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 
@@ -19,7 +22,7 @@ public final class OneMindHookPointDetector {
 
     public static String detect(Context context) {
         if (context == null) {
-            return "检测失败：无 Context";
+            return I18n.get(R.string.hk_onemind_detect_no_context);
         }
         ArrayList<String> missing = new ArrayList<>();
         try {
@@ -36,17 +39,18 @@ public final class OneMindHookPointDetector {
                             "requestUnifyCpuIOThreadCore"
                     }, missing);
         } catch (PackageManager.NameNotFoundException e) {
-            return "未安装 com.meizu.pps";
+            return I18n.get(context, R.string.hk_onemind_pps_not_installed);
         } catch (Throwable t) {
             String message = t.getMessage();
-            return "检测失败：" + (TextUtils.isEmpty(message)
+            return I18n.get(context, R.string.hk_onemind_detect_failed, TextUtils.isEmpty(message)
                     ? t.getClass().getSimpleName()
                     : message);
         }
         if (missing.isEmpty()) {
-            return "Hook 点有效：PerfCoreWrap / BoostFramework / HardCoderManager";
+            return I18n.get(context, R.string.hk_onemind_hooks_valid);
         }
-        return "Hook 点缺失：" + TextUtils.join("、", missing);
+        return I18n.get(context, R.string.hk_onemind_hooks_missing,
+                TextUtils.join(I18n.get(context, R.string.hk_onemind_list_sep), missing));
     }
 
     @SuppressWarnings("deprecation")

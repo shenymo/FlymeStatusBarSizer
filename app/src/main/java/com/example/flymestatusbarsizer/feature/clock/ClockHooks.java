@@ -4,8 +4,10 @@ import static com.example.flymestatusbarsizer.status.HookStatusReporter.installI
 import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.statusbar.NativeStatusBarTextWeight;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.content.res.Configuration;
@@ -592,24 +594,24 @@ public final class ClockHooks {
     private static String resolveTraditionalPeriod(Calendar calendar) {
         int hour = calendar == null ? 0 : calendar.get(Calendar.HOUR_OF_DAY);
         if (hour <= 4) {
-            return "凌晨";
+            return I18n.get(R.string.hk_clock_period_dawn);
         }
         if (hour <= 7) {
-            return "早晨";
+            return I18n.get(R.string.hk_clock_period_morning);
         }
         if (hour <= 11) {
-            return "上午";
+            return I18n.get(R.string.hk_clock_period_forenoon);
         }
         if (hour == 12) {
-            return "中午";
+            return I18n.get(R.string.hk_clock_period_noon);
         }
         if (hour <= 17) {
-            return "下午";
+            return I18n.get(R.string.hk_clock_period_afternoon);
         }
         if (hour == 18) {
-            return "傍晚";
+            return I18n.get(R.string.hk_clock_period_evening);
         }
-        return "晚上";
+        return I18n.get(R.string.hk_clock_period_night);
     }
 
     private static String resolveEarthlyBranch(Calendar calendar) {

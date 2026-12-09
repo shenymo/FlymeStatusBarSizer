@@ -2,7 +2,9 @@ package com.example.flymestatusbarsizer.feature.notification.anip;
 
 import android.content.Context;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.io.File;
 
@@ -58,7 +60,7 @@ public final class AnipIconUpdater {
      */
     public static CheckResult check(Context context) {
         if (context == null) {
-            return new CheckResult(false, false, 0L, null, "无法访问设置");
+            return new CheckResult(false, false, 0L, null, I18n.get(R.string.nsl_anip_err_no_prefs));
         }
         long installed = AnipBundleStore.installedTimestamp(context);
         AnipReleaseClient.ReleaseInfo release;
@@ -70,7 +72,7 @@ public final class AnipIconUpdater {
         }
         if (release == null) {
             return new CheckResult(false, false, installed, null,
-                    "无法获取图标库更新信息，请检查网络或更换更新来源");
+                    I18n.get(R.string.nsl_anip_err_fetch));
         }
         // Repair synchronization for bundles installed before the desired-state protocol existed.
         synchronized (LOCAL_UPDATE_LOCK) {
@@ -81,8 +83,10 @@ public final class AnipIconUpdater {
         }
         boolean newer = AnipReleaseClient.isNewer(release, installed);
         String message = newer
-                ? "发现新版本 " + release.tag
-                : "图标库已是最新" + (installed > 0L ? "" : "（尚未下载）");
+                ? I18n.get(R.string.nsl_anip_new_version, release.tag)
+                : I18n.get(installed > 0L
+                        ? R.string.nsl_anip_up_to_date
+                        : R.string.nsl_anip_up_to_date_not_downloaded);
         return new CheckResult(true, newer, installed, release, message);
     }
 
@@ -186,8 +190,8 @@ public final class AnipIconUpdater {
     public static String describeInstalled(Context context) {
         AnipBundleStore.Installed installed = AnipBundleStore.resolve(context);
         if (installed == null) {
-            return "尚未下载";
+            return I18n.get(R.string.nsl_anip_not_downloaded);
         }
-        return "版本 " + installed.tag;
+        return I18n.get(R.string.nsl_anip_version_fmt, installed.tag);
     }
 }

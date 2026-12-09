@@ -40,6 +40,7 @@ import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary.Entry;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPainter;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import org.json.JSONException;
@@ -70,11 +71,11 @@ public final class BatteryIconLibraryEditor {
         PreviewView preview = new PreviewView(activity, false, false);
         Runnable[] refreshRef = new Runnable[1];
         IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
-                activity, parent, "电池图标包", preview, 76, 38, 2,
+                activity, parent, I18n.get(R.string.ed_bat_pack_title), preview, 76, 38, 2,
                 () -> new BatteryIconLibraryEditor(activity, refreshRef[0]).show());
         refreshRef[0] = () -> {
             Entry entry = BatteryIconLibrary.load(activity.prefs()).selectedEntry();
-            row.valueView.setText(entry.pack().name);
+            row.valueView.setText(entry.displayName());
             preview.pack = entry.pack();
             preview.invalidate();
         };
@@ -83,9 +84,10 @@ public final class BatteryIconLibraryEditor {
 
     private void show() {
         LinearLayout actionBar = IconPackLibraryUi.createActionBar(
-                activity, "＋ 新建图标包", () -> edit(null, true), "粘贴导入", this::pastePack);
+                activity, I18n.get(R.string.ed_new_icon_pack_btn), () -> edit(null, true),
+                I18n.get(R.string.ed_paste_import), this::pastePack);
         IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
-                activity, "电池图标包", this::showOnlineLibrary, actionBar);
+                activity, I18n.get(R.string.ed_bat_pack_title), this::showOnlineLibrary, actionBar);
         list = page.list;
         countView = page.countView;
         renderList();
@@ -96,7 +98,7 @@ public final class BatteryIconLibraryEditor {
     private void renderList() {
         list.removeAllViews();
         if (countView != null) {
-            countView.setText("共 " + library.entries.size() + " 个图标包");
+            countView.setText(I18n.get(R.string.ed_pack_count, library.entries.size()));
         }
         for (Entry entry : library.entries) {
             boolean selected = library.selected.equals(entry.id());
@@ -104,37 +106,39 @@ public final class BatteryIconLibraryEditor {
             icon.pack = entry.pack();
             IconPackLibraryUi.addPackCard(
                     activity, list, icon, 76, 48, 4,
-                    entry.pack().name,
+                    entry.displayName(),
                     IconPackLibraryUi.sourceTag(entry.builtIn(), entry.id()),
                     false, selected,
                     () -> persist(new BatteryIconLibrary(library.entries, entry.id())),
-                    entry.builtIn() ? null : "编辑",
+                    entry.builtIn() ? null : I18n.get(R.string.ed_edit),
                     entry.builtIn() ? null : () -> edit(entry, false),
                     () -> menu(entry));
         }
     }
 
     private void menu(Entry entry) {
-        String[] items = entry.builtIn() ? new String[]{"复制并编辑"}
-                : new String[]{"复制并编辑", "重命名", "删除"};
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.pack().name)
+        String[] items = entry.builtIn()
+                ? new String[]{I18n.get(R.string.ed_copy_and_edit)}
+                : new String[]{I18n.get(R.string.ed_copy_and_edit), I18n.get(R.string.ed_rename), I18n.get(R.string.ed_delete)};
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.displayName())
                 .setItems(items, (d, index) -> {
-                    switch (items[index]) {
-                        case "复制并编辑" -> edit(entry, true);
-                        case "重命名" -> rename(entry);
-                        case "删除" -> {
-                            Runnable remove = () -> {
-                                ArrayList<Entry> entries = new ArrayList<>(library.entries);
-                                entries.remove(entry);
-                                persist(new BatteryIconLibrary(entries, library.selected.equals(entry.id())
-                                        ? BatteryIconLibrary.IOS : library.selected));
-                            };
-                            if (library.selected.equals(entry.id())) {
-                                showAlert(new AlertDialog.Builder(activity).setTitle("删除图标包？")
-                                        .setMessage("删除后使用内置类 iOS 图标包。")
-                                        .setNegativeButton("取消", null).setPositiveButton("删除", (a, b) -> remove.run()).create());
-                            } else remove.run();
-                        }
+                    if (index == 0) {
+                        edit(entry, true);
+                    } else if (index == 1) {
+                        rename(entry);
+                    } else if (index == 2) {
+                        Runnable remove = () -> {
+                            ArrayList<Entry> entries = new ArrayList<>(library.entries);
+                            entries.remove(entry);
+                            persist(new BatteryIconLibrary(entries, library.selected.equals(entry.id())
+                                    ? BatteryIconLibrary.IOS : library.selected));
+                        };
+                        if (library.selected.equals(entry.id())) {
+                            showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_pack_title))
+                                    .setMessage(I18n.get(R.string.ed_bat_delete_pack_msg))
+                                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                    .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> remove.run()).create());
+                        } else remove.run();
                     }
                 }).create();
         showAlert(dialog);
@@ -147,19 +151,21 @@ public final class BatteryIconLibraryEditor {
     }
 
     private boolean nameExists(String name, String id) {
-        return library.entries.stream().anyMatch(entry -> !entry.id().equals(id) && entry.pack().name.equals(name));
+        return library.entries.stream().anyMatch(entry -> !entry.id().equals(id)
+                && (entry.pack().name.equals(name) || entry.displayName().equals(name)));
     }
 
     private void rename(Entry entry) {
-        EditText name = input("名称", false);
-        name.setText(entry.pack().name);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("重命名")
+        EditText name = input(I18n.get(R.string.ed_name_hint), false);
+        name.setText(entry.displayName());
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_rename))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
-                .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
-            if (title.isEmpty() || nameExists(title, entry.id())) { name.setError("名称为空或已存在"); return; }
+            if (title.isEmpty() || nameExists(title, entry.id())) { name.setError(I18n.get(R.string.ed_name_empty_or_exists)); return; }
             try {
                 BatteryIconPack pack = BatteryIconPack.parse(new JSONObject(entry.pack().json).put("name", title).toString());
                 ArrayList<Entry> entries = new ArrayList<>(library.entries);
@@ -171,13 +177,14 @@ public final class BatteryIconLibraryEditor {
     }
 
     private void pastePack() {
-        EditText json = input("粘贴完整图标包 JSON", true);
+        EditText json = input(I18n.get(R.string.ed_bat_paste_json_hint), true);
         json.setMinLines(6);
         ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard.hasPrimaryClip()) json.setText(clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity));
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("粘贴图标包")
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_bat_paste_pack_title))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, json))
-                .setNegativeButton("取消", null).setPositiveButton("导入并编辑", null).create();
+                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_import_and_edit), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
@@ -201,7 +208,8 @@ public final class BatteryIconLibraryEditor {
         catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         String id = original == null || duplicate ? UUID.randomUUID().toString() : original.id();
         Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, original == null || duplicate ? "新建电池图标包" : "编辑电池图标包");
+        LinearLayout root = page(dialog, original == null || duplicate
+                ? I18n.get(R.string.ed_bat_new_pack_title) : I18n.get(R.string.ed_bat_edit_pack_title));
         LinearLayout header = (LinearLayout) root.getChildAt(0);
         ScrollView scroll = new ScrollView(activity);
         LinearLayout content = column();
@@ -227,7 +235,7 @@ public final class BatteryIconLibraryEditor {
         TextView levelLabel = text("82%", 12);
         levelRow.addView(levelLabel, new LinearLayout.LayoutParams(activity.dp(48), -2));
         SeekBar level = new SeekBar(activity);
-        level.setContentDescription("预览电量");
+        level.setContentDescription(I18n.get(R.string.ed_bat_preview_level_cd));
         activity.styleSeekBar(level);
         level.setMax(100);
         level.setProgress(82);
@@ -243,11 +251,11 @@ public final class BatteryIconLibraryEditor {
         Switch numbers = new Switch(activity);
         activity.styleSwitch(numbers);
         numbers.setMinHeight(activity.dp(36));
-        numbers.setText("数字");
+        numbers.setText(I18n.get(R.string.ed_bat_preview_numbers));
         numbers.setTextSize(12);
         numbers.setTextColor(activity.textColor());
         numbers.setSwitchPadding(activity.dp(4));
-        numbers.setContentDescription("预览电量数字");
+        numbers.setContentDescription(I18n.get(R.string.ed_bat_preview_numbers_cd));
         numbers.setChecked(true);
         numbers.setOnCheckedChangeListener((button, checked) -> {
             activity.performTapHaptic(button);
@@ -257,9 +265,14 @@ public final class BatteryIconLibraryEditor {
         });
         levelRow.addView(numbers, new LinearLayout.LayoutParams(-2, activity.dp(36)));
         previewPanel.addView(levelRow);
-        Spinner state = spinner(new String[]{"未充电", "已插电", "普通充电", "快充"});
+        Spinner state = spinner(new String[]{
+                I18n.get(R.string.ed_bat_state_unplugged),
+                I18n.get(R.string.ed_bat_state_plugged),
+                I18n.get(R.string.ed_bat_state_charging),
+                I18n.get(R.string.ed_bat_state_quick_charging)
+        });
         state.setPadding(activity.dp(8), 0, 0, 0);
-        state.setContentDescription("预览充电状态");
+        state.setContentDescription(I18n.get(R.string.ed_bat_preview_state_cd));
         state.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long itemId) {
                 TextView label = (TextView) view;
@@ -278,27 +291,32 @@ public final class BatteryIconLibraryEditor {
         handle.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         handle.setPadding(0, activity.dp(2), 0, activity.dp(2));
         handle.setRotation(180);
-        handle.setContentDescription("收起预览");
+        handle.setContentDescription(I18n.get(R.string.ed_collapse_preview));
         activity.setTapClickListener(handle, v -> {
             boolean expanded = previewPanel.getVisibility() == View.VISIBLE;
             previewPanel.setVisibility(expanded ? View.GONE : View.VISIBLE);
             handle.setRotation(expanded ? 0 : 180);
-            handle.setContentDescription(expanded ? "展开预览" : "收起预览");
+            handle.setContentDescription(expanded ? I18n.get(R.string.ed_expand_preview) : I18n.get(R.string.ed_collapse_preview));
         });
         root.addView(handle, new LinearLayout.LayoutParams(-1, activity.dp(16)));
         LinkedHashMap<String, EditText> fields = new LinkedHashMap<>();
         LinkedHashMap<String, SeekBar> styleSliders = new LinkedHashMap<>();
-        LinearLayout basic = editorSection(content, "基本信息");
-        LinearLayout typography = editorSection(content, "数字样式");
+        LinearLayout basic = editorSection(content, I18n.get(R.string.ed_bat_section_basic));
+        LinearLayout typography = editorSection(content, I18n.get(R.string.ed_bat_section_typography));
         LinearLayout offsetRow = new LinearLayout(activity);
         LinearLayout styleRow = new LinearLayout(activity);
         LinearLayout alphaRow = new LinearLayout(activity);
         typography.addView(offsetRow, new LinearLayout.LayoutParams(-1, -2));
         typography.addView(styleRow, new LinearLayout.LayoutParams(-1, -2));
         typography.addView(alphaRow, new LinearLayout.LayoutParams(-1, -2));
-        String[][] labels = {{"name", "名称", "名称"}, {"textOffsetX", "水平偏移", "数字水平偏移"},
-                {"textOffsetY", "垂直偏移", "数字垂直偏移"}, {"textSize", "基础字号", "数字基础字号"},
-                {"textOutline", "描边宽度", "数字描边宽度"}, {"textAlpha", "透明度 0–1", "数字透明度 0–1"}};
+        String[][] labels = {
+                {"name", I18n.get(R.string.ed_name_hint), I18n.get(R.string.ed_name_hint)},
+                {"textOffsetX", I18n.get(R.string.ed_bat_field_offset_x), I18n.get(R.string.ed_bat_field_offset_x_cd)},
+                {"textOffsetY", I18n.get(R.string.ed_bat_field_offset_y), I18n.get(R.string.ed_bat_field_offset_y_cd)},
+                {"textSize", I18n.get(R.string.ed_bat_field_text_size), I18n.get(R.string.ed_bat_field_text_size_cd)},
+                {"textOutline", I18n.get(R.string.ed_bat_field_outline), I18n.get(R.string.ed_bat_field_outline_cd)},
+                {"textAlpha", I18n.get(R.string.ed_bat_field_alpha), I18n.get(R.string.ed_bat_field_alpha_cd)}
+        };
         for (int i = 0; i < labels.length; i++) {
             String[] label = labels[i];
             LinearLayout fieldRow = column();
@@ -320,8 +338,8 @@ public final class BatteryIconLibraryEditor {
                 field.setSelectAllOnFocus(true);
             }
             if (label[0].equals("name") && (original == null || duplicate)) {
-                field.setText(uniqueName(original == null ? "自定义电池"
-                        : library.entries.contains(original) ? template.name + " 副本" : template.name));
+                field.setText(uniqueName(original == null ? I18n.get(R.string.ed_bat_custom_default_name)
+                        : library.entries.contains(original) ? I18n.get(R.string.ed_copy_suffix, original.displayName()) : template.name));
             }
             fields.put(label[0], field);
             if (i == 0) {
@@ -354,19 +372,30 @@ public final class BatteryIconLibraryEditor {
                 row.addView(fieldRow, params);
             }
         }
-        TextView directionLabel = text("填充方向", 13);
+        TextView directionLabel = text(I18n.get(R.string.ed_bat_fill_direction), 13);
         directionLabel.setPadding(0, activity.dp(8), 0, 0);
         basic.addView(directionLabel);
-        Spinner direction = spinner(new String[]{"从左到右", "从右到左", "从下到上", "从上到下"});
-        direction.setContentDescription("填充方向");
+        Spinner direction = spinner(new String[]{
+                I18n.get(R.string.ed_dir_ltr),
+                I18n.get(R.string.ed_dir_rtl),
+                I18n.get(R.string.ed_dir_btt),
+                I18n.get(R.string.ed_dir_ttb)
+        });
+        direction.setContentDescription(I18n.get(R.string.ed_bat_fill_direction));
         for (int i = 0; i < DIRECTIONS.length; i++) if (DIRECTIONS[i].equals(source.optString("fillDirection"))) direction.setSelection(i);
         basic.addView(direction, new LinearLayout.LayoutParams(-1, activity.dp(48)));
-        LinearLayout xmlSection = editorSection(content, "XML 图层");
+        LinearLayout xmlSection = editorSection(content, I18n.get(R.string.ed_bat_section_xml_layers));
         LinearLayout layers = new LinearLayout(activity);
         LinearLayout.LayoutParams layerParams = new LinearLayout.LayoutParams(-1, -2);
         layerParams.setMargins(0, activity.dp(8), 0, activity.dp(8));
         xmlSection.addView(layers, layerParams);
-        String[] layerNames = {"外壳", "电芯", "空电量", "充电", "快充"};
+        String[] layerNames = {
+                I18n.get(R.string.ed_bat_layer_shell),
+                I18n.get(R.string.ed_bat_layer_fill),
+                I18n.get(R.string.ed_bat_layer_empty_short),
+                I18n.get(R.string.ed_bat_layer_charging),
+                I18n.get(R.string.ed_bat_layer_quick_charging)
+        };
         LinkedHashMap<String, String> layerXml = new LinkedHashMap<>();
         for (String key : XML_KEYS) layerXml.put(key, source.optString(key, ""));
         RingerVectorXml[] layerVectors = {template.shell, template.fill, template.background,
@@ -403,10 +432,12 @@ public final class BatteryIconLibraryEditor {
             LinearLayout card = column();
             card.setPadding(activity.dp(2), activity.dp(2), activity.dp(2), activity.dp(4));
             card.setBackground(activity.roundRect(activity.surfaceColor(), 8));
-            card.setContentDescription(layerName + "图层，点击编辑" + (index >= 2 ? "，长按可清空" : ""));
+            card.setContentDescription(index >= 2
+                    ? I18n.get(R.string.ed_bat_layer_card_cd_clearable, layerName)
+                    : I18n.get(R.string.ed_bat_layer_card_cd, layerName));
             LayerPreviewView preview = new LayerPreviewView(activity);
             preview.vector = layerXml.get(key).isBlank() ? null : layerVectors[index];
-            preview.message = preview.vector == null ? "未设置" : null;
+            preview.message = preview.vector == null ? I18n.get(R.string.ed_not_set) : null;
             card.addView(preview, new LinearLayout.LayoutParams(-1, activity.dp(72)));
             TextView label = text(layerName, 11);
             label.setGravity(Gravity.CENTER);
@@ -417,7 +448,7 @@ public final class BatteryIconLibraryEditor {
             cardParams.setMargins(activity.dp(2), 0, activity.dp(2), 0);
             layers.addView(card, cardParams);
             activity.setTapClickListener(card, v -> new VectorDrawableEditor(activity).show(
-                    layerXml.get(key), layerName + "图层",
+                    layerXml.get(key), I18n.get(R.string.ed_bat_layer_title, layerName),
                     (xml, vector, onSaved) -> {
                         layerXml.put(key, xml);
                         preview.vector = vector;
@@ -425,17 +456,17 @@ public final class BatteryIconLibraryEditor {
                         preview.invalidate();
                         onSaved.run();
                         refreshPreview.accept(true);
-                        activity.showToast("图层已更新");
+                        activity.showToast(I18n.get(R.string.ed_bat_layer_updated));
                     }, null));
             if (index >= 2) {
-                card.setTooltipText("长按清空图层");
+                card.setTooltipText(I18n.get(R.string.ed_bat_layer_long_clear_tip));
                 card.setOnLongClickListener(v -> {
                     activity.performTapHaptic(v);
-                    showAlert(new AlertDialog.Builder(activity).setTitle(layerName + "图层")
-                            .setItems(new String[]{"清空图层"}, (d, which) -> {
+                    showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_bat_layer_title, layerName))
+                            .setItems(new String[]{I18n.get(R.string.ed_bat_layer_clear)}, (d, which) -> {
                                 layerXml.put(key, "");
                                 preview.vector = null;
-                                preview.message = "未设置";
+                                preview.message = I18n.get(R.string.ed_not_set);
                                 preview.invalidate();
                                 refreshPreview.accept(true);
                             }).create());
@@ -468,7 +499,7 @@ public final class BatteryIconLibraryEditor {
                 public void afterTextChanged(Editable value) { refreshPreview.accept(false); }
             });
         }
-        addButton(previewTools, "更新预览", () -> refreshPreview.accept(true));
+        addButton(previewTools, I18n.get(R.string.ed_update_preview), () -> refreshPreview.accept(true));
         TextView updatePreview = (TextView) previewTools.getChildAt(1);
         updatePreview.setMinHeight(0);
         updatePreview.setTextSize(12);
@@ -477,7 +508,7 @@ public final class BatteryIconLibraryEditor {
         updatePreview.setLayoutParams(new LinearLayout.LayoutParams(-1, activity.dp(28)));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView save = IconPackLibraryUi.headerPillButton(activity, "保存", true, () -> {
+        TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.ed_save), true, () -> {
             BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
             if (pack == null) return;
             ArrayList<Entry> entries = new ArrayList<>(library.entries);
@@ -485,7 +516,7 @@ public final class BatteryIconLibraryEditor {
             entries.add(new Entry(id, pack));
             persist(new BatteryIconLibrary(entries, library.selected));
             dialog.dismiss();
-            activity.showToast("已保存");
+            activity.showToast(I18n.get(R.string.ed_saved));
         });
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
         saveLp.setMarginStart(activity.dp(8));
@@ -520,7 +551,7 @@ public final class BatteryIconLibraryEditor {
                 object.put(layer.getKey(), layer.getValue());
             }
             BatteryIconPack pack = BatteryIconPack.parse(object.toString());
-            if (nameExists(pack.name, id)) throw new IllegalArgumentException("同名图标包已存在，请修改名称");
+            if (nameExists(pack.name, id)) throw new IllegalArgumentException(I18n.get(R.string.ed_pack_name_exists_modify));
             error.setVisibility(View.GONE);
             return pack;
         } catch (JSONException | IllegalArgumentException invalid) {
@@ -542,7 +573,7 @@ public final class BatteryIconLibraryEditor {
     }
 
     private void showOnlineLibrary() {
-        OnlineIconLibraryDialog.show(activity, OnlineIconLibraryClient.TYPE_BATTERY, "在线电池图标",
+        OnlineIconLibraryDialog.show(activity, OnlineIconLibraryClient.TYPE_BATTERY, I18n.get(R.string.ed_bat_online_title),
                 () -> {
                     return library.entries.stream().filter(entry -> !entry.builtIn())
                             .map(entry -> new OnlineIconLibraryDialog.UploadData(
@@ -551,7 +582,7 @@ public final class BatteryIconLibraryEditor {
                 icon -> {
                     String localId = "online:" + icon.id();
                     if (library.entries.stream().anyMatch(entry -> entry.id().equals(localId))) {
-                        throw new IllegalArgumentException("该图标包已经下载");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_pack_already_downloaded));
                     }
                     BatteryIconPack pack = BatteryIconPack.parse(icon.payload());
                     if (!pack.name.equals(icon.name())) {
@@ -562,7 +593,7 @@ public final class BatteryIconLibraryEditor {
                     ArrayList<Entry> entries = new ArrayList<>(library.entries);
                     entries.add(new Entry(localId, pack));
                     persist(new BatteryIconLibrary(entries, library.selected));
-                    return "已下载到本地图标库";
+                    return I18n.get(R.string.ed_downloaded_to_local);
                 });
     }
 

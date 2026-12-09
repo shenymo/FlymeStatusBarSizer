@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.status.ModuleStatusReader;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.tabs.TabLayout;
 
 import java.util.ArrayList;
@@ -49,7 +50,6 @@ public final class ModuleStatusPageController {
     private static final int TYPE_SIGNATURE = 1;
     private static final int TYPE_PROCESS = 2;
 
-    private static final String FRAMEWORK_DISPLAY_NAME = "系统框架";
     private static final String FRAMEWORK_PACKAGE = "android";
 
     private final MainActivity activity;
@@ -116,9 +116,9 @@ public final class ModuleStatusPageController {
             return true;
         });
 
-        tabs.addTab(tabs.newTab().setText("已安装"));
-        tabs.addTab(tabs.newTab().setText("待重启"));
-        tabs.addTab(tabs.newTab().setText("运行进程"));
+        tabs.addTab(tabs.newTab().setText(I18n.get(R.string.core_status_tab_installed)));
+        tabs.addTab(tabs.newTab().setText(I18n.get(R.string.core_status_tab_pending)));
+        tabs.addTab(tabs.newTab().setText(I18n.get(R.string.core_status_tab_processes)));
         tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
@@ -147,9 +147,9 @@ public final class ModuleStatusPageController {
         if (next.equals(snapshot)) return;
         snapshot = next;
         loading.setVisibility(View.GONE);
-        tabs.getTabAt(INSTALLED).setText(tabLabel("已安装", next.installed()));
-        tabs.getTabAt(PENDING).setText(tabLabel("待重启", next.pendingPoints()));
-        tabs.getTabAt(PROCESSES).setText(tabLabel("运行进程",
+        tabs.getTabAt(INSTALLED).setText(tabLabel(I18n.get(R.string.core_status_tab_installed), next.installed()));
+        tabs.getTabAt(PENDING).setText(tabLabel(I18n.get(R.string.core_status_tab_pending), next.pendingPoints()));
+        tabs.getTabAt(PROCESSES).setText(tabLabel(I18n.get(R.string.core_status_tab_processes),
                 next.installed() < 0 ? -1 : next.runningProcesses().size()));
         renderTab();
     }
@@ -169,24 +169,29 @@ public final class ModuleStatusPageController {
                 sourceEmpty = groups.isEmpty();
                 appendHookGroupRows(rows, groups, expandedPendingGroups);
                 emptyText = !sourceEmpty && searching
-                        ? "没有找到匹配的 Hook"
-                        : (incomplete ? "待重启 Hook 签名尚未确认" : "暂无待重启 Hook 点");
+                        ? I18n.get(R.string.core_status_empty_no_matching_hooks)
+                        : I18n.get(incomplete ? R.string.core_status_empty_pending_unconfirmed
+                                : R.string.core_status_empty_no_pending);
             }
             case PROCESSES -> {
                 List<ModuleStatusReader.RunningProcess> processes = snapshot.runningProcesses();
                 sourceEmpty = processes.isEmpty();
                 appendProcessRows(rows, processes);
-                emptyText = !sourceEmpty && searching ? "没有找到匹配的运行进程" : "暂无运行进程";
+                emptyText = I18n.get(!sourceEmpty && searching
+                        ? R.string.core_status_empty_no_matching_processes
+                        : R.string.core_status_empty_no_processes);
             }
             default -> {
                 List<ModuleStatusReader.HookGroup> groups = snapshot.installedHookGroups();
                 sourceEmpty = groups.isEmpty();
                 appendHookGroupRows(rows, groups, expandedInstalledGroups);
-                emptyText = !sourceEmpty && searching ? "没有找到匹配的 Hook" : "暂无已安装 Hook 点";
+                emptyText = I18n.get(!sourceEmpty && searching
+                        ? R.string.core_status_empty_no_matching_hooks
+                        : R.string.core_status_empty_no_installed);
             }
         }
         notice.setVisibility(incomplete && !sourceEmpty ? View.VISIBLE : View.GONE);
-        empty.setText(available ? emptyText : "暂无可用报告");
+        empty.setText(available ? emptyText : I18n.get(R.string.core_status_empty_no_report));
         empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         list.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         adapter.submitList(rows, () -> {
@@ -270,7 +275,7 @@ public final class ModuleStatusPageController {
 
     private String resolveProcessAppName(ModuleStatusReader.RunningProcess process) {
         if (process.framework()) {
-            return FRAMEWORK_DISPLAY_NAME;
+            return I18n.get(R.string.core_restart_target_framework);
         }
         AppMeta meta = resolveAppMeta(process.packageName());
         return meta.label() != null ? meta.label() : process.name();
@@ -536,8 +541,10 @@ public final class ModuleStatusPageController {
             title.setText(row.title());
             count.setText(String.valueOf(row.count()));
             arrow.setRotation(row.expanded() ? 0f : -90f);
-            itemView.setContentDescription(row.title() + "，" + row.count() + " 项，"
-                    + (row.expanded() ? "已展开，点击收起" : "已收起，点击展开"));
+            itemView.setContentDescription(I18n.get(
+                    row.expanded() ? R.string.core_status_group_cd_expanded_fmt
+                            : R.string.core_status_group_cd_collapsed_fmt,
+                    row.title(), row.count()));
             RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) itemView.getLayoutParams();
             int expectedTop = activity.dp(row.first() ? 0 : 2);
             if (params.topMargin != expectedTop) {
@@ -583,9 +590,10 @@ public final class ModuleStatusPageController {
             String pid = "PID\u00A0" + process.pid();
             meta.setText(processName.equals(appName) ? pid : processName + " · " + pid);
 
-            String buttonText = process.framework() ? "重启手机" : "重启";
+            String buttonText = I18n.get(process.framework()
+                    ? R.string.core_action_reboot_device : R.string.core_action_restart);
             restart.setText(buttonText);
-            restart.setContentDescription(appName + "，" + buttonText);
+            restart.setContentDescription(I18n.get(R.string.core_action_target_cd_fmt, appName, buttonText));
         }
     }
 }

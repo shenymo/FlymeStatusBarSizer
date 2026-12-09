@@ -1,5 +1,10 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -11,7 +16,25 @@ import java.util.Set;
 final class LauncherOrganizerScope {
     static final int VERSION = 2;
     static final int MANUAL = 3;
-    static final String[] MODES = {"只整理桌面散落图标", "整理桌面图标和文件夹", "只添加未放到桌面的应用", "手动勾选应用"};
+    @StringRes
+    static final int[] MODE_RES = {
+            R.string.nsl_organizer_scope_loose,
+            R.string.nsl_organizer_scope_all,
+            R.string.nsl_organizer_scope_unplaced,
+            R.string.nsl_organizer_scope_manual
+    };
+
+    static String modeName(int mode) {
+        return I18n.get(MODE_RES[mode]);
+    }
+
+    static String[] modeNames() {
+        String[] result = new String[MODE_RES.length];
+        for (int i = 0; i < MODE_RES.length; i++) {
+            result[i] = I18n.get(MODE_RES[i]);
+        }
+        return result;
+    }
     int mode;
     boolean keepFirstScreen = true;
     boolean includeNewApps;
@@ -24,9 +47,9 @@ final class LauncherOrganizerScope {
 
     LauncherOrganizerScope(JSONObject json) throws Exception {
         int version = json.getInt("version");
-        if (version != 1 && version != VERSION) throw new IllegalArgumentException("整理范围版本不兼容，请重新读取桌面");
+        if (version != 1 && version != VERSION) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_scope_version));
         mode = json.getInt("mode");
-        if (mode < 0 || mode >= MODES.length) throw new IllegalArgumentException("未知整理范围");
+        if (mode < 0 || mode >= MODE_RES.length) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unknown_scope));
         keepFirstScreen = json.getBoolean("keepFirstScreen");
         includeNewApps = json.getBoolean("includeNewApps");
         JSONArray screens = json.getJSONArray("keptScreens");
@@ -39,7 +62,7 @@ final class LauncherOrganizerScope {
             JSONArray selected = json.getJSONArray("selectedAppIds");
             for (int i = 0; i < selected.length(); i++) selectedAppIds.add(selected.getString(i));
         } else if (mode == MANUAL) {
-            throw new IllegalArgumentException("旧版整理范围不支持手动勾选");
+            throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_legacy_manual));
         }
     }
 
@@ -52,7 +75,7 @@ final class LauncherOrganizerScope {
 
     static void requireSnapshot(JSONObject desktop) {
         if (desktop.optInt("scopeVersion", 0) != VERSION) {
-            throw new IllegalStateException("桌面仍在运行旧版模块，请重启桌面后重新读取");
+            throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_old_module));
         }
     }
 

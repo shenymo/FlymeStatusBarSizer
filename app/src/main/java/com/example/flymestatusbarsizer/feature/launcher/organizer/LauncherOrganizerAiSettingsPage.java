@@ -1,7 +1,11 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
+import androidx.annotation.StringRes;
+
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.ui.PageViewUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -30,14 +34,28 @@ import java.nio.charset.StandardCharsets;
 
 public final class LauncherOrganizerAiSettingsPage {
     static final class EndpointOption {
-        final String label;
+        final String literalLabel;
+        @StringRes
+        final int labelRes;
         final String path;
         final boolean isResponses;
 
-        EndpointOption(String label, String path, boolean isResponses) {
-            this.label = label;
+        EndpointOption(String literalLabel, String path, boolean isResponses) {
+            this.literalLabel = literalLabel;
+            this.labelRes = 0;
             this.path = path;
             this.isResponses = isResponses;
+        }
+
+        EndpointOption(@StringRes int labelRes, String path, boolean isResponses) {
+            this.literalLabel = null;
+            this.labelRes = labelRes;
+            this.path = path;
+            this.isResponses = isResponses;
+        }
+
+        String getLabel() {
+            return labelRes != 0 ? I18n.get(labelRes) : literalLabel;
         }
     }
 
@@ -45,7 +63,7 @@ public final class LauncherOrganizerAiSettingsPage {
             new EndpointOption("OpenAI Chat Completions (/v1/chat/completions)", "/v1/chat/completions", false),
             new EndpointOption("OpenAI Responses (/v1/responses)", "/v1/responses", true),
             new EndpointOption("Chat Completions (/chat/completions)", "/chat/completions", false),
-            new EndpointOption("自定义路径...", "", false)
+            new EndpointOption(R.string.nsl_organizer_ai_custom_path, "", false)
     };
 
     private final MainActivity activity;
@@ -78,17 +96,17 @@ public final class LauncherOrganizerAiSettingsPage {
         EndpointParts parts = splitEndpointUrl(rawEndpoint);
         selectedEndpointOptionIndex = parts.optionIndex;
 
-        baseUrlInput = input(apiSection, "API 基础网址（Base URL）",
-                "例如 https://api.openai.com 或中转代理地址", parts.baseUrl, false);
+        baseUrlInput = input(apiSection, I18n.get(R.string.nsl_organizer_ai_base_url),
+                I18n.get(R.string.nsl_organizer_ai_base_url_hint), parts.baseUrl, false);
 
-        label(apiSection, "接口路径 / 端点类型", 14);
-        endpointTypeButton = actionButton(ENDPOINT_OPTIONS[selectedEndpointOptionIndex].label + " ▾");
+        label(apiSection, I18n.get(R.string.nsl_organizer_ai_endpoint_type), 14);
+        endpointTypeButton = actionButton(ENDPOINT_OPTIONS[selectedEndpointOptionIndex].getLabel() + " ▾");
         activity.setTapClickListener(endpointTypeButton, v -> chooseEndpointOption());
         apiSection.addView(endpointTypeButton, activity.matchWrapWithTop(4));
 
         customPathContainer = column();
-        customPathInput = input(customPathContainer, "自定义接口路径",
-                "例如 /v1/chat/completions", parts.path, false);
+        customPathInput = input(customPathContainer, I18n.get(R.string.nsl_organizer_ai_custom_path_label),
+                I18n.get(R.string.nsl_organizer_ai_custom_path_hint), parts.path, false);
         boolean isCustom = (selectedEndpointOptionIndex == ENDPOINT_OPTIONS.length - 1);
         customPathContainer.setVisibility(isCustom ? View.VISIBLE : View.GONE);
         apiSection.addView(customPathContainer, PageViewUtils.matchWrap());
@@ -99,12 +117,12 @@ public final class LauncherOrganizerAiSettingsPage {
         apiSection.addView(combinedUrlPreview, activity.matchWrapWithTop(4));
         updateCombinedUrlPreview();
 
-        modelInput = input(apiSection, "模型名称",
-                "填写服务商提供的模型名称", prefs.getString("model", ""), false);
+        modelInput = input(apiSection, I18n.get(R.string.nsl_organizer_ai_model),
+                I18n.get(R.string.nsl_organizer_ai_model_hint), prefs.getString("model", ""), false);
         keyInput = input(apiSection, "API Key",
-                "仅保存在本机模块内", prefs.getString("key", ""), true);
+                I18n.get(R.string.nsl_organizer_ai_key_hint), prefs.getString("key", ""), true);
 
-        testButton = actionButton("测试接口");
+        testButton = actionButton(I18n.get(R.string.nsl_organizer_ai_test_btn));
         activity.setTapClickListener(testButton, v -> testAiConnection());
         apiSection.addView(testButton, activity.matchWrapWithTop(12));
 
@@ -113,7 +131,7 @@ public final class LauncherOrganizerAiSettingsPage {
         testResult.setVisibility(View.GONE);
         apiSection.addView(testResult, activity.matchWrapWithTop(8));
 
-        root.addView(activity.buildSectionCard("AI 接口配置", "配置兼容 OpenAI 格式的大语言模型服务及密钥", apiSection, true),
+        root.addView(activity.buildSectionCard(I18n.get(R.string.nsl_organizer_ai_card_title), I18n.get(R.string.nsl_organizer_ai_card_sub), apiSection, true),
                 activity.matchWrapWithTop(8));
 
         // 2. 核心提示词（低频项，默认折叠）
@@ -121,7 +139,7 @@ public final class LauncherOrganizerAiSettingsPage {
         LinearLayout coreContainer = column();
         coreContainer.setVisibility(View.GONE);
 
-        TextView toggleCore = activity.filledButton("核心提示词（默认折叠，点击展开）",
+        TextView toggleCore = activity.filledButton(I18n.get(R.string.nsl_organizer_ai_core_collapsed),
                 activity.surfaceStrongColor(), activity.textColor());
         if (toggleCore instanceof MaterialButton mb) {
             mb.setStrokeColor(ColorStateList.valueOf(activity.strokeColor()));
@@ -133,35 +151,35 @@ public final class LauncherOrganizerAiSettingsPage {
         toggleCore.setPadding(activity.dp(12), 0, activity.dp(12), 0);
         promptSection.addView(toggleCore, PageViewUtils.matchWrap());
 
-        corePromptInput = promptInput(coreContainer, "核心提示词",
-                "分类规则和返回格式",
-                prefs.getString("core_prompt", LauncherOrganizerPage.DEFAULT_CORE_PROMPT), 6, 12);
+        corePromptInput = promptInput(coreContainer, I18n.get(R.string.nsl_organizer_ai_core_title),
+                I18n.get(R.string.nsl_organizer_ai_core_hint),
+                prefs.getString("core_prompt", LauncherOrganizerPage.defaultCorePrompt()), 6, 12);
 
-        TextView resetPrompt = actionButton("恢复默认核心提示词");
+        TextView resetPrompt = actionButton(I18n.get(R.string.nsl_organizer_ai_core_reset));
         activity.setTapClickListener(resetPrompt, v -> {
-            corePromptInput.setText(LauncherOrganizerPage.DEFAULT_CORE_PROMPT);
+            corePromptInput.setText(LauncherOrganizerPage.defaultCorePrompt());
             saveSettings(false);
-            Toast.makeText(activity, "已恢复默认核心提示词", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, I18n.get(R.string.nsl_organizer_ai_core_reset_toast), Toast.LENGTH_SHORT).show();
         });
         coreContainer.addView(resetPrompt, activity.matchWrapWithTop(8));
 
         activity.setTapClickListener(toggleCore, v -> {
             boolean show = coreContainer.getVisibility() != View.VISIBLE;
             coreContainer.setVisibility(show ? View.VISIBLE : View.GONE);
-            toggleCore.setText(show ? "核心提示词（点击收起）" : "核心提示词（默认折叠，点击展开）");
+            toggleCore.setText(I18n.get(show ? R.string.nsl_organizer_ai_core_expanded : R.string.nsl_organizer_ai_core_collapsed));
         });
         promptSection.addView(coreContainer, PageViewUtils.matchWrap());
 
-        root.addView(activity.buildSectionCard("核心提示词", "AI 分类规则和数据返回格式约束，通常无需修改", promptSection, true),
+        root.addView(activity.buildSectionCard(I18n.get(R.string.nsl_organizer_ai_core_title), I18n.get(R.string.nsl_organizer_ai_core_card_sub), promptSection, true),
                 activity.matchWrapWithTop(12));
 
         // 3. 保存配置按钮
-        TextView saveButton = activity.filledButton("保存配置", activity.primaryColor(), Color.WHITE);
+        TextView saveButton = activity.filledButton(I18n.get(R.string.nsl_organizer_ai_save_btn), activity.primaryColor(), Color.WHITE);
         saveButton.setMinHeight(activity.dp(48));
         saveButton.setTextSize(15);
         activity.setTapClickListener(saveButton, v -> {
             saveSettings(true);
-            Toast.makeText(activity, "AI 配置已保存", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, I18n.get(R.string.nsl_organizer_ai_saved_toast), Toast.LENGTH_SHORT).show();
         });
         root.addView(saveButton, activity.matchWrapWithTop(16));
 
@@ -189,10 +207,10 @@ public final class LauncherOrganizerAiSettingsPage {
     private void chooseEndpointOption() {
         String[] titles = new String[ENDPOINT_OPTIONS.length];
         for (int i = 0; i < titles.length; i++) {
-            titles[i] = ENDPOINT_OPTIONS[i].label;
+            titles[i] = ENDPOINT_OPTIONS[i].getLabel();
         }
         new MaterialAlertDialogBuilder(activity)
-                .setTitle("选择接口类型与路径")
+                .setTitle(I18n.get(R.string.nsl_organizer_ai_choose_endpoint))
                 .setSingleChoiceItems(titles, selectedEndpointOptionIndex, (dialog, which) -> {
                     selectedEndpointOptionIndex = which;
                     dialog.dismiss();
@@ -200,13 +218,13 @@ public final class LauncherOrganizerAiSettingsPage {
                     updateCombinedUrlPreview();
                     saveSettings(false);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
                 .show();
     }
 
     private void updateEndpointTypeViews() {
         if (selectedEndpointOptionIndex >= 0 && selectedEndpointOptionIndex < ENDPOINT_OPTIONS.length) {
-            endpointTypeButton.setText(ENDPOINT_OPTIONS[selectedEndpointOptionIndex].label + " ▾");
+            endpointTypeButton.setText(ENDPOINT_OPTIONS[selectedEndpointOptionIndex].getLabel() + " ▾");
             boolean isCustom = (selectedEndpointOptionIndex == ENDPOINT_OPTIONS.length - 1);
             customPathContainer.setVisibility(isCustom ? View.VISIBLE : View.GONE);
         }
@@ -226,15 +244,15 @@ public final class LauncherOrganizerAiSettingsPage {
     private void updateCombinedUrlPreview() {
         String effective = getEffectiveEndpointUrl();
         if (effective.isEmpty()) {
-            combinedUrlPreview.setText("完整接口地址：未填写基础网址");
+            combinedUrlPreview.setText(I18n.get(R.string.nsl_organizer_ai_full_url_empty));
         } else {
-            combinedUrlPreview.setText("完整接口地址：" + effective);
+            combinedUrlPreview.setText(I18n.get(R.string.nsl_organizer_ai_full_url, effective));
         }
     }
 
     private void saveSettings(boolean notify) {
         String coreText = corePromptInput.getText().toString().trim();
-        if (coreText.isEmpty()) coreText = LauncherOrganizerPage.DEFAULT_CORE_PROMPT;
+        if (coreText.isEmpty()) coreText = LauncherOrganizerPage.defaultCorePrompt();
         String combined = getEffectiveEndpointUrl();
         prefs.edit()
                 .putString("endpoint", combined)
@@ -251,15 +269,15 @@ public final class LauncherOrganizerAiSettingsPage {
         if (address.isEmpty() || modelName.isEmpty()) {
             testResult.setVisibility(View.VISIBLE);
             testResult.setTextColor(activity.errorColor());
-            testResult.setText("请先填写基础网址和模型名称");
+            testResult.setText(I18n.get(R.string.nsl_organizer_ai_fill_url_model));
             return;
         }
 
         testButton.setEnabled(false);
-        testButton.setText("测试中...");
+        testButton.setText(I18n.get(R.string.nsl_organizer_ai_testing));
         testResult.setVisibility(View.VISIBLE);
         testResult.setTextColor(activity.subtextColor());
-        testResult.setText("正在测试连接...");
+        testResult.setText(I18n.get(R.string.nsl_organizer_ai_testing_conn));
 
         new Thread(() -> {
             String resultText;
@@ -268,20 +286,21 @@ public final class LauncherOrganizerAiSettingsPage {
                 URL url = new URL(address);
                 if (!"https".equalsIgnoreCase(url.getProtocol()) || url.getHost().isEmpty()
                         || url.getUserInfo() != null) {
-                    throw new IllegalArgumentException("接口地址必须是完整 HTTPS 地址");
+                    throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_ai_https_required));
                 }
                 boolean isResponses = isResponsesApi(address);
                 JSONObject request;
+                String testPrompt = I18n.get(R.string.nsl_organizer_ai_test_prompt);
                 if (isResponses) {
                     request = new JSONObject().put("model", modelName).put("stream", false)
                             .put("max_output_tokens", 1)
                             .put("input", new JSONArray().put(new JSONObject()
-                                    .put("role", "user").put("content", "回复 1")));
+                                    .put("role", "user").put("content", testPrompt)));
                 } else {
                     request = new JSONObject().put("model", modelName).put("stream", false)
                             .put("max_tokens", 1)
                             .put("messages", new JSONArray().put(new JSONObject()
-                                    .put("role", "user").put("content", "回复 1")));
+                                    .put("role", "user").put("content", testPrompt)));
                 }
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
                 try {
@@ -296,22 +315,22 @@ public final class LauncherOrganizerAiSettingsPage {
                     try (OutputStream output = connection.getOutputStream()) { output.write(bytes); }
                     int code = connection.getResponseCode();
                     if (code < 200 || code >= 300) {
-                        throw new IllegalStateException("接口返回 HTTP " + code + "，请核对地址、模型和 API Key");
+                        throw new IllegalStateException(I18n.get(R.string.nsl_organizer_ai_http_err, code));
                     }
-                    resultText = "接口连接成功，可以开始生成分类";
+                    resultText = I18n.get(R.string.nsl_organizer_ai_test_ok);
                     success = true;
                 } finally {
                     connection.disconnect();
                 }
             } catch (Exception error) {
-                resultText = error.getMessage() == null ? "接口连接失败" : error.getMessage();
+                resultText = error.getMessage() == null ? I18n.get(R.string.nsl_organizer_ai_test_fail) : error.getMessage();
                 if (!apiKey.isEmpty()) resultText = resultText.replace(apiKey, "••••");
             }
             final String finalMsg = resultText;
             final boolean finalSuccess = success;
             activity.runOnUiThread(() -> {
                 testButton.setEnabled(true);
-                testButton.setText("测试接口");
+                testButton.setText(I18n.get(R.string.nsl_organizer_ai_test_btn));
                 testResult.setVisibility(View.VISIBLE);
                 testResult.setTextColor(finalSuccess ? activity.primaryColor() : activity.errorColor());
                 testResult.setText(finalMsg);

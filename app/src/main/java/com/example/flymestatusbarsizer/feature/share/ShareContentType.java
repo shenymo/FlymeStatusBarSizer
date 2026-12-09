@@ -9,6 +9,11 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.webkit.MimeTypeMap;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -17,14 +22,30 @@ import java.util.List;
 import java.util.WeakHashMap;
 
 public enum ShareContentType {
-    DEFAULT("默认 / 其他", "*/*"), IMAGE("图片", "image/*"), VIDEO("视频", "video/*"),
-    TEXT("文本", "text/*"), PDF("PDF", "application/pdf"), AUDIO("音频", "audio/*");
+    DEFAULT(R.string.nsl_common_default_other, "*/*"),
+    IMAGE(R.string.nsl_content_image, "image/*"),
+    VIDEO(R.string.nsl_content_video, "video/*"),
+    TEXT(R.string.nsl_content_text, "text/*"),
+    PDF(R.string.nsl_content_pdf, "application/pdf"),
+    AUDIO(R.string.nsl_content_audio, "audio/*");
 
-    public final String label;
+    @StringRes
+    public final int labelRes;
     public final String mime;
 
-    ShareContentType(String label, String mime) { this.label = label; this.mime = mime; }
-    @Override public String toString() { return label; }
+    ShareContentType(@StringRes int labelRes, String mime) {
+        this.labelRes = labelRes;
+        this.mime = mime;
+    }
+
+    public String getLabel() {
+        return I18n.get(labelRes);
+    }
+
+    @Override
+    public String toString() {
+        return getLabel();
+    }
 
     public static ShareContentType fromMime(String mime) {
         if (mime == null) return DEFAULT;

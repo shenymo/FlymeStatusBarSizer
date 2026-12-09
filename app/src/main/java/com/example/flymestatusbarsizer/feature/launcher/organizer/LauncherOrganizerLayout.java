@@ -1,5 +1,10 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
@@ -8,10 +13,20 @@ import java.util.Set;
 
 /** Grid calculation without Android state; each rectangle is screen, x, y, width, height. */
 final class LauncherOrganizerLayout {
-    static final String[] FOLDER_TYPES = {
-            "普通文件夹", "1×3 竖向大文件夹", "3×1 横向大文件夹", "3×3 大文件夹",
-            "4×3 大文件夹", "6×3 大文件夹", "7×3 大文件夹"
+    @StringRes
+    static final int[] FOLDER_TYPE_RES = {
+            R.string.nsl_organizer_folder_normal,
+            R.string.nsl_organizer_folder_1x3,
+            R.string.nsl_organizer_folder_3x1,
+            R.string.nsl_organizer_folder_3x3,
+            R.string.nsl_organizer_folder_4x3,
+            R.string.nsl_organizer_folder_6x3,
+            R.string.nsl_organizer_folder_7x3
     };
+
+    static String folderTypeName(int type) {
+        return I18n.get(FOLDER_TYPE_RES[type]);
+    }
 
     // Flyme's preview grid differs from its occupied desktop cells (spanToConfig).
     static int[] folderSpan(int type) {
@@ -23,7 +38,7 @@ final class LauncherOrganizerLayout {
             case 4 -> new int[]{3, 2};
             case 5 -> new int[]{4, 2};
             case 6 -> new int[]{5, 2};
-            default -> throw new IllegalArgumentException("不支持的文件夹类型");
+            default -> throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unsupported_folder));
         };
     }
 
@@ -49,11 +64,11 @@ final class LauncherOrganizerLayout {
     static List<int[]> place(int columns, int rows, List<Integer> screens,
             List<int[]> reserved, List<int[]> sizes, Set<Integer> protectedScreens) {
         if (columns < 1 || columns > 20 || rows < 1 || rows > 30 || sizes.size() > 2000) {
-            throw new IllegalArgumentException("桌面网格或应用数量不受支持");
+            throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unsupported_grid));
         }
         for (int[] size : sizes) {
             if (size[0] < 1 || size[1] < 1 || size[0] > columns || size[1] > rows) {
-                throw new IllegalArgumentException("所选文件夹超出当前桌面网格，请选择较小的类型");
+                throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_folder_too_large));
             }
         }
         LinkedHashMap<Integer, boolean[][]> pages = new LinkedHashMap<>();
@@ -65,7 +80,7 @@ final class LauncherOrganizerLayout {
             boolean[][] cells = pages.computeIfAbsent(rect[0], ignored -> new boolean[columns][rows]);
             if (rect[1] < 0 || rect[2] < 0 || rect[3] < 1 || rect[4] < 1
                     || rect[1] + rect[3] > columns || rect[2] + rect[4] > rows) {
-                throw new IllegalArgumentException("已有图标位置超出网格，请先重新加载桌面");
+                throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_icon_out_of_grid));
             }
             for (int x = rect[1]; x < rect[1] + rect[3]; x++) {
                 for (int y = rect[2]; y < rect[2] + rect[4]; y++) cells[x][y] = true;
@@ -102,7 +117,7 @@ final class LauncherOrganizerLayout {
             }
             if (!placed) {
                 int screen = java.util.Collections.max(pages.keySet()) + 1;
-                if (screen >= 100_000_000) throw new IllegalArgumentException("无法新增桌面页面");
+                if (screen >= 100_000_000) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_cannot_add_page));
                 pages.put(screen, new boolean[columns][rows]);
             }
         }
@@ -112,12 +127,12 @@ final class LauncherOrganizerLayout {
     static List<String> validateMembership(List<String> expected, List<List<String>> groups) {
         Set<String> missing = new LinkedHashSet<>(expected);
         if (missing.size() != expected.size() || missing.isEmpty()) {
-            throw new IllegalArgumentException("应用列表为空或重复");
+            throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_app_list_invalid));
         }
         for (List<String> group : groups) {
-            if (group.isEmpty()) throw new IllegalArgumentException("分类中存在空文件夹");
+            if (group.isEmpty()) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_empty_folder));
             for (String id : group) {
-                if (!missing.remove(id)) throw new IllegalArgumentException("分类包含重复或未知应用：" + id);
+                if (!missing.remove(id)) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_dup_or_unknown_app, id));
             }
         }
         return new ArrayList<>(missing);

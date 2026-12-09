@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.widget.LinearLayout;
 
@@ -21,8 +23,8 @@ public final class TimeNetworkPageController {
         LinearLayout card = activity.card(activity.surfaceSoftColor(), 20);
         activity.addSwitchRow(
                 card,
-                "在网络信息中显示 Wi-Fi 密码",
-                "重启连接设置后生效",
+                I18n.get(R.string.core_time_wifi_share_password_title),
+                I18n.get(R.string.core_time_wifi_share_password_summary),
                 SettingsStore.KEY_WIFI_SHARE_PASSWORD_ENABLED,
                 SettingsStore.DEFAULT_WIFI_SHARE_PASSWORD_ENABLED);
         return card;

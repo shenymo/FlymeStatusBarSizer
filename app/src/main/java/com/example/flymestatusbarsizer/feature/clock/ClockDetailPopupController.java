@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -304,7 +306,7 @@ final class ClockDetailPopupController {
                 detailsContainerView);
         this.memoryTile = buildMemoryStatTile(
                 context,
-                "系统内存",
+                I18n.get(context, R.string.hk_cd_sys_memory),
                 ClockDetailSystemStatusSnapshot.EMPTY.memoryRows);
         this.batteryInfoTile = buildBatteryInfoTile(context);
         this.statusGridView = buildStatusGrid(context, memoryTile, batteryInfoTile);
@@ -2213,7 +2215,8 @@ final class ClockDetailPopupController {
         if (pinToggleView == null) {
             return;
         }
-        setTextIfChanged(pinToggleView, panelPinned ? "固定" : "自动");
+        setTextIfChanged(pinToggleView, I18n.get(pinToggleView.getContext(),
+                panelPinned ? R.string.hk_cd_pin_fixed : R.string.hk_cd_pin_auto));
         pinToggleView.setActivated(panelPinned);
         if (currentPalette != null) {
             applyPinTogglePalette(pinToggleView.getContext(), currentPalette);
@@ -2932,7 +2935,7 @@ final class ClockDetailPopupController {
                 dp(context, 5));
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
         view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        view.setText("自动");
+        view.setText(I18n.get(context, R.string.hk_cd_pin_auto));
         return view;
     }
 
@@ -3203,7 +3206,9 @@ final class ClockDetailPopupController {
         if (snapshot.subtitle != null && snapshot.subtitle.length() > 0) {
             return snapshot.subtitle;
         }
-        return isPausedPlaybackState(snapshot.playbackState) ? "音乐已暂停" : "正在播放";
+        return I18n.get(isPausedPlaybackState(snapshot.playbackState)
+                ? R.string.hk_cd_media_paused
+                : R.string.hk_cd_media_playing);
     }
 
     private static CharSequence buildMediaSubtitleText(ClockDetailMediaSnapshot snapshot) {
@@ -3274,7 +3279,7 @@ final class ClockDetailPopupController {
                         && supportsAction(
                                 safeSnapshot.availableActions,
                                 PlaybackState.ACTION_SKIP_TO_PREVIOUS),
-                "上一曲");
+                I18n.get(R.string.hk_cd_media_prev));
         updateMediaControlButtonState(
                 mediaStrip.playPauseButton,
                 safeSnapshot.active
@@ -3287,7 +3292,7 @@ final class ClockDetailPopupController {
                                         safeSnapshot.availableActions,
                                         PlaybackState.ACTION_PAUSE,
                                         PlaybackState.ACTION_PLAY_PAUSE)),
-                paused ? "继续播放" : "暂停播放");
+                I18n.get(paused ? R.string.hk_cd_media_play : R.string.hk_cd_media_pause));
         updatePlayPauseButtonIcon(
                 mediaStrip,
                 paused ? PLAY_PAUSE_ICON_MODE_PLAY : PLAY_PAUSE_ICON_MODE_PAUSE,
@@ -3300,7 +3305,7 @@ final class ClockDetailPopupController {
                         && supportsAction(
                                 safeSnapshot.availableActions,
                                 PlaybackState.ACTION_SKIP_TO_NEXT),
-                "下一曲");
+                I18n.get(R.string.hk_cd_media_next));
     }
 
     private static void updateMediaControlButtonState(
@@ -3347,7 +3352,7 @@ final class ClockDetailPopupController {
         updateMediaControlButtonState(
                 mediaStrip.playPauseButton,
                 mediaStrip.playPauseButton.isEnabled(),
-                paused ? "暂停播放" : "继续播放");
+                I18n.get(paused ? R.string.hk_cd_media_pause : R.string.hk_cd_media_play));
         updatePlayPauseButtonIcon(
                 mediaStrip,
                 paused ? PLAY_PAUSE_ICON_MODE_PAUSE : PLAY_PAUSE_ICON_MODE_PLAY,
@@ -4033,7 +4038,7 @@ final class ClockDetailPopupController {
                 + "\n"
                 + sanitizeStatusText(
                         powerValue,
-                        ClockDetailSystemStatusSnapshot.EMPTY.powerValue);
+                        ClockDetailSystemStatusSnapshot.unavailableText());
     }
 
     private static String buildBatteryCapacityValue(
@@ -4062,11 +4067,7 @@ final class ClockDetailPopupController {
     }
 
     private static boolean isUnavailableBatteryCapacityValue(String value) {
-        if (value == null) {
-            return true;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() || "--".equals(trimmed) || "不可用".equals(trimmed);
+        return ClockDetailSystemStatusSnapshot.isUnavailable(value);
     }
 
     private static String formatBatteryCapacityLine(String value) {
@@ -4190,18 +4191,18 @@ final class ClockDetailPopupController {
                 dp(context, 10));
 
         LinearLayout leftColumn = buildBatteryInfoColumn(context);
-        TextView leftLabelView = buildBatteryInfoLabelView(context, "电池温度 / 功率", true);
+        TextView leftLabelView = buildBatteryInfoLabelView(context, I18n.get(context, R.string.hk_cd_battery_temp_power), true);
         TextView leftValueView = buildBatteryInfoValueView(context);
         leftValueView.setText(buildThermalPowerValue(
                 ClockDetailSystemStatusSnapshot.EMPTY.temperatureValue,
-                ClockDetailSystemStatusSnapshot.EMPTY.powerValue));
+                ClockDetailSystemStatusSnapshot.unavailableText()));
         leftColumn.addView(leftLabelView, matchWidth());
         leftColumn.addView(leftValueView, matchWidthWithTop(context, 4));
 
         LinearLayout rightColumn = buildBatteryInfoColumn(context);
         TextView rightLabelView = buildBatteryInfoLabelView(
                 context,
-                "电池容量",
+                I18n.get(context, R.string.hk_cd_battery_capacity),
                 true);
         TextView rightValueView = buildBatteryInfoValueView(context);
         rightValueView.setText(buildBatteryCapacityValue(
@@ -4407,15 +4408,15 @@ final class ClockDetailPopupController {
         ImageView previousButton = buildMediaControlButton(
                 context,
                 ClockDetailMediaIcons.createPreviousDrawable(iconSize));
-        previousButton.setContentDescription("上一曲");
+        previousButton.setContentDescription(I18n.get(context, R.string.hk_cd_media_prev));
         ImageView playPauseButton = buildMediaControlButton(
                 context,
                 playDrawable);
-        playPauseButton.setContentDescription("继续播放");
+        playPauseButton.setContentDescription(I18n.get(context, R.string.hk_cd_media_play));
         ImageView nextButton = buildMediaControlButton(
                 context,
                 ClockDetailMediaIcons.createNextDrawable(iconSize));
-        nextButton.setContentDescription("下一曲");
+        nextButton.setContentDescription(I18n.get(context, R.string.hk_cd_media_next));
 
         controlsContainer.addView(previousButton, mediaControlButtonLayoutParams(context));
         controlsContainer.addView(

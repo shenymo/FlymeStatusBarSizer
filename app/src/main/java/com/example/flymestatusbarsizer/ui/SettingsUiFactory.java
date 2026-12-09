@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.divider.MaterialDivider;
@@ -213,8 +215,8 @@ public final class SettingsUiFactory {
             AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                     .setTitle(titleText)
                     .setMultiChoiceItems(labels, checked, (d, which, selected) -> checked[which] = selected)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("确定", (d, which) -> {
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_confirm), (d, which) -> {
                         int selected = 0;
                         for (int i = 0; i < values.length; i++) if (checked[i]) selected |= values[i];
                         activity.putIntSetting(key, selected);
@@ -238,7 +240,7 @@ public final class SettingsUiFactory {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < values.length; i++) {
             if ((selected & values[i]) == 0) continue;
-            if (result.length() > 0) result.append("、");
+            if (result.length() > 0) result.append(I18n.get(R.string.core_list_separator));
             result.append(labels[i]);
         }
         return result.length() == 0 ? emptyLabel : result.toString();
@@ -249,7 +251,7 @@ public final class SettingsUiFactory {
         if (message == null || message.trim().isEmpty()) {
             return;
         }
-        row.setContentDescription(titleText + "，长按查看说明");
+        row.setContentDescription(I18n.get(R.string.core_help_long_press_cd_fmt, titleText));
         row.setOnLongClickListener(v -> {
             activity.performTapHaptic(v);
             activity.showHelpDialog(titleText, message);

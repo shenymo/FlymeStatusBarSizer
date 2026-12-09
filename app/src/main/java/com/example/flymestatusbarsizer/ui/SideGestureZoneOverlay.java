@@ -43,6 +43,7 @@ import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantGestureGeometry;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.SideGestureTargetStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +51,12 @@ import java.util.function.IntConsumer;
 
 /** Interactive trigger-zone editor drawn above the settings screen. */
 public final class SideGestureZoneOverlay {
-    private static final String[] TIER_NAMES = {"近距离", "中距离", "远距离"};
+    private static final int[] TIER_NAME_RES = {
+            R.string.ed_sg_tier_near, R.string.ed_sg_tier_mid, R.string.ed_sg_tier_far
+    };
+    private static final int[] TIER_SHORT_RES = {
+            R.string.ed_sg_tier_near_short, R.string.ed_sg_tier_mid_short, R.string.ed_sg_tier_far_short
+    };
     private static final int[] ACTION_VALUES = {
             SettingsStore.SIDE_GESTURE_ACTION_NONE,
             SettingsStore.SIDE_GESTURE_ACTION_BACK,
@@ -83,13 +89,16 @@ public final class SideGestureZoneOverlay {
             R.drawable.gesture_action_app_launcher,
             R.drawable.gesture_action_open_app
     };
-    private static final String[] ACTION_LABELS = {
-            "无动作", "返回", "返回桌面", "最近任务", "锁屏", "结束当前任务（App）",
-            "小窗选择面板", "贴边", "任务切换器", "全局负一屏", "多应用工作台",
-            "快捷工具", "应用启动器", "自定义打开"
+    private static final int[] ACTION_LABEL_RES = {
+            R.string.ed_sg_act_none, R.string.ed_back, R.string.ed_sg_act_home,
+            R.string.ed_sg_act_recents, R.string.ed_sg_act_lock_screen, R.string.ed_sg_act_end_task,
+            R.string.ed_sg_act_window_panel, R.string.ed_sg_act_welt_window, R.string.ed_sg_act_task_switcher,
+            R.string.ed_sg_act_global_assistant, R.string.ed_sg_act_task_scale,
+            R.string.ed_sg_act_quick_tools, R.string.ed_sg_act_app_launcher, R.string.ed_sg_act_custom_open
     };
-    private static final String[] ACTION_CATEGORIES = {
-            "基础控制", "多任务与桌面", "应用与快捷方式", "自定义打开"
+    private static final int[] ACTION_CATEGORY_RES = {
+            R.string.ed_sg_cat_basic, R.string.ed_sg_cat_multitask,
+            R.string.ed_sg_cat_apps, R.string.ed_sg_act_custom_open
     };
     private static final int[] ACTION_CATEGORY_STARTS = {0, 6, 11, 13};
     private static final int[] ACTION_CATEGORY_ENDS = {6, 11, 13, 14};
@@ -830,7 +839,7 @@ public final class SideGestureZoneOverlay {
                 float labelRadius = tier + 1 < count
                         ? (distances[tier] + distances[tier + 1]) * 0.5f * scale
                         : inner + dp(56);
-                drawArcActionLabel(canvas, (splitEnabled ? TIER_NAMES[tier] + " · " : "")
+                drawArcActionLabel(canvas, (splitEnabled ? I18n.get(TIER_NAME_RES[tier]) + " · " : "")
                                 + actionLabel(slot, tier),
                         originX + direction * labelRadius * 0.86f,
                         centerY - labelRadius * 0.36f, handles[tier], tier, slot);
@@ -844,7 +853,7 @@ public final class SideGestureZoneOverlay {
             textPaint.setTextSize(11f * scaledDensity);
             textPaint.setColor(overlayMutedColor);
             textPaint.setTextAlign(leftSide ? Paint.Align.LEFT : Paint.Align.RIGHT);
-            canvas.drawText("底角起点（示意）", originX + direction * dp(14),
+            canvas.drawText(I18n.get(R.string.ed_sg_corner_origin_demo), originX + direction * dp(14),
                     centerY + dp(18), textPaint);
             textPaint.setTextAlign(Paint.Align.CENTER);
             textPaint.setTypeface(mediumTypeface);
@@ -895,11 +904,11 @@ public final class SideGestureZoneOverlay {
                     longHandlePaint, dragging == DRAG_MIN_VERTICAL);
             drawHandle(canvas, verticalX, lowerMinY, dp(10.5f), dp(5.5f),
                     longHandlePaint, dragging == DRAG_MIN_VERTICAL);
-            drawGeometryLabel(canvas, angleX, upY - dp(22), "上 " + angleText(upAngle) + "°",
+            drawGeometryLabel(canvas, angleX, upY - dp(22), I18n.get(R.string.ed_sg_geo_up, angleText(upAngle)),
                     dragging == DRAG_UP_ANGLE);
-            drawGeometryLabel(canvas, angleX, downY + dp(22), "下 " + angleText(downAngle) + "°",
+            drawGeometryLabel(canvas, angleX, downY + dp(22), I18n.get(R.string.ed_sg_geo_down, angleText(downAngle)),
                     dragging == DRAG_DOWN_ANGLE);
-            drawGeometryLabel(canvas, verticalX, upperMinY - dp(20), "竖 ±" + minVerticalDp + "dp",
+            drawGeometryLabel(canvas, verticalX, upperMinY - dp(20), I18n.get(R.string.ed_sg_geo_vert, minVerticalDp),
                     dragging == DRAG_MIN_VERTICAL);
         }
 
@@ -979,7 +988,7 @@ public final class SideGestureZoneOverlay {
                     (float) Math.sqrt(Math.max(0f, innerDp * innerDp - downX * downX)) + 18f);
             float downYDp = Math.max(downMinY, midRadius * (float) Math.sin(Math.toRadians(downDeg)));
 
-            String prefix = splitEnabled ? TIER_NAMES[tier].substring(0, 1) + " · " : "";
+            String prefix = splitEnabled ? I18n.get(TIER_SHORT_RES[tier]) + " · " : "";
             drawArcActionLabel(canvas, prefix + actionLabel(actionOffset, tier),
                     screenX(horizontalX), centerY, badgePaint, tier, actionOffset);
             drawArcActionLabel(canvas, prefix + actionLabel(actionOffset + 1, tier),
@@ -1080,8 +1089,10 @@ public final class SideGestureZoneOverlay {
             controlPaint.setColor(accentColor);
             canvas.drawRoundRect(activeSide, pillRadius, pillRadius, controlPaint);
 
-            drawSegmentLabel(canvas, leftControl, cornerMode ? "左底角" : "左侧", leftSide);
-            drawSegmentLabel(canvas, rightControl, cornerMode ? "右底角" : "右侧", !leftSide);
+            drawSegmentLabel(canvas, leftControl,
+                    cornerMode ? I18n.get(R.string.ed_sg_corner_left) : I18n.get(R.string.ed_sg_side_left), leftSide);
+            drawSegmentLabel(canvas, rightControl,
+                    cornerMode ? I18n.get(R.string.ed_sg_corner_right) : I18n.get(R.string.ed_sg_side_right), !leftSide);
 
             // Tier distance cards
             int count = farEnabled ? 3 : splitEnabled ? 2 : 1;
@@ -1101,8 +1112,11 @@ public final class SideGestureZoneOverlay {
                 strokePaint.setStrokeWidth(activeDrag ? dp(1.5f) : dp(1));
                 canvas.drawRoundRect(rect, cardRadius, cardRadius, strokePaint);
 
-                String tierName = fanMode ? (tier == 0 ? "短滑区" : tier == 1 ? "长滑区" : "角落区")
-                        : (splitEnabled ? TIER_NAMES[tier] : "触发设置");
+                String tierName = fanMode
+                        ? (tier == 0 ? I18n.get(R.string.ed_sg_fan_short_zone)
+                                : tier == 1 ? I18n.get(R.string.ed_sg_fan_long_zone)
+                                : I18n.get(R.string.ed_sg_fan_corner_zone))
+                        : (splitEnabled ? I18n.get(TIER_NAME_RES[tier]) : I18n.get(R.string.ed_sg_trigger_settings));
                 textPaint.setTypeface(regularTypeface);
                 textPaint.setTextSize(11.5f * scaledDensity);
                 textPaint.setColor(overlayMutedColor);
@@ -1129,13 +1143,13 @@ public final class SideGestureZoneOverlay {
             textPaint.setTypeface(regularTypeface);
             textPaint.setTextSize(11.5f * scaledDensity);
             textPaint.setColor(overlayMutedColor);
-            canvas.drawText(cornerMode ? "拖动圆点调整距离 · 点区域设置动作"
-                            : "起点跟随落指 · 拖动圆点调范围 · 点区域设动作",
+            canvas.drawText(cornerMode ? I18n.get(R.string.ed_sg_hint_corner)
+                            : I18n.get(R.string.ed_sg_hint_side),
                     width / 2f, hintBaselineY, textPaint);
 
             // Bottom Exit / Save pill buttons
-            drawActionButton(canvas, exitControl, "退出", false, pressedButtonControl == exitControl);
-            drawActionButton(canvas, saveControl, "保存", true, pressedButtonControl == saveControl);
+            drawActionButton(canvas, exitControl, I18n.get(R.string.ed_exit), false, pressedButtonControl == exitControl);
+            drawActionButton(canvas, saveControl, I18n.get(R.string.ed_save), true, pressedButtonControl == saveControl);
             textPaint.setTypeface(mediumTypeface);
             textPaint.setColor(overlayTextColor);
         }
@@ -1411,8 +1425,8 @@ public final class SideGestureZoneOverlay {
         private void showDistanceInput(int tier) {
             int[] distances = {shortDistanceDp, longDistanceDp, farDistanceDp};
             int[] bounds = distanceBounds(tier);
-            activity.showIntInputDialog(tier == SIDE_GESTURE_SHORT ? "最短触发距离"
-                            : TIER_NAMES[tier] + "阈值", distances[tier],
+            activity.showIntInputDialog(tier == SIDE_GESTURE_SHORT ? I18n.get(R.string.ed_sg_min_trigger_dist)
+                            : I18n.get(R.string.ed_sg_tier_threshold, I18n.get(TIER_NAME_RES[tier])), distances[tier],
                     bounds[0], bounds[1], "dp", value -> {
                         if (tier == SIDE_GESTURE_SHORT) shortDistanceDp = value;
                         else if (tier == SIDE_GESTURE_LONG) longDistanceDp = value;
@@ -1425,46 +1439,49 @@ public final class SideGestureZoneOverlay {
             if (fanMode) {
                 int count = tier == 0 ? 3 : tier == 1 ? 5 : 2;
                 String[] items = new String[count + 1];
-                items[0] = tier == 0 ? "最短触发距离 · " + shortDistanceDp + " dp"
-                        : tier == 1 ? "长滑分界 · " + longDistanceDp + " dp"
-                        : "角落起点 · +" + fanCornerDistanceDp + " dp";
+                String distTitle = tier == 0 ? I18n.get(R.string.ed_sg_min_trigger_dist)
+                        : tier == 1 ? I18n.get(R.string.ed_sg_fan_long_divider)
+                        : I18n.get(R.string.ed_sg_fan_corner_start);
+                items[0] = tier == 0 ? distTitle + " · " + shortDistanceDp + " dp"
+                        : tier == 1 ? distTitle + " · " + longDistanceDp + " dp"
+                        : distTitle + " · +" + fanCornerDistanceDp + " dp";
                 int side = leftSide ? 0 : 1;
                 for (int i = 0; i < count; i++) {
                     items[i + 1] = fanDirectionName(tier, i) + " · "
                             + actionLabelForFan(tier, i, side);
                 }
                 new AlertDialog.Builder(activity)
-                        .setTitle((leftSide ? "左侧" : "右侧") + " · " + items[0].split(" · ")[0])
+                        .setTitle((leftSide ? I18n.get(R.string.ed_sg_side_left) : I18n.get(R.string.ed_sg_side_right)) + " · " + distTitle)
                         .setItems(items, (dialog, which) -> {
                             if (which == 0) {
-                                if (tier == 2) activity.showIntInputDialog("角落区延伸距离",
+                                if (tier == 2) activity.showIntInputDialog(I18n.get(R.string.ed_sg_fan_corner_extend),
                                         fanCornerDistanceDp, 0, 240, "dp", value -> {
                                             fanCornerDistanceDp = value;
                                             invalidate();
                                         });
                                 else showDistanceInput(tier);
                             } else openFanActionForSlot(which - 1, tier);
-                        }).setNegativeButton("完成", null).show();
+                        }).setNegativeButton(I18n.get(R.string.ed_done), null).show();
                 return;
             }
             int[] distances = {shortDistanceDp, longDistanceDp, farDistanceDp};
             int offset = cornerMode ? (leftSide ? 0 : 1) : (leftSide ? 0 : 3);
             String[] items = new String[cornerMode ? 2 : 4];
-            items[0] = (tier == SIDE_GESTURE_SHORT ? "最短触发距离" : "分档切换阈值")
+            items[0] = (tier == SIDE_GESTURE_SHORT ? I18n.get(R.string.ed_sg_min_trigger_dist) : I18n.get(R.string.ed_sg_tier_switch_threshold))
                     + " · " + distances[tier] + " dp";
             for (int i = 1; i < items.length; i++) {
-                items[i] = (cornerMode ? "滑动动作" : directionName(i - 1))
+                items[i] = (cornerMode ? I18n.get(R.string.ed_sg_swipe_action) : directionName(i - 1))
                         + " · " + actionLabel(offset + i - 1, tier);
             }
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle((cornerMode ? (leftSide ? "左底角" : "右底角")
-                                    : (leftSide ? "左侧" : "右侧"))
-                            + " · " + (splitEnabled ? TIER_NAMES[tier] : "触发设置"))
+                    .setTitle((cornerMode ? (leftSide ? I18n.get(R.string.ed_sg_corner_left) : I18n.get(R.string.ed_sg_corner_right))
+                                    : (leftSide ? I18n.get(R.string.ed_sg_side_left) : I18n.get(R.string.ed_sg_side_right)))
+                            + " · " + (splitEnabled ? I18n.get(TIER_NAME_RES[tier]) : I18n.get(R.string.ed_sg_trigger_settings)))
                     .setItems(items, (d, which) -> {
                         if (which == 0) showDistanceInput(tier);
                         else openActionForSlot(which - 1, tier);
                     })
-                    .setNegativeButton("完成", null)
+                    .setNegativeButton(I18n.get(R.string.ed_done), null)
                     .show();
             activity.attachDialogButtonHaptics(dialog);
         }
@@ -1501,7 +1518,7 @@ public final class SideGestureZoneOverlay {
             if (currentTarget != null) {
                 initialCategory = 3;
             } else if (currentAction != SIDE_GESTURE_INHERIT_LONG) {
-                for (int category = 0; category < ACTION_CATEGORIES.length; category++) {
+                for (int category = 0; category < ACTION_CATEGORY_RES.length; category++) {
                     for (int i = ACTION_CATEGORY_STARTS[category]; i < ACTION_CATEGORY_ENDS[category]; i++) {
                         if (ACTION_VALUES[i] == currentAction) initialCategory = category;
                     }
@@ -1583,7 +1600,7 @@ public final class SideGestureZoneOverlay {
                         }
                         row.addView(labels, new LinearLayout.LayoutParams(0,
                                 ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-                        TextView edit = customTargetActionButton("编辑");
+                        TextView edit = customTargetActionButton(I18n.get(R.string.ed_edit));
                         LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         editParams.rightMargin = Math.round(dp(6));
@@ -1594,7 +1611,7 @@ public final class SideGestureZoneOverlay {
                             if (targetForEdit != null) showCustomTargetEditor(targetForEdit,
                                     () -> refreshCategoryRef[0].run());
                         });
-                        TextView delete = customTargetActionButton("删除");
+                        TextView delete = customTargetActionButton(I18n.get(R.string.ed_delete));
                         row.addView(delete, new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                         delete.setOnClickListener(v -> confirmDeleteCustomTarget(choice.value,
@@ -1610,7 +1627,7 @@ public final class SideGestureZoneOverlay {
                             : (CheckedTextView) activity.getLayoutInflater().inflate(
                                     android.R.layout.simple_list_item_single_choice, parent, false);
                     row.setText(choice.value == currentAction
-                            ? choice.label + "  ·  当前" : choice.label);
+                            ? I18n.get(R.string.ed_sg_choice_current, choice.label) : choice.label);
                     row.setTextColor(choice.value == currentAction
                             ? activity.primaryColor() : activity.textColor());
                     row.setMinHeight(Math.round(dp(48)));
@@ -1644,7 +1661,7 @@ public final class SideGestureZoneOverlay {
                 CheckedTextView inheritRow = (CheckedTextView) inheritContainer
                         .findViewById(android.R.id.text1);
                 inheritRow.setText(tier == SIDE_GESTURE_FAR
-                        ? "沿用中距离动作" : "沿用近距离动作");
+                        ? I18n.get(R.string.ed_sg_inherit_mid) : I18n.get(R.string.ed_sg_inherit_near));
                 inheritRow.setChecked(currentAction == SIDE_GESTURE_INHERIT_LONG);
                 inheritRow.setTextColor(currentAction == SIDE_GESTURE_INHERIT_LONG
                         ? activity.primaryColor() : activity.textColor());
@@ -1664,9 +1681,9 @@ public final class SideGestureZoneOverlay {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             List<TextView> tabLabels = new ArrayList<>();
             List<View> tabViews = new ArrayList<>();
-            for (int category = 0; category < ACTION_CATEGORIES.length; category++) {
+            for (int category = 0; category < ACTION_CATEGORY_RES.length; category++) {
                 TextView label = new TextView(activity);
-                label.setText(ACTION_CATEGORIES[category]);
+                label.setText(I18n.get(ACTION_CATEGORY_RES[category]));
                 label.setTextSize(13f);
                 label.setGravity(Gravity.CENTER);
                 label.setPadding(Math.round(dp(14)), 0, Math.round(dp(14)), 0);
@@ -1684,7 +1701,7 @@ public final class SideGestureZoneOverlay {
                     ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(44))));
 
             int visibleRows = 5;
-            TextView addCustomTarget = activity.filledButton("添加自定义动作",
+            TextView addCustomTarget = activity.filledButton(I18n.get(R.string.ed_sg_add_custom_action),
                     activity.primaryColor(), Color.WHITE);
             addCustomTarget.setVisibility(View.GONE);
             content.addView(addCustomTarget, new LinearLayout.LayoutParams(
@@ -1692,7 +1709,7 @@ public final class SideGestureZoneOverlay {
             content.addView(list, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(56 * visibleRows))));
             TextView emptyCustomTargets = new TextView(activity);
-            emptyCustomTargets.setText("暂无自定义动作");
+            emptyCustomTargets.setText(I18n.get(R.string.ed_sg_no_custom_actions));
             emptyCustomTargets.setGravity(Gravity.CENTER);
             emptyCustomTargets.setTextColor(activity.subtextColor());
             emptyCustomTargets.setTextSize(14f);
@@ -1700,29 +1717,30 @@ public final class SideGestureZoneOverlay {
             content.addView(emptyCustomTargets, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(48 * visibleRows))));
             AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                    .setTitle((fanMode ? "扇形区域" : directionName(directionIndex)) + " · "
-                            + TIER_NAMES[tier] + "动作")
+                    .setTitle(I18n.get(R.string.ed_sg_action_picker_title,
+                            fanMode ? I18n.get(R.string.ed_sg_fan_area) : directionName(directionIndex),
+                            I18n.get(TIER_NAME_RES[tier])))
                     .setView(content)
-                    .setNegativeButton("取消", null);
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null);
             if (SideGestureTargetStore.isDynamicAction(currentAction)) {
                 if (currentTarget != null) {
-                    builder.setNeutralButton("编辑当前目标", null);
+                    builder.setNeutralButton(I18n.get(R.string.ed_sg_edit_current_target), null);
                 }
             }
             AlertDialog dialog = builder.create();
             addCustomTarget.setOnClickListener(v -> {
-                String[] types = {"应用", "Activity", "Intent URI", "Scheme URL"};
+                String[] types = {I18n.get(R.string.ed_sg_type_app), "Activity", "Intent URI", "Scheme URL"};
                 int[] values = {SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP,
                         SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY,
                         SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI,
                         SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL};
-                new AlertDialog.Builder(activity).setTitle("新建自定义动作")
+                new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_sg_new_custom_action))
                         .setItems(types, (typeDialog, which) ->
                                 activity.configureSideGestureTarget(values[which], targetId -> {
                                     dialog.dismiss();
                                     if (onSelected != null) onSelected.accept(targetId);
                                     else { actions[tier][slot] = targetId; invalidate(); }
-                                })).setNegativeButton("取消", null).show();
+                                })).setNegativeButton(I18n.get(R.string.ed_cancel), null).show();
             });
             list.setOnItemClickListener((parent, row, position, id) -> {
                 ActionChoice choice = choices.get(position);
@@ -1782,7 +1800,7 @@ public final class SideGestureZoneOverlay {
                     list.setEmptyView(emptyCustomTargets);
                 }
                 else for (int i = ACTION_CATEGORY_STARTS[category]; i < ACTION_CATEGORY_ENDS[category]; i++) {
-                    choices.add(new ActionChoice(ACTION_VALUES[i], ACTION_LABELS[i]));
+                    choices.add(new ActionChoice(ACTION_VALUES[i], I18n.get(ACTION_LABEL_RES[i])));
                 }
                 if (category != 3) addCustomTarget.setVisibility(View.GONE);
                 adapter.notifyDataSetChanged();
@@ -1857,13 +1875,12 @@ public final class SideGestureZoneOverlay {
             for (String[] bandKeys : SettingsStore.SIDE_GESTURE_FAN_ACTION_KEYS)
                 for (String key : bandKeys)
                     if (SettingsStore.readInt(prefs, key, -1) == targetId) references++;
-            new AlertDialog.Builder(activity).setTitle("删除自定义动作")
-                    .setMessage("将删除“" + (target.customName.isEmpty()
-                            ? SideGestureTargetStore.shortLabel(target) : target.customName)
-                            + "”，并清空 " + references
-                            + " 个手势区域的设置。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("删除", (d, which) -> {
+            new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_sg_delete_custom_title))
+                    .setMessage(I18n.get(R.string.ed_sg_delete_custom_msg,
+                            target.customName.isEmpty() ? SideGestureTargetStore.shortLabel(target) : target.customName,
+                            references))
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.ed_delete), (d, which) -> {
                         SharedPreferences.Editor editor = prefs.edit();
                         for (String[] tierKeys : SettingsStore.SIDE_GESTURE_ACTION_KEYS)
                             for (String key : tierKeys)
@@ -1906,13 +1923,13 @@ public final class SideGestureZoneOverlay {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             TextView nameLabel = new TextView(activity);
-            nameLabel.setText("动作名称");
+            nameLabel.setText(I18n.get(R.string.ed_sg_action_name));
             nameLabel.setTextColor(activity.subtextColor());
             nameLabel.setTextSize(13f);
             nameLabel.setPadding(Math.round(dp(2)), Math.round(dp(12)),
                     Math.round(dp(2)), Math.round(dp(4)));
             form.addView(nameLabel);
-            EditText nameInput = editorInput("动作名称", target.customName, false);
+            EditText nameInput = editorInput(I18n.get(R.string.ed_sg_action_name), target.customName, false);
             form.addView(nameInput);
             EditText valueInput = null;
             EditText dataInput = null;
@@ -1931,7 +1948,7 @@ public final class SideGestureZoneOverlay {
             final RadioButton[] editorCustomActionChoice = {null};
 
             if (target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP) {
-                TextView replace = activity.filledButton("更换应用",
+                TextView replace = activity.filledButton(I18n.get(R.string.ed_sg_replace_app),
                         activity.surfaceStrongColor(), activity.textColor());
                 form.addView(replace, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(44))));
@@ -1943,7 +1960,7 @@ public final class SideGestureZoneOverlay {
                             replaceDraftTarget(target, replacement, draftTarget, summary);
                         }));
             } else if (target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY) {
-                TextView replace = activity.filledButton("更换 Activity",
+                TextView replace = activity.filledButton(I18n.get(R.string.ed_sg_replace_activity),
                         activity.surfaceStrongColor(), activity.textColor());
                 form.addView(replace, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, Math.round(dp(44))));
@@ -1969,14 +1986,14 @@ public final class SideGestureZoneOverlay {
                                 editorCustomActionChoice[0].setChecked(true);
                             }
                         }));
-                dataInput = editorInput("附加 Data（Uri，可选）", target.dataUri, false);
-                extrasInput = editorInput("附加 Extra（每行 key=value，可选）", target.extras, true);
+                dataInput = editorInput(I18n.get(R.string.ed_sg_extra_data_hint), target.dataUri, false);
+                extrasInput = editorInput(I18n.get(R.string.ed_sg_extra_extras_hint), target.extras, true);
                 editorData[0] = dataInput;
                 editorExtras[0] = extrasInput;
                 form.addView(dataInput);
                 form.addView(extrasInput);
                 TextView actionTitle = new TextView(activity);
-                actionTitle.setText("启动 Action");
+                actionTitle.setText(I18n.get(R.string.ed_sg_launch_action));
                 actionTitle.setTextColor(activity.subtextColor());
                 actionTitle.setTextSize(13f);
                 actionTitle.setPadding(0, Math.round(dp(6)), 0, 0);
@@ -1989,7 +2006,7 @@ public final class SideGestureZoneOverlay {
                 mainAction.setText("android.intent.action.MAIN");
                 RadioButton customAction = new RadioButton(activity);
                 customAction.setId(View.generateViewId());
-                customAction.setText("自定义 Action");
+                customAction.setText(I18n.get(R.string.ed_sg_custom_action));
                 editorViewAction[0] = viewAction;
                 editorMainAction[0] = mainAction;
                 editorCustomActionChoice[0] = customAction;
@@ -2001,7 +2018,7 @@ public final class SideGestureZoneOverlay {
                     viewAction.setChecked(true);
                 } else customAction.setChecked(true);
                 form.addView(actionGroup);
-                customActionInput = editorInput("输入自定义 Action", target.action, false);
+                customActionInput = editorInput(I18n.get(R.string.ed_sg_custom_action_hint), target.action, false);
                 editorCustomAction[0] = customActionInput;
                 customActionInput.setVisibility(customAction.isChecked() ? View.VISIBLE : View.GONE);
                 form.addView(customActionInput);
@@ -2010,12 +2027,12 @@ public final class SideGestureZoneOverlay {
                         finalCustomActionInput.setVisibility(checkedId == customAction.getId()
                                 ? View.VISIBLE : View.GONE));
                 newTaskInput = new CheckBox(activity);
-                newTaskInput.setText("使用 NEW_TASK");
+                newTaskInput.setText(I18n.get(R.string.ed_sg_use_new_task));
                 newTaskInput.setChecked(target.newTask);
                 editorNewTask[0] = newTaskInput;
                 form.addView(newTaskInput);
                 rootInput = new CheckBox(activity);
-                rootInput.setText("使用 Root 打开");
+                rootInput.setText(I18n.get(R.string.ed_sg_use_root));
                 rootInput.setChecked(target.root);
                 editorRoot[0] = rootInput;
                 form.addView(rootInput);
@@ -2028,10 +2045,10 @@ public final class SideGestureZoneOverlay {
             ScrollView scroll = new ScrollView(activity);
             scroll.addView(form);
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle("编辑自定义动作")
+                    .setTitle(I18n.get(R.string.ed_sg_edit_custom_title))
                     .setView(scroll)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("保存", null)
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.ed_save), null)
                     .create();
             dialog.show();
             styleBottomDialog(dialog);
@@ -2045,7 +2062,7 @@ public final class SideGestureZoneOverlay {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String customName = nameInput.getText().toString().trim();
                 if (customName.isEmpty()) {
-                    nameInput.setError("请输入动作名称");
+                    nameInput.setError(I18n.get(R.string.ed_sg_enter_action_name));
                     return;
                 }
                 SideGestureTargetStore.Target old = draftTarget[0];
@@ -2067,7 +2084,7 @@ public final class SideGestureZoneOverlay {
                 } else {
                     String value = finalValueInput.getText().toString().trim();
                     if (value.isEmpty()) {
-                        finalValueInput.setError("请输入目标内容");
+                        finalValueInput.setError(I18n.get(R.string.ed_sg_enter_target_content));
                         return;
                     }
                     saved = new SideGestureTargetStore.Target(old.id, old.type, value, value,
@@ -2123,18 +2140,18 @@ public final class SideGestureZoneOverlay {
         private void showPendingActionEditor(int directionIndex, int tier, int slot, int action) {
             TextView summary = new TextView(activity);
             String label = action == SIDE_GESTURE_INHERIT_LONG
-                    ? (tier == SIDE_GESTURE_FAR ? "沿用中距离动作" : "沿用近距离动作")
+                    ? (tier == SIDE_GESTURE_FAR ? I18n.get(R.string.ed_sg_inherit_mid) : I18n.get(R.string.ed_sg_inherit_near))
                     : actionLabelForAction(action);
-            summary.setText("将当前触发动作切换为\n" + label);
+            summary.setText(I18n.get(R.string.ed_sg_switch_action_msg, label));
             summary.setTextColor(activity.textColor());
             summary.setTextSize(16f);
             summary.setPadding(Math.round(dp(24)), Math.round(dp(12)),
                     Math.round(dp(24)), Math.round(dp(18)));
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle("切换动作")
+                    .setTitle(I18n.get(R.string.ed_sg_switch_action_title))
                     .setView(summary)
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("保存", null)
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.ed_save), null)
                     .create();
             dialog.show();
             styleBottomDialog(dialog);
@@ -2182,13 +2199,13 @@ public final class SideGestureZoneOverlay {
         private String targetSummary(SideGestureTargetStore.Target target) {
             switch (target.type) {
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP:
-                    return "当前目标 · 指定应用\n" + target.label + "\n" + target.value;
+                    return I18n.get(R.string.ed_sg_target_summary_app, target.label, target.value);
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY:
-                    return "当前目标 · Activity\n" + target.label + "\n" + target.value;
+                    return I18n.get(R.string.ed_sg_target_summary_activity, target.label, target.value);
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI:
-                    return "当前目标 · Intent URI\n" + target.value;
+                    return I18n.get(R.string.ed_sg_target_summary_intent, target.value);
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL:
-                    return "当前目标 · Scheme URL\n" + target.value;
+                    return I18n.get(R.string.ed_sg_target_summary_scheme, target.value);
                 default:
                     return target.label;
             }
@@ -2237,11 +2254,11 @@ public final class SideGestureZoneOverlay {
 
         private void confirmDiscard(Runnable onDiscard, Runnable onKeepEditing) {
             new AlertDialog.Builder(activity)
-                    .setMessage("放弃本次修改？")
-                    .setNegativeButton("继续编辑", (d, which) -> {
+                    .setMessage(I18n.get(R.string.ed_sg_discard_msg))
+                    .setNegativeButton(I18n.get(R.string.ed_sg_keep_editing), (d, which) -> {
                         if (onKeepEditing != null) onKeepEditing.run();
                     })
-                    .setPositiveButton("放弃", (d, which) -> onDiscard.run())
+                    .setPositiveButton(I18n.get(R.string.ed_sg_discard), (d, which) -> onDiscard.run())
                     .show();
         }
 
@@ -2378,20 +2395,20 @@ public final class SideGestureZoneOverlay {
 
         private String actionLabelForAction(int action) {
             switch (action) {
-                case SettingsStore.SIDE_GESTURE_ACTION_BACK: return "返回";
-                case SettingsStore.SIDE_GESTURE_ACTION_HOME: return "返回桌面";
-                case SettingsStore.SIDE_GESTURE_ACTION_RECENTS: return "最近任务";
-                case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN: return "锁屏";
-                case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK: return "结束当前任务（App）";
-                case SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT: return "全局负一屏";
-                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE: return "多应用工作台";
-                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER: return "任务切换器";
-                case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS: return "快捷工具";
-                case SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER: return "应用启动器";
-                case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return "小窗选择面板";
-                case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return "贴边";
-                case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return "指定应用";
-                case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return "指定 Activity";
+                case SettingsStore.SIDE_GESTURE_ACTION_BACK: return I18n.get(R.string.ed_back);
+                case SettingsStore.SIDE_GESTURE_ACTION_HOME: return I18n.get(R.string.ed_sg_act_home);
+                case SettingsStore.SIDE_GESTURE_ACTION_RECENTS: return I18n.get(R.string.ed_sg_act_recents);
+                case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN: return I18n.get(R.string.ed_sg_act_lock_screen);
+                case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK: return I18n.get(R.string.ed_sg_act_end_task);
+                case SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT: return I18n.get(R.string.ed_sg_act_global_assistant);
+                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE: return I18n.get(R.string.ed_sg_act_task_scale);
+                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER: return I18n.get(R.string.ed_sg_act_task_switcher);
+                case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS: return I18n.get(R.string.ed_sg_act_quick_tools);
+                case SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER: return I18n.get(R.string.ed_sg_act_app_launcher);
+                case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return I18n.get(R.string.ed_sg_act_window_panel);
+                case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return I18n.get(R.string.ed_sg_act_welt_window);
+                case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.ed_sg_act_specific_app);
+                case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.ed_sg_act_specific_activity);
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return "Intent URI";
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return "Scheme URL";
                 default:
@@ -2401,26 +2418,38 @@ public final class SideGestureZoneOverlay {
                     if (target != null) {
                         if (!target.customName.isEmpty()) return target.customName;
                         switch (target.type) {
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return "打开应用";
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return "打开 Activity";
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return "打开 Intent URI";
+                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.ed_sg_act_open_app);
+                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.ed_sg_act_open_activity);
+                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return I18n.get(R.string.ed_sg_act_open_intent);
                             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL:
-                                return "打开 Scheme URL";
+                                return I18n.get(R.string.ed_sg_act_open_scheme);
                         }
                     }
-                    return "无动作";
+                    return I18n.get(R.string.ed_sg_act_none);
             }
         }
 
         private String directionName(int direction) {
-            if (cornerMode) return leftSide ? "左底角" : "右底角";
-            return direction == 0 ? "横向滑动" : direction == 1 ? "上斜滑动" : "下斜滑动";
+            if (cornerMode) return leftSide ? I18n.get(R.string.ed_sg_corner_left) : I18n.get(R.string.ed_sg_corner_right);
+            return direction == 0 ? I18n.get(R.string.ed_sg_dir_horizontal)
+                    : direction == 1 ? I18n.get(R.string.ed_sg_dir_up_diag)
+                    : I18n.get(R.string.ed_sg_dir_down_diag);
         }
 
         private String fanDirectionName(int band, int zone) {
-            if (band == 0) return new String[]{"上侧", "中间", "下侧"}[zone];
-            if (band == 1) return new String[]{"上外侧", "上中侧", "中间", "下中侧", "下外侧"}[zone];
-            return zone == 0 ? "顶部角落" : "底部角落";
+            if (band == 0) return new String[]{
+                    I18n.get(R.string.ed_sg_fan_upper),
+                    I18n.get(R.string.ed_sg_fan_middle),
+                    I18n.get(R.string.ed_sg_fan_lower)
+            }[zone];
+            if (band == 1) return new String[]{
+                    I18n.get(R.string.ed_sg_fan_upper_outer),
+                    I18n.get(R.string.ed_sg_fan_upper_mid),
+                    I18n.get(R.string.ed_sg_fan_middle),
+                    I18n.get(R.string.ed_sg_fan_lower_mid),
+                    I18n.get(R.string.ed_sg_fan_lower_outer)
+            }[zone];
+            return zone == 0 ? I18n.get(R.string.ed_sg_fan_top_corner) : I18n.get(R.string.ed_sg_fan_bottom_corner);
         }
 
         private int clamp(int value, int min, int max) {

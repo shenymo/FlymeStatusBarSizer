@@ -160,7 +160,7 @@ public final class ModuleStatusReader {
 
     private static List<HookGroup> buildGroups(Map<HookCategory, Set<String>> groups) {
         List<HookGroup> result = new ArrayList<>();
-        groups.forEach((category, points) -> result.add(new HookGroup(category.title, category.page,
+        groups.forEach((category, points) -> result.add(new HookGroup(category.title(), category.page(),
                 Collections.unmodifiableList(new ArrayList<>(points)))));
         return Collections.unmodifiableList(result);
     }

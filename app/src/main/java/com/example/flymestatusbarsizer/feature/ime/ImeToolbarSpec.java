@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.ime;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.text.TextUtils;
 
@@ -47,28 +49,28 @@ public final class ImeToolbarSpec {
 
     public static String getButtonLabel(String button) {
         if ("paste".equals(button)) {
-            return "粘贴";
+            return I18n.get(R.string.hk_ime_btn_paste);
         }
         if ("undo".equals(button)) {
-            return "撤销";
+            return I18n.get(R.string.hk_ime_btn_undo);
         }
         if ("delete".equals(button)) {
-            return "删除";
+            return I18n.get(R.string.hk_ime_btn_delete);
         }
         if ("select_all".equals(button)) {
-            return "全选";
+            return I18n.get(R.string.hk_ime_btn_select_all);
         }
         if ("copy".equals(button)) {
-            return "复制";
+            return I18n.get(R.string.hk_ime_btn_copy);
         }
         if ("switch_ime".equals(button)) {
-            return "切换输入法";
+            return I18n.get(R.string.hk_ime_btn_switch_ime);
         }
         if ("welt_window".equals(button)) {
-            return "贴边";
+            return I18n.get(R.string.hk_gesture_action_welt);
         }
         if (STOCK_CONTROL_BAR_BACK.equals(button)) {
-            return "返回";
+            return I18n.get(R.string.hk_gesture_action_back);
         }
         return button;
     }

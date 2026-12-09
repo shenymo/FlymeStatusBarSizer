@@ -43,8 +43,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:background="@null"
-                android:contentDescription="搜索功能、签名或进程"
-                android:hint="搜索功能、签名或进程"
+                android:contentDescription="@string/module_status_search_hint"
+                android:hint="@string/module_status_search_hint"
                 android:imeOptions="actionSearch"
                 android:importantForAutofill="no"
                 android:inputType="text"
@@ -62,7 +62,7 @@
                 android:id="@+id/module_status_search_clear"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:contentDescription="清空搜索"
+                android:contentDescription="@string/module_status_clear_search"
                 android:padding="9dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_share_clear"
@@ -101,7 +101,7 @@
         android:paddingTop="10dp"
         android:paddingEnd="14dp"
         android:paddingBottom="10dp"
-        android:text="部分待重启 Hook 签名尚未确认"
+        android:text="@string/module_status_unconfirmed_banner"
         android:textColor="@color/flyme_primary_deep"
         android:textSize="13sp"
         android:visibility="gone" />
@@ -142,7 +142,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="正在获取模块状态…"
+                android:text="@string/module_status_loading"
                 android:textColor="@color/flyme_subtext"
                 android:textSize="13sp" />
         </LinearLayout>

@@ -1,8 +1,10 @@
 package com.example.flymestatusbarsizer.feature.battery;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.ui.ColorPreferenceEditor;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.AlertDialog;
 import android.text.Editable;
@@ -27,30 +29,30 @@ public final class CircleBatteryAppearanceEditor {
     public void addTo(LinearLayout root) {
         addTransparency(root);
         activity.addDivider(root);
-        colors.addColor(root, "正常 · 浅色背景", SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_NORMAL_LIGHT_COLOR,
+        colors.addColor(root, I18n.get(R.string.ed_circle_bat_normal_light), SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_NORMAL_LIGHT_COLOR,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_NORMAL_LIGHT_COLOR);
-        colors.addColor(root, "正常 · 深色背景", SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_NORMAL_DARK_COLOR,
+        colors.addColor(root, I18n.get(R.string.ed_circle_bat_normal_dark), SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_NORMAL_DARK_COLOR,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_NORMAL_DARK_COLOR);
-        colors.addColor(root, "充电", SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_CHARGING_COLOR,
+        colors.addColor(root, I18n.get(R.string.ed_circle_bat_charging), SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_CHARGING_COLOR,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_CHARGING_COLOR);
-        colors.addColor(root, "省电模式", SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_POWER_SAVE_COLOR,
+        colors.addColor(root, I18n.get(R.string.ed_circle_bat_power_save), SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_POWER_SAVE_COLOR,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_POWER_SAVE_COLOR);
-        colors.addColor(root, "低电量（低于 10%）", SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_LOW_COLOR,
+        colors.addColor(root, I18n.get(R.string.ed_circle_bat_low), SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_LOW_COLOR,
                 SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_LOW_COLOR);
     }
 
     private void addTransparency(LinearLayout root) {
         String key = SettingsStore.KEY_CAMERA_CIRCLE_BATTERY_TRANSPARENCY_TENTH_PERCENT;
         int defaultValue = SettingsStore.DEFAULT_CAMERA_CIRCLE_BATTERY_TRANSPARENCY_TENTH_PERCENT;
-        LinearLayout header = row("电量圆弧透明度");
-        activity.addHelpButton(header, "电量圆弧透明度",
-                "0% 完全不透明，100% 完全透明。默认 11.8% 透明（88.2% 不透明），只调整电量圆弧；彩虹色也生效。点击数值可精确输入。背景环保持系统原样。");
+        LinearLayout header = row(I18n.get(R.string.ed_circle_bat_arc_transparency));
+        activity.addHelpButton(header, I18n.get(R.string.ed_circle_bat_arc_transparency),
+                I18n.get(R.string.ed_circle_bat_arc_transparency_help));
         TextView value = activity.chip("", activity.surfaceSoftColor(), activity.primaryColor());
-        value.setContentDescription("电量圆弧透明度，点击输入");
+        value.setContentDescription(I18n.get(R.string.ed_circle_bat_arc_transparency_cd));
         header.addView(value);
         root.addView(header);
         SeekBar slider = new SeekBar(activity);
-        slider.setContentDescription("电量圆弧透明度");
+        slider.setContentDescription(I18n.get(R.string.ed_circle_bat_arc_transparency));
         activity.styleSeekBar(slider);
         slider.setMax(1000);
         slider.setProgress(Math.max(0, Math.min(1000,
@@ -72,14 +74,14 @@ public final class CircleBatteryAppearanceEditor {
             input.setText(String.format(Locale.US, "%.1f", slider.getProgress() / 10f));
             input.selectAll();
             AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle("电量圆弧透明度")
-                    .setMessage("输入 0～100，支持一位小数。数值越大越透明。")
-                    .setView(input).setNegativeButton("取消", null)
-                    .setNeutralButton("恢复默认", (d, w) -> {
+                    .setTitle(I18n.get(R.string.ed_circle_bat_arc_transparency))
+                    .setMessage(I18n.get(R.string.ed_circle_bat_arc_transparency_msg))
+                    .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setNeutralButton(I18n.get(R.string.ed_reset_default), (d, w) -> {
                         slider.setProgress(defaultValue);
                         activity.putIntSetting(key, defaultValue);
                     })
-                    .setPositiveButton("应用", null).create();
+                    .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
             show(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
                 try {
@@ -92,7 +94,7 @@ public final class CircleBatteryAppearanceEditor {
                     activity.putIntSetting(key, selected);
                     dialog.dismiss();
                 } catch (NumberFormatException e) {
-                    input.setError("请输入 0～100 的数值");
+                    input.setError(I18n.get(R.string.ed_circle_bat_arc_transparency_err));
                 }
             });
         });

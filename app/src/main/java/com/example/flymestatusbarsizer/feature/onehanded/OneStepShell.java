@@ -26,7 +26,9 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.tasks.RecentTaskCard;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import org.json.JSONArray;
@@ -449,7 +451,7 @@ final class OneStepShell {
                     // Let Shell queue other transitions until the native opening animation finishes.
                     default: break;
                 }
-            } catch (Exception error) { fail("应用窗口转场失败", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_transition), error); }
             return method.getReturnType() == boolean.class ? Boolean.FALSE : null;
         });
         Class<?> observerClass = Class.forName("com.android.wm.shell.transition.Transitions$TransitionObserver", false, loader);
@@ -482,7 +484,7 @@ final class OneStepShell {
                     }
                     transitionBusy = !pending.isEmpty();
                 }
-            } catch (Exception error) { fail("无法同步应用窗口", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_sync), error); }
             return null;
         });
         // Resolve mutation entry points before the first task can be borrowed.
@@ -722,7 +724,7 @@ final class OneStepShell {
                     }));
                     tx.apply();
                 }
-            } catch (Exception error) { fail("无法准备工作台过渡", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_prepare_transition), error); }
         });
     }
 
@@ -752,7 +754,7 @@ final class OneStepShell {
                 activityLaunchTransition = submit(wct, 1);
             } catch (Exception error) {
                 intent.cancel();
-                fail("无法启动工作台转场", error);
+                fail(I18n.get(context, R.string.hk_ws_err_start_transition), error);
             }
         });
     }
@@ -841,14 +843,14 @@ final class OneStepShell {
                                     new Class<?>[]{tokenClass, boolean.class}, host.token, true);
                         ui.post(() -> { if (accepting && request == session) finished.run(); });
                     } catch (Exception error) {
-                        ui.post(() -> fail("无法完成工作台窗口接管", error));
+                        ui.post(() -> fail(I18n.get(context, R.string.hk_ws_err_finish_takeover), error));
                     }
                 });
                 tx.apply();
                 motion.release();
             } catch (Exception error) {
                 workspaceTransition = motion;
-                fail("无法完成工作台进场", error);
+                fail(I18n.get(context, R.string.hk_ws_err_finish_enter), error);
             }
         });
     }
@@ -972,7 +974,7 @@ final class OneStepShell {
             }
             OneStepReflection.call(organizer, "applyTransaction", new Class<?>[]{wctClass}, wct);
             ui.post(() -> { if (accepting && request == session && binding == activityRequest.get()) ready.run(); });
-        } catch (Exception error) { fail("无法接管工作台窗口", error); }
+        } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_takeover_window), error); }
     }
 
     void rebindActivity(int taskId, Runnable ready) {
@@ -996,7 +998,7 @@ final class OneStepShell {
                     activityToken = null;
                 }
                 attachActivity(taskId, ready, request, binding, 0);
-            } catch (Exception error) { fail("无法重新连接工作台窗口", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_reconnect_window), error); }
         });
     }
 
@@ -1093,7 +1095,7 @@ final class OneStepShell {
                 if (host.borrowed) {
                     present(host, null, null);
                 } else if (host.initialized) acquire(host);
-            } catch (Exception error) { fail("无法调整应用窗口", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_resize_window), error); }
         });
     }
 
@@ -1133,7 +1135,7 @@ final class OneStepShell {
                 OneStepReflection.call(organizer, "applyTransaction", new Class<?>[]{wctClass}, wct);
                 reportFocused(host);
             }
-            catch (Exception error) { fail("无法聚焦应用窗口", error); }
+            catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_focus_window), error); }
         });
     }
 
@@ -1157,7 +1159,7 @@ final class OneStepShell {
                 // A previous transition must not reveal a desktop parked after collection.
                 for (ArrayList<SurfaceControl.Transaction> transactions : finishes.values())
                     for (SurfaceControl.Transaction tx : transactions) reattach(tx);
-            } catch (Exception error) { fail("无法切换桌面显示状态", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_toggle_home), error); }
         });
     }
 
@@ -1238,7 +1240,7 @@ final class OneStepShell {
                     present(host, null, null);
                 }
                 OneStepReflection.call(organizer, "applyTransaction", new Class<?>[]{wctClass}, wct);
-            } catch (Exception error) { fail("无法暂停或恢复应用窗口", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_pause_resume), error); }
         });
     }
 
@@ -1250,7 +1252,7 @@ final class OneStepShell {
             try {
                 updateLifecyclePolicy();
                 if (!hostVisible && workspaceTransition != null) cancelWorkspaceMotion();
-            } catch (Exception error) { fail("无法更新应用活跃状态", error); }
+            } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_update_active), error); }
         });
     }
 
@@ -1406,7 +1408,7 @@ final class OneStepShell {
             // The pane becomes ready after its presentation transaction commits.
         } catch (Exception error) {
             if (host.launchCookie != null || host.home() || host.replacement) launchFailed(host, error);
-            else fail("无法接管应用任务", error);
+            else fail(I18n.get(context, R.string.hk_ws_err_takeover_task), error);
         }
     }
 
@@ -1546,7 +1548,7 @@ final class OneStepShell {
                         }
                     }
                 }
-                catch (Exception error) { fail("无法连接应用画面", error); }
+                catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_connect_surface), error); }
             }
         }
     }
@@ -1588,7 +1590,7 @@ final class OneStepShell {
             }
             host.closing = true;
             restoreOne(host, () -> { if (listener != null) listener.onRemoved(host); }, 0);
-        } catch (Exception error) { fail("无法处理应用退出", error); }
+        } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_handle_exit), error); }
     }
 
     private boolean isWorkspaceEntryTransition(Object info, List<?> changes) throws Exception {
@@ -2107,7 +2109,7 @@ final class OneStepShell {
         if (covered == value) return;
         covered = value;
         try { updateLifecyclePolicy(); }
-        catch (Exception error) { fail("无法更新应用活跃状态", error); }
+        catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_update_active), error); }
         if (value && workspaceTransition != null) cancelWorkspaceMotion();
         int request = session;
         ui.post(() -> {

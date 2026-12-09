@@ -24,6 +24,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 
@@ -31,6 +32,7 @@ import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.notification.archive.NotificationArchive;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.divider.MaterialDivider;
@@ -66,7 +68,20 @@ public final class NotificationArchiveExportPageController {
             NotificationArchive.EVENT_UPDATE,
             NotificationArchive.EVENT_REMOVE
     };
-    private static final String[] EVENT_LABELS = {"新增", "更新", "移除"};
+    @StringRes
+    private static final int[] EVENT_LABEL_RES = {
+            R.string.nsl_archive_event_post,
+            R.string.nsl_archive_event_update,
+            R.string.nsl_archive_event_remove
+    };
+
+    private static String[] eventLabels() {
+        String[] result = new String[EVENT_LABEL_RES.length];
+        for (int i = 0; i < EVENT_LABEL_RES.length; i++) {
+            result[i] = I18n.get(EVENT_LABEL_RES[i]);
+        }
+        return result;
+    }
     private static final WeakHashMap<LinearLayout, NotificationArchiveExportPageController> CONTROLLERS =
             new WeakHashMap<>();
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(r -> {
@@ -132,20 +147,20 @@ public final class NotificationArchiveExportPageController {
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
 
-        count = text("筛选中", 12, activity.subtextColor());
+        count = text(I18n.get(R.string.nsl_export_filtering), 12, activity.subtextColor());
         toolbar.addView(count, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        exportButton = chip("导出并分享");
+        exportButton = chip(I18n.get(R.string.nsl_export_and_share));
         exportButton.setBackground(activity.roundRect(activity.primaryContainerColor(), 16));
         exportButton.setTextColor(activity.primaryDeepColor());
-        exportButton.setContentDescription("导出并分享");
+        exportButton.setContentDescription(I18n.get(R.string.nsl_export_and_share));
         activity.setTapClickListener(exportButton, v -> exportSelected());
         toolbar.addView(exportButton, PageViewUtils.wrapWrap());
         root.addView(toolbar, PageViewUtils.matchWrap());
 
         keywordInput = new EditText(activity);
-        keywordInput.setHint("通知标题或正文");
+        keywordInput.setHint(I18n.get(R.string.nsl_export_keyword_hint));
         keywordInput.setSingleLine(true);
         keywordInput.setInputType(InputType.TYPE_CLASS_TEXT);
         keywordInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -182,13 +197,13 @@ public final class NotificationArchiveExportPageController {
         LinearLayout filters = new LinearLayout(activity);
         filters.setOrientation(LinearLayout.HORIZONTAL);
         filters.setGravity(Gravity.CENTER_VERTICAL);
-        dateFilter = chip("今天");
+        dateFilter = chip(I18n.get(R.string.nsl_common_today));
         dateFilter.setMaxLines(1);
         dateFilter.setEllipsize(TextUtils.TruncateAt.END);
         activity.setTapClickListener(dateFilter, v -> showDatePicker());
         filters.addView(dateFilter, PageViewUtils.wrapWrap());
 
-        appFilter = chip("全部应用");
+        appFilter = chip(I18n.get(R.string.nsl_common_all_apps));
         appFilter.setMaxLines(1);
         appFilter.setEllipsize(TextUtils.TruncateAt.END);
         appFilter.setMaxWidth(activity.dp(180));
@@ -197,7 +212,7 @@ public final class NotificationArchiveExportPageController {
         filters.addView(appFilter, appLp);
         activity.setTapClickListener(appFilter, v -> showAppPicker());
 
-        statusFilter = chip("全部状态");
+        statusFilter = chip(I18n.get(R.string.nsl_export_all_statuses));
         statusFilter.setMaxLines(1);
         statusFilter.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams statusLp = PageViewUtils.wrapWrap();
@@ -215,13 +230,13 @@ public final class NotificationArchiveExportPageController {
 
         LinearLayout selectionBar = new LinearLayout(activity);
         selectionBar.setGravity(Gravity.CENTER_VERTICAL);
-        selectionCount = text("已选 0 条", 12, activity.subtextColor());
+        selectionCount = text(I18n.get(R.string.nsl_export_selected_count, 0), 12, activity.subtextColor());
         selectionBar.addView(selectionCount, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView selectAll = chip("全选");
+        TextView selectAll = chip(I18n.get(R.string.nsl_common_select_all));
         selectionBar.addView(selectAll, PageViewUtils.wrapWrap());
         activity.setTapClickListener(selectAll, v -> selectFilteredRows(false));
-        TextView invert = chip("反选");
+        TextView invert = chip(I18n.get(R.string.nsl_export_invert_selection));
         LinearLayout.LayoutParams invertLp = PageViewUtils.wrapWrap();
         invertLp.leftMargin = activity.dp(6);
         selectionBar.addView(invert, invertLp);
@@ -301,7 +316,7 @@ public final class NotificationArchiveExportPageController {
         resultList.removeAllViews();
         loadMoreButton = null;
         if (rows.isEmpty()) {
-            TextView empty = text("没有符合条件的通知", 14, activity.subtextColor());
+            TextView empty = text(I18n.get(R.string.nsl_export_empty), 14, activity.subtextColor());
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(activity.dp(12), activity.dp(28), activity.dp(12), activity.dp(28));
             resultList.addView(empty, PageViewUtils.matchWrap());
@@ -323,7 +338,7 @@ public final class NotificationArchiveExportPageController {
             item.setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8));
             CheckBox check = new CheckBox(activity);
             check.setButtonTintList(ColorStateList.valueOf(activity.primaryColor()));
-            check.setContentDescription("选择通知");
+            check.setContentDescription(I18n.get(R.string.nsl_export_select_notif_desc));
             check.setChecked(selectedRows.contains(row.id));
             check.setOnCheckedChangeListener((button, checked) -> {
                 if (checked) {
@@ -351,7 +366,7 @@ public final class NotificationArchiveExportPageController {
             resultList.addView(item, PageViewUtils.matchWrap());
         }
         if (hasMore) {
-            TextView more = chip("加载更多");
+            TextView more = chip(I18n.get(R.string.nsl_common_load_more));
             more.setGravity(Gravity.CENTER);
             activity.setTapClickListener(more, v -> loadMore());
             loadMoreButton = more;
@@ -397,10 +412,10 @@ public final class NotificationArchiveExportPageController {
 
     private void updateCount() {
         if (count != null) {
-            count.setText("匹配 " + totalCount + " 条 · 已选 " + selectedRows.size() + " 条");
+            count.setText(I18n.get(R.string.nsl_export_count_summary, totalCount, selectedRows.size()));
         }
         if (selectionCount != null) {
-            selectionCount.setText("已选 " + selectedRows.size() + " 条");
+            selectionCount.setText(I18n.get(R.string.nsl_export_selected_count, selectedRows.size()));
         }
     }
 
@@ -409,7 +424,7 @@ public final class NotificationArchiveExportPageController {
             return;
         }
         selectingFilteredRows = true;
-        selectionCount.setText("正在读取筛选结果…");
+        selectionCount.setText(I18n.get(R.string.nsl_export_reading_filtered));
         final int requestGeneration = generation;
         final String day = selectedDay;
         final String query = keyword.isEmpty() ? null : keyword;
@@ -464,7 +479,7 @@ public final class NotificationArchiveExportPageController {
             return;
         }
         if (selectedRows.isEmpty()) {
-            activity.showToast("请先勾选通知");
+            activity.showToast(I18n.get(R.string.nsl_export_select_first));
             return;
         }
         exporting = true;
@@ -485,13 +500,13 @@ public final class NotificationArchiveExportPageController {
                 List<NotificationArchive.Row> targetRows = resolveSelectedRows(
                         appContext, selectedIds, loadedSnapshot, packages, day, query, events);
                 if (targetRows.isEmpty()) {
-                    throw new IOException("未找到选中的通知记录");
+                    throw new IOException(I18n.get(R.string.nsl_export_not_found));
                 }
                 exportFile = writeExportJson(appContext, targetRows);
             } catch (Throwable error) {
                 errorMessage = error.getMessage();
                 if (TextUtils.isEmpty(errorMessage)) {
-                    errorMessage = "未知错误";
+                    errorMessage = I18n.get(R.string.nsl_common_unknown_error);
                 }
             }
             final File finalFile = exportFile;
@@ -503,7 +518,8 @@ public final class NotificationArchiveExportPageController {
                     return;
                 }
                 if (finalError != null || finalFile == null) {
-                    activity.showToast("导出失败：" + (finalError == null ? "未知错误" : finalError));
+                    activity.showToast(I18n.get(R.string.nsl_export_failed,
+                            finalError == null ? I18n.get(R.string.nsl_common_unknown_error) : finalError));
                     return;
                 }
                 shareExportFile(finalFile);
@@ -577,7 +593,7 @@ public final class NotificationArchiveExportPageController {
 
         File exportDir = new File(appContext.getCacheDir(), "exports");
         if (!exportDir.exists() && !exportDir.mkdirs()) {
-            throw new IOException("无法创建导出目录");
+            throw new IOException(I18n.get(R.string.nsl_export_mkdir_failed));
         }
         String fileName = "notification_archive_"
                 + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(now) + ".json";
@@ -599,12 +615,12 @@ public final class NotificationArchiveExportPageController {
         shareIntent.putExtra(Intent.EXTRA_SUBJECT, exportFile.getName());
         shareIntent.setClipData(ClipData.newRawUri(exportFile.getName(), uri));
         shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        Intent chooser = Intent.createChooser(shareIntent, "导出并分享");
+        Intent chooser = Intent.createChooser(shareIntent, I18n.get(R.string.nsl_export_and_share));
         chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             activity.startActivity(chooser);
         } catch (ActivityNotFoundException ignored) {
-            activity.showToast("未找到可分享的应用");
+            activity.showToast(I18n.get(R.string.nsl_export_no_share_app));
         }
     }
 
@@ -614,7 +630,7 @@ public final class NotificationArchiveExportPageController {
         }
         exportButton.setEnabled(!loading);
         exportButton.setAlpha(loading ? 0.6f : 1f);
-        exportButton.setText(loading ? "导出中…" : "导出并分享");
+        exportButton.setText(I18n.get(loading ? R.string.nsl_export_exporting : R.string.nsl_export_and_share));
     }
 
     private void showDatePicker() {
@@ -629,8 +645,12 @@ public final class NotificationArchiveExportPageController {
             }
         }
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("筛选日期")
-                .setItems(new String[]{"今天", "全部日期", "选择日期"}, (d, which) -> {
+                .setTitle(I18n.get(R.string.nsl_export_filter_date_title))
+                .setItems(new String[]{
+                        I18n.get(R.string.nsl_common_today),
+                        I18n.get(R.string.nsl_common_all_dates),
+                        I18n.get(R.string.nsl_export_pick_date)
+                }, (d, which) -> {
                     if (which == 0) {
                         selectedDay = today();
                     } else if (which == 1) {
@@ -653,9 +673,9 @@ public final class NotificationArchiveExportPageController {
     }
 
     private void updateDateLabel() {
-        dateFilter.setText(selectedDay == null ? "全部日期"
-                : today().equals(selectedDay) ? "今天" : selectedDay);
-        dateFilter.setContentDescription("筛选日期：" + dateFilter.getText());
+        dateFilter.setText(selectedDay == null ? I18n.get(R.string.nsl_common_all_dates)
+                : today().equals(selectedDay) ? I18n.get(R.string.nsl_common_today) : selectedDay);
+        dateFilter.setContentDescription(I18n.get(R.string.nsl_export_filter_date_desc, dateFilter.getText()));
     }
 
     private void showAppPicker() {
@@ -664,7 +684,7 @@ public final class NotificationArchiveExportPageController {
         }
         List<String> packages = new ArrayList<>(knownPackages);
         if (packages.isEmpty()) {
-            activity.showToast("暂无归档应用");
+            activity.showToast(I18n.get(R.string.nsl_export_no_archived_apps));
             return;
         }
         String[] labels = new String[packages.size()];
@@ -676,7 +696,7 @@ public final class NotificationArchiveExportPageController {
         }
         Set<String> pending = new LinkedHashSet<>(selectedPackages);
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("筛选应用")
+                .setTitle(I18n.get(R.string.nsl_archive_filter_apps_title))
                 .setMultiChoiceItems(labels, checked, (d, which, value) -> {
                     String packageName = packages.get(which);
                     if (value) {
@@ -685,13 +705,13 @@ public final class NotificationArchiveExportPageController {
                         pending.remove(packageName);
                     }
                 })
-                .setNeutralButton("全部", (d, which) -> {
+                .setNeutralButton(I18n.get(R.string.nsl_common_all), (d, which) -> {
                     selectedPackages.clear();
                     updateAppLabel();
                     reload();
                 })
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (d, which) -> {
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, which) -> {
                     selectedPackages.clear();
                     selectedPackages.addAll(pending);
                     updateAppLabel();
@@ -702,10 +722,10 @@ public final class NotificationArchiveExportPageController {
     }
 
     private void updateAppLabel() {
-        appFilter.setText(selectedPackages.isEmpty() ? "全部应用"
+        appFilter.setText(selectedPackages.isEmpty() ? I18n.get(R.string.nsl_common_all_apps)
                 : selectedPackages.size() == 1 ? appName(activity, selectedPackages.iterator().next())
-                : selectedPackages.size() + " 个应用");
-        appFilter.setContentDescription("筛选应用：" + appFilter.getText());
+                : I18n.get(R.string.nsl_export_apps_count, selectedPackages.size()));
+        appFilter.setContentDescription(I18n.get(R.string.nsl_archive_filter_apps_desc, appFilter.getText()));
     }
 
     private void showStatusPicker() {
@@ -715,16 +735,16 @@ public final class NotificationArchiveExportPageController {
         }
         Set<String> pending = new LinkedHashSet<>(selectedEvents);
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("筛选状态")
-                .setMultiChoiceItems(EVENT_LABELS, checked, (d, which, value) -> {
+                .setTitle(I18n.get(R.string.nsl_export_filter_status_title))
+                .setMultiChoiceItems(eventLabels(), checked, (d, which, value) -> {
                     if (value) {
                         pending.add(EVENT_TYPES[which]);
                     } else {
                         pending.remove(EVENT_TYPES[which]);
                     }
                 })
-                .setNegativeButton("取消", null)
-                .setPositiveButton("确定", (d, which) -> {
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, which) -> {
                     selectedEvents.clear();
                     selectedEvents.addAll(pending);
                     updateStatusLabel();
@@ -736,28 +756,29 @@ public final class NotificationArchiveExportPageController {
 
     private void updateStatusLabel() {
         if (selectedEvents.size() == EVENT_TYPES.length) {
-            statusFilter.setText("全部状态");
+            statusFilter.setText(I18n.get(R.string.nsl_export_all_statuses));
         } else if (selectedEvents.isEmpty()) {
-            statusFilter.setText("无状态");
+            statusFilter.setText(I18n.get(R.string.nsl_export_no_status));
         } else {
             StringBuilder sb = new StringBuilder();
+            String sep = I18n.get(R.string.nsl_export_status_separator);
             for (int i = 0; i < EVENT_TYPES.length; i++) {
                 if (selectedEvents.contains(EVENT_TYPES[i])) {
                     if (sb.length() > 0) {
-                        sb.append("、");
+                        sb.append(sep);
                     }
-                    sb.append(EVENT_LABELS[i]);
+                    sb.append(I18n.get(EVENT_LABEL_RES[i]));
                 }
             }
             statusFilter.setText(sb.toString());
         }
-        statusFilter.setContentDescription("筛选状态：" + statusFilter.getText());
+        statusFilter.setContentDescription(I18n.get(R.string.nsl_export_filter_status_desc, statusFilter.getText()));
         chipStyle(statusFilter, !selectedEvents.isEmpty());
     }
 
     private static String appName(Context context, String packageName) {
         if (TextUtils.isEmpty(packageName)) {
-            return "未知应用";
+            return I18n.get(R.string.nsl_common_unknown_app);
         }
         try {
             PackageManager pm = context.getPackageManager();

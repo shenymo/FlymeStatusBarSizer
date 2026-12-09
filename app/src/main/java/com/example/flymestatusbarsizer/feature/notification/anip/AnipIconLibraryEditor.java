@@ -25,6 +25,7 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -105,10 +106,10 @@ public final class AnipIconLibraryEditor {
         root.addView(buildUpdateRow(), activity.matchWrapWithTop(10));
         root.addView(buildSearchRow(), activity.matchWrapWithTop(10));
 
-        progress = statusText("正在读取图标库…", 24);
+        progress = statusText(I18n.get(R.string.nsl_anip_reading_library), 24);
         root.addView(progress, activity.matchWrapWithTop(12));
 
-        emptyHint = statusText("没有找到匹配的应用。", 16);
+        emptyHint = statusText(I18n.get(R.string.nsl_common_no_matching_apps), 16);
         emptyHint.setVisibility(View.GONE);
         root.addView(emptyHint, activity.matchWrapWithTop(12));
 
@@ -149,7 +150,7 @@ public final class AnipIconLibraryEditor {
 
         ImageView back = new ImageView(activity);
         back.setImageResource(R.drawable.ic_settings_back);
-        back.setContentDescription("返回");
+        back.setContentDescription(I18n.get(R.string.nsl_common_back));
         back.setScaleType(ImageView.ScaleType.CENTER);
         activity.setTapClickListener(back, v -> dismiss());
         row.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
@@ -157,7 +158,7 @@ public final class AnipIconLibraryEditor {
         LinearLayout heading = new LinearLayout(activity);
         heading.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(activity);
-        title.setText("通知图标库");
+        title.setText(I18n.get(R.string.nsl_anip_title));
         title.setTextColor(activity.textColor());
         title.setTextSize(20);
         title.setTypeface(null, Typeface.BOLD);
@@ -172,9 +173,7 @@ public final class AnipIconLibraryEditor {
 
     private View buildSummary() {
         TextView hint = new TextView(activity);
-        hint.setText("来自 ANIP（Android Notification Icon Project）的单色通知图标。"
-                + "已收录的应用会用这里的图标替换桌面图标；未收录的应用保持原来的做法。"
-                + "点击任意一行可以单独指定该应用用哪一种。");
+        hint.setText(I18n.get(R.string.nsl_anip_intro));
         hint.setTextColor(activity.subtextColor());
         hint.setTextSize(11);
         hint.setLineSpacing(activity.dp(3), 1f);
@@ -207,10 +206,10 @@ public final class AnipIconLibraryEditor {
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         buttons.setPadding(0, activity.dp(10), 0, 0);
-        updateButton = actionButton("检查更新", v -> checkForUpdate());
+        updateButton = actionButton(I18n.get(R.string.nsl_anip_check_update), v -> checkForUpdate());
         buttons.addView(updateButton, actionParams());
-        buttons.addView(actionButton("更新来源", v -> showSourceDialog()), actionParams());
-        buttons.addView(actionButton("删除图标库", v -> removeDownloadedBundle()), actionParams());
+        buttons.addView(actionButton(I18n.get(R.string.nsl_anip_update_source), v -> showSourceDialog()), actionParams());
+        buttons.addView(actionButton(I18n.get(R.string.nsl_anip_delete_library), v -> removeDownloadedBundle()), actionParams());
         box.addView(buttons);
         refreshUpdateStatus();
         return box;
@@ -238,20 +237,22 @@ public final class AnipIconLibraryEditor {
         if (updateStatus == null) {
             return;
         }
-        updateStatus.setText("图标库：" + AnipIconUpdater.describeInstalled(activity));
-        updateSourceHint.setText("更新来源：" + describeSource());
+        updateStatus.setText(I18n.get(R.string.nsl_anip_library_status_fmt, AnipIconUpdater.describeInstalled(activity)));
+        updateSourceHint.setText(I18n.get(R.string.nsl_anip_source_status_fmt, describeSource()));
     }
 
     private String describeSource() {
         int type = AnipIconUpdater.sourceType(activity);
         if (type == AnipRemoteSource.SOURCE_STATIC) {
             String base = AnipIconUpdater.baseUrl(activity);
-            return base == null || base.isEmpty() ? "自定义地址（未填写）" : "自定义地址 " + base;
+            return base == null || base.isEmpty()
+                    ? I18n.get(R.string.nsl_anip_source_custom_empty)
+                    : I18n.get(R.string.nsl_anip_source_custom_fmt, base);
         }
         if (type == AnipRemoteSource.SOURCE_GITHUB_DIRECT) {
-            return "GitHub 直连";
+            return I18n.get(R.string.nsl_anip_source_github_direct);
         }
-        return "GitHub 镜像";
+        return I18n.get(R.string.nsl_anip_source_github_mirror);
     }
 
     private void checkForUpdate() {
@@ -260,7 +261,7 @@ public final class AnipIconLibraryEditor {
         }
         updateRunning = true;
         updateButton.setEnabled(false);
-        updateStatus.setText("正在检查图标库更新…");
+        updateStatus.setText(I18n.get(R.string.nsl_anip_checking_update));
         loader.execute(() -> {
             final AnipIconUpdater.CheckResult result = AnipIconUpdater.check(activity);
             if (!result.success) {
@@ -280,7 +281,7 @@ public final class AnipIconLibraryEditor {
                 });
                 return;
             }
-            main.post(() -> updateStatus.setText("正在下载图标库 " + result.release.tag + "…"));
+            main.post(() -> updateStatus.setText(I18n.get(R.string.nsl_anip_downloading_fmt, result.release.tag)));
             final boolean ok = AnipIconUpdater.download(activity, result.release);
             main.post(() -> {
                 updateRunning = false;
@@ -294,9 +295,9 @@ public final class AnipIconLibraryEditor {
                     }
                     refreshUpdateStatus();
                     applyQuery("");
-                    activity.showToast("图标库已更新到 " + result.release.tag);
+                    activity.showToast(I18n.get(R.string.nsl_anip_updated_toast, result.release.tag));
                 } else {
-                    updateStatus.setText("更新失败：下载或校验未通过，已保留原有图标");
+                    updateStatus.setText(I18n.get(R.string.nsl_anip_update_failed));
                 }
             });
         });
@@ -306,26 +307,30 @@ public final class AnipIconLibraryEditor {
     private void removeDownloadedBundle() {
         // SystemUI may have completed its first-use download without a settings-app copy.
         new AlertDialog.Builder(activity)
-                .setTitle("删除已下载的图标库")
-                .setMessage("删除后通知图标会退回应用图标，直到再次下载。")
-                .setPositiveButton("删除", (dialog, which) -> {
+                .setTitle(I18n.get(R.string.nsl_anip_delete_dialog_title))
+                .setMessage(I18n.get(R.string.nsl_anip_delete_dialog_msg))
+                .setPositiveButton(I18n.get(R.string.nsl_common_delete), (dialog, which) -> {
                     AnipIconUpdater.removeDownloadedBundle(activity);
                     rules = new ArrayList<>(AnipIconLibrary.get().getRules());
                     refreshUpdateStatus();
                     applyQuery(query);
-                    activity.showToast("已删除图标库");
+                    activity.showToast(I18n.get(R.string.nsl_anip_deleted_toast));
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
                 .show();
     }
 
     private void showSourceDialog() {
         final int current = AnipIconUpdater.sourceType(activity);
-        final String[] labels = {"GitHub 镜像（推荐，国内可用）", "GitHub 直连", "自定义地址"};
+        final String[] labels = {
+                I18n.get(R.string.nsl_anip_source_github_mirror_rec),
+                I18n.get(R.string.nsl_anip_source_github_direct),
+                I18n.get(R.string.nsl_anip_source_custom)
+        };
         final int[] values = {AnipRemoteSource.SOURCE_GITHUB_PROXY,
                 AnipRemoteSource.SOURCE_GITHUB_DIRECT, AnipRemoteSource.SOURCE_STATIC};
         new AlertDialog.Builder(activity)
-                .setTitle("更新来源")
+                .setTitle(I18n.get(R.string.nsl_anip_update_source))
                 .setSingleChoiceItems(labels, indexOf(values, current), (dialog, which) -> {
                     activity.putIntSetting(SettingsStore.KEY_ANIP_SOURCE_TYPE, values[which]);
                     if (values[which] == AnipRemoteSource.SOURCE_STATIC) {
@@ -335,27 +340,27 @@ public final class AnipIconLibraryEditor {
                     }
                     dialog.dismiss();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
                 .show();
     }
 
     private void showBaseUrlDialog() {
         final EditText input = new EditText(activity);
-        input.setHint("https://你的地址/anip");
+        input.setHint(I18n.get(R.string.nsl_anip_custom_url_hint));
         input.setText(AnipIconUpdater.baseUrl(activity));
         input.setTextSize(13);
         int pad = activity.dp(16);
         input.setPadding(pad, pad, pad, pad);
         new AlertDialog.Builder(activity)
-                .setTitle("自定义地址")
-                .setMessage("填写提供 anip-release.json 的目录地址，必须是 https。")
+                .setTitle(I18n.get(R.string.nsl_anip_source_custom))
+                .setMessage(I18n.get(R.string.nsl_anip_custom_url_msg))
                 .setView(input)
-                .setPositiveButton("保存", (dialog, which) -> {
+                .setPositiveButton(I18n.get(R.string.nsl_common_save), (dialog, which) -> {
                     String value = input.getText() == null ? "" : input.getText().toString().trim();
                     activity.putStringSetting(SettingsStore.KEY_ANIP_BASE_URL, value);
                     refreshUpdateStatus();
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
                 .show();
     }
 
@@ -376,7 +381,7 @@ public final class AnipIconLibraryEditor {
         row.setPadding(activity.dp(12), 0, activity.dp(8), 0);
 
         search = new EditText(activity);
-        search.setHint("搜索应用名称或包名");
+        search.setHint(I18n.get(R.string.nsl_common_search_app_hint));
         search.setTextColor(activity.textColor());
         search.setHintTextColor(activity.subtextColor());
         search.setTextSize(14);
@@ -397,7 +402,7 @@ public final class AnipIconLibraryEditor {
 
         ImageView clear = new ImageView(activity);
         clear.setImageResource(R.drawable.ic_share_clear);
-        clear.setContentDescription("清空搜索");
+        clear.setContentDescription(I18n.get(R.string.nsl_common_clear_search));
         clear.setScaleType(ImageView.ScaleType.CENTER);
         activity.setTapClickListener(clear, v -> search.setText(""));
         row.addView(clear, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
@@ -446,8 +451,8 @@ public final class AnipIconLibraryEditor {
         }
         progress.setVisibility(View.GONE);
         emptyHint.setVisibility(View.VISIBLE);
-        summary.setText("无法读取图标库");
-        emptyHint.setText("无法读取内置的通知图标库，请重新安装模块后重试。");
+        summary.setText(I18n.get(R.string.nsl_anip_load_failed_summary));
+        emptyHint.setText(I18n.get(R.string.nsl_anip_load_failed_detail));
     }
 
     private void applyQuery(String value) {
@@ -469,7 +474,7 @@ public final class AnipIconLibraryEditor {
         if (loaded) {
             emptyHint.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
             if (filtered.isEmpty()) {
-                emptyHint.setText("没有找到匹配的应用。");
+                emptyHint.setText(I18n.get(R.string.nsl_common_no_matching_apps));
             }
         }
     }
@@ -487,16 +492,15 @@ public final class AnipIconLibraryEditor {
             }
         }
         StringBuilder text = new StringBuilder();
-        text.append("已收录 ").append(available).append(" 个应用");
+        text.append(I18n.get(R.string.nsl_anip_summary_covered, available));
         if (!overrides.isEmpty()) {
-            text.append(" · 单独指定 ").append(overrides.size()).append(" 个");
+            text.append(I18n.get(R.string.nsl_anip_summary_overrides, overrides.size()));
         }
         if (anipCount > 0 || appCount > 0) {
-            text.append(" · 强制 ANIP ").append(anipCount)
-                    .append(" / 强制应用图标 ").append(appCount);
+            text.append(I18n.get(R.string.nsl_anip_summary_forced, anipCount, appCount));
         }
         if (!anipEnabled) {
-            text.append("\n总开关当前关闭，图标库不会生效。");
+            text.append(I18n.get(R.string.nsl_anip_summary_disabled));
         }
         summary.setText(text.toString());
     }
@@ -534,12 +538,12 @@ public final class AnipIconLibraryEditor {
 
         activity.addDivider(box);
         int current = effectiveMode(rule.getPackageName());
-        addModeOption(box, rule, AnipIconMode.FOLLOW, "跟随总开关",
-                "总开关打开时使用 ANIP 图标，关闭时用应用图标。", current);
-        addModeOption(box, rule, AnipIconMode.ANIP, "始终用 ANIP 图标",
-                "这个应用固定使用图标库里的单色图标。", current);
-        addModeOption(box, rule, AnipIconMode.APPLICATION, "始终用应用图标",
-                "这个应用固定使用桌面图标，忽略图标库。", current);
+        addModeOption(box, rule, AnipIconMode.FOLLOW, I18n.get(R.string.nsl_anip_mode_follow),
+                I18n.get(R.string.nsl_anip_option_follow_sub), current);
+        addModeOption(box, rule, AnipIconMode.ANIP, I18n.get(R.string.nsl_anip_option_anip_title),
+                I18n.get(R.string.nsl_anip_option_anip_sub), current);
+        addModeOption(box, rule, AnipIconMode.APPLICATION, I18n.get(R.string.nsl_anip_option_app_title),
+                I18n.get(R.string.nsl_anip_option_app_sub), current);
 
         sheet.setContentView(box);
         sheet.show();
@@ -561,7 +565,8 @@ public final class AnipIconLibraryEditor {
                 mode == current ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 14));
 
         TextView title = new TextView(activity);
-        title.setText(titleText + (mode == current ? "（当前）" : ""));
+        title.setText(mode == current
+                ? I18n.get(R.string.nsl_anip_option_current, titleText) : titleText);
         title.setTextColor(modeColor(mode));
         title.setTextSize(15);
         row.addView(title);
@@ -678,11 +683,13 @@ public final class AnipIconLibraryEditor {
         private String statusText(int mode) {
             switch (mode) {
                 case AnipIconMode.ANIP:
-                    return "用 ANIP 图标";
+                    return I18n.get(R.string.nsl_anip_status_anip);
                 case AnipIconMode.APPLICATION:
-                    return "用应用图标";
+                    return I18n.get(R.string.nsl_anip_status_app);
                 default:
-                    return anipEnabled ? "跟随总开关 · 用 ANIP 图标" : "跟随总开关 · 用应用图标";
+                    return I18n.get(anipEnabled
+                            ? R.string.nsl_anip_status_follow_anip
+                            : R.string.nsl_anip_status_follow_app);
             }
         }
     }

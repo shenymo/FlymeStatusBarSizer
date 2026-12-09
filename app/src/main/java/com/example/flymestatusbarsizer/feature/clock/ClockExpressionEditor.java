@@ -1,7 +1,9 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.ClipData;
 import android.content.SharedPreferences;
@@ -40,12 +42,12 @@ public final class ClockExpressionEditor {
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addProfileSectionHeader(page, "时间格式编辑",
-                "可组合小时、分钟、秒、星期、AM/PM 和传统时段写法。单击启用或停用；左右滑动切换显示方式；长按拖动排序。");
+        activity.addProfileSectionHeader(page, I18n.get(activity, R.string.hk_ce_title),
+                I18n.get(activity, R.string.hk_ce_desc));
         ensureDragTouchSlop();
 
         TextView orderTitle = new TextView(activity);
-        orderTitle.setText("时间格式列表");
+        orderTitle.setText(I18n.get(activity, R.string.hk_ce_list_title));
         orderTitle.setTextColor(activity.primaryColor());
         orderTitle.setTextSize(15);
         orderTitle.setPadding(0, activity.dp(8), 0, 0);
@@ -66,13 +68,13 @@ public final class ClockExpressionEditor {
         renderEditor();
 
         activity.addDivider(page);
-        activity.addActionButtonRow(page, "应用当前格式",
-                "保存当前时间格式并立即刷新状态栏时钟。",
-                "应用", this::applyDraft);
+        activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_ce_apply_title),
+                I18n.get(activity, R.string.hk_ce_apply_desc),
+                I18n.get(activity, R.string.hk_common_apply), this::applyDraft);
         activity.addDivider(page);
-        activity.addActionButtonRow(page, "清空当前格式",
-                "清空后会关闭当前格式，时间项目的排序会保留。",
-                "清空", this::clearDraft);
+        activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_ce_clear_title),
+                I18n.get(activity, R.string.hk_ce_clear_desc),
+                I18n.get(activity, R.string.hk_ce_clear_btn), this::clearDraft);
         return page;
     }
 
@@ -142,7 +144,7 @@ public final class ClockExpressionEditor {
         RowTouchState touchState = new RowTouchState();
         TextView chip = new TextView(activity);
         chip.setText(getTokenLabel(token));
-        activity.addSearchItem(chip, getTokenLabel(token), "时间显示格式");
+        activity.addSearchItem(chip, getTokenLabel(token), I18n.get(activity, R.string.hk_ce_search_section));
         chip.setTextColor(enabled ? activity.textColor() : activity.subtextColor());
         chip.setTextSize(12);
         chip.setGravity(Gravity.CENTER);
@@ -326,7 +328,7 @@ public final class ClockExpressionEditor {
             return;
         }
         String format = buildFormat();
-        previewView.setText(TextUtils.isEmpty(format) ? "未设置" : format);
+        previewView.setText(TextUtils.isEmpty(format) ? I18n.get(activity, R.string.hk_ce_unset) : format);
     }
 
     private void scheduleRenderEditor() {
@@ -346,13 +348,15 @@ public final class ClockExpressionEditor {
         editor.apply();
         SettingsStore.notifyChanged(activity);
         activity.invalidatePreview();
-        activity.showToast(TextUtils.isEmpty(format) ? "已清空自定义时间格式" : "自定义时间格式已应用");
+        activity.showToast(I18n.get(activity, TextUtils.isEmpty(format)
+                ? R.string.hk_ce_cleared_toast
+                : R.string.hk_ce_applied_toast));
     }
 
     private void clearDraft() {
         enabledTokens.clear();
         renderEditor();
-        activity.showToast("当前格式已清空，点击应用后才会保存。");
+        activity.showToast(I18n.get(activity, R.string.hk_ce_clear_pending_toast));
     }
 
     private String buildFormat() {
@@ -599,19 +603,19 @@ public final class ClockExpressionEditor {
     }
 
     private String getTokenLabel(String token) {
-        if ("HH".equals(token)) return "24小时";
-        if ("H".equals(token)) return "24小时单数";
-        if ("hh".equals(token)) return "12小时";
-        if ("h".equals(token)) return "12小时单数";
-        if ("mm".equals(token)) return "分钟";
-        if ("ss".equals(token)) return "秒";
-        if ("week".equals(token)) return "星期";
-        if ("week_short".equals(token)) return "周";
-        if ("week_1".equals(token)) return "周简写";
+        if ("HH".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_hh24);
+        if ("H".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_h24);
+        if ("hh".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_hh12);
+        if ("h".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_h12);
+        if ("mm".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_mm);
+        if ("ss".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_ss);
+        if ("week".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_week);
+        if ("week_short".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_week_short);
+        if ("week_1".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_week_1);
         if ("ampm".equals(token)) return "AM/PM";
-        if ("period".equals(token)) return "时段词";
-        if ("branch".equals(token)) return "地支";
-        if ("branch_alias".equals(token)) return "传统别称";
+        if ("period".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_period);
+        if ("branch".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_branch);
+        if ("branch_alias".equals(token)) return I18n.get(activity, R.string.hk_ce_tok_branch_alias);
         return token;
     }
 

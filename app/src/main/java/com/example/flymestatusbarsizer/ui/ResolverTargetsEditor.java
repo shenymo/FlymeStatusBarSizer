@@ -3,38 +3,40 @@ package com.example.flymestatusbarsizer.ui;
 import android.content.Context;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.feature.openwith.OpenWithContentType;
+import com.example.flymestatusbarsizer.util.I18n;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
-/** Editor entry for ordinary Resolver ("打开方式") candidate apps by content type. */
+/** Editor entry for ordinary Resolver ("Open With") candidate apps by content type. */
 public final class ResolverTargetsEditor {
-    private static final TargetsEditorDialog.Config CONFIG = new TargetsEditorDialog.Config(
-            "打开方式管理",
-            "打开类型：",
-            "搜索应用或打开入口",
-            "搜索打开方式入口",
-            "正在扫描打开方式…",
-            "正在加载打开方式…",
-            "暂时无法加载打开方式\n已保存的设置仍保留",
-            "没有可用的打开方式\n可在更多中重新扫描",
-            "已保存，建议重启以生效",
-            "保存打开方式修改？",
-            "打开方式选项",
-            "保存后，将按当前顺序排列“打开方式”弹窗",
-            "打开方式使用说明",
-            "长按图标拖动，或点击入口调整位置、隐藏入口。已隐藏的入口可在“已隐藏”中恢复。\n\n"
-                    + "默认跟随系统排序，仅隐藏入口不会固定顺序。实际调整顺序会自动启用自定义排序。\n\n"
-                    + "未单独设置的类型沿用默认配置；仅作用于普通“打开方式”弹窗，不影响“分享面板”。\n\n"
-                    + "点击保存会立即写入所有类型的规则，实际过滤与排序在打开“打开方式”弹窗时执行。\n\n"
-                    + "若刚在 LSPosed 中启用本模块或“系统框架（android）”作用域，运行中的系统框架不会加载新 Hook，需重启手机后生效；Hook 已激活时，保存后重新打开“打开方式”弹窗即可生效。",
-            "打开入口",
-            "resolver-target",
-            "搜索应用或打开入口",
-            "打开方式开关"
-    );
+    private static TargetsEditorDialog.Config buildConfig() {
+        return new TargetsEditorDialog.Config(
+                I18n.get(R.string.nsl_resolver_title),
+                I18n.get(R.string.nsl_resolver_type_desc_prefix),
+                I18n.get(R.string.nsl_resolver_search_hint),
+                I18n.get(R.string.nsl_resolver_search_desc),
+                I18n.get(R.string.nsl_resolver_scanning),
+                I18n.get(R.string.nsl_resolver_loading),
+                I18n.get(R.string.nsl_resolver_scan_error),
+                I18n.get(R.string.nsl_resolver_no_targets),
+                I18n.get(R.string.nsl_resolver_save_toast),
+                I18n.get(R.string.nsl_resolver_exit_title),
+                I18n.get(R.string.nsl_resolver_more_title),
+                I18n.get(R.string.nsl_resolver_reorder_note),
+                I18n.get(R.string.nsl_resolver_help_title),
+                I18n.get(R.string.nsl_resolver_help_msg),
+                I18n.get(R.string.nsl_resolver_entry_fallback),
+                "resolver-target",
+                I18n.get(R.string.nsl_resolver_search_hint),
+                I18n.get(R.string.nsl_resolver_app_switch_suffix)
+        );
+    }
 
     private final MainActivity activity;
     private final ResolverTargetsUiApi.Provider provider;
@@ -54,7 +56,19 @@ public final class ResolverTargetsEditor {
         new TargetsEditorDialog(activity, scanner, new TargetsEditorDialog.DataSource() {
             @Override
             public List<ResolverTargetsUiApi.ContentType> getContentTypes(Context context) {
-                return provider.getContentTypes(context);
+                List<ResolverTargetsUiApi.ContentType> raw = provider.getContentTypes(context);
+                if (raw == null) return new ArrayList<>();
+                List<ResolverTargetsUiApi.ContentType> localized = new ArrayList<>(raw.size());
+                for (ResolverTargetsUiApi.ContentType ct : raw) {
+                    try {
+                        OpenWithContentType type = OpenWithContentType.valueOf(ct.id);
+                        String label = type.getLabel();
+                        localized.add(new ResolverTargetsUiApi.ContentType(ct.id, label, label, ct.isDefault));
+                    } catch (IllegalArgumentException ignored) {
+                        localized.add(ct);
+                    }
+                }
+                return localized;
             }
 
             @Override
@@ -91,6 +105,6 @@ public final class ResolverTargetsEditor {
             public void setReadManifestEntriesEnabled(Context context, boolean enabled) {
                 provider.setReadManifestEntriesEnabled(context, enabled);
             }
-        }, CONFIG).show();
+        }, buildConfig()).show();
     }
 }

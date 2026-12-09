@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.launcher.organizer;
 
 import com.example.flymestatusbarsizer.BuildConfig;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -41,7 +43,7 @@ public final class LauncherOrganizerProvider extends ContentProvider {
             int type = group.optInt("folderType", -1);
             if (type != -1) LauncherOrganizerLayout.folderSpan(type);
             String name = group.getString("name").trim();
-            if (name.isEmpty() || name.length() > 30 || !names.add(name)) throw new IllegalArgumentException("分类名称为空、过长或重复");
+            if (name.isEmpty() || name.length() > 30 || !names.add(name)) throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_invalid_group_name));
             group.put("name", name);
             JSONArray ids = group.getJSONArray("apps");
             List<String> list = new ArrayList<>();
@@ -66,10 +68,10 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 long age = System.currentTimeMillis() - prefs.getLong("time", 0);
                 String state = prefs.getString("state", "");
                 if (("pending".equals(state) || "running".equals(state)) && age < 120_000) {
-                    throw new IllegalStateException("上一项桌面操作尚未完成");
+                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_prev_op_running));
                 }
                 if (!"read".equals(arg) && !"apply".equals(arg) && !"sort_usage".equals(arg)) {
-                    throw new IllegalArgumentException("未知操作");
+                    throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unknown_action));
                 }
                 String id = UUID.randomUUID().toString();
                 JSONObject request = new JSONObject().put("id", id).put("action", arg)
@@ -77,17 +79,17 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 if (!prefs.edit().clear().putString("id", id).putString("state", "pending")
                         .putLong("time", System.currentTimeMillis())
                         .putString("request", request.toString()).commit()) {
-                    throw new IllegalStateException("无法保存桌面操作");
+                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_save_op));
                 }
                 result.putString("id", id);
             } else if ("take".equals(method)) {
                 if ("pending".equals(prefs.getString("state", ""))) {
                     if (System.currentTimeMillis() - prefs.getLong("time", 0) > 45_000) {
-                        prefs.edit().putString("state", "done").putString("error", "桌面连接超时，请重新操作").commit();
+                        prefs.edit().putString("state", "done").putString("error", I18n.get(R.string.nsl_organizer_err_connect_timeout)).commit();
                     } else {
                         result.putString("request", prefs.getString("request", ""));
                         if (!prefs.edit().putString("state", "running").commit()) {
-                            throw new IllegalStateException("无法领取桌面操作");
+                            throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_claim_op));
                         }
                     }
                 }
@@ -109,7 +111,7 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 if (!owner) throw new SecurityException("Only the module may cancel commands");
                 if (arg != null && arg.equals(prefs.getString("id", ""))
                         && "pending".equals(prefs.getString("state", ""))) {
-                    prefs.edit().putString("state", "done").putString("error", "桌面未响应").commit();
+                    prefs.edit().putString("state", "done").putString("error", I18n.get(R.string.nsl_organizer_err_no_response)).commit();
                 }
             } else {
                 throw new IllegalArgumentException("Unknown method");

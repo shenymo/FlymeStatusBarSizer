@@ -33,10 +33,12 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.tasks.RecentTaskCard;
 import com.example.flymestatusbarsizer.util.HapticFeedbackUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.util.ArrayList;
@@ -88,7 +90,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
     private final Runnable taskChanged = () -> scheduleCheck(100);
     private final Runnable clearTapHighlight = this::clearPaneTapHighlight;
     private final Runnable openingTimeout = () -> {
-        if (state == State.OPENING) fail("应用窗口未能就绪", new IllegalStateException("Task attach timed out"));
+        if (state == State.OPENING) fail(I18n.get(R.string.hk_ws_err_window_not_ready), new IllegalStateException("Task attach timed out"));
     };
     private final Runnable exitAnimationTimeout = () -> {
         if (state == State.CLOSING && (this.transitionHandoff || this.transitionAnimator != null)) close(false);
@@ -349,11 +351,11 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                                         SystemClock.uptimeMillis() + IME_HIDE_TIMEOUT_MS, 0);
                             } else startActivity(main, recent, fromLeft, success);
                         }
-                        catch (Exception error) { fail("无法打开应用工作台", error); }
+                        catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_open_workspace), error); }
                     });
                 } catch (Exception error) {
                     handler.post(() -> {
-                        if (state == State.OPENING && generation == request) fail("无法读取应用任务", error);
+                        if (state == State.OPENING && generation == request) fail(I18n.get(context, R.string.hk_ws_err_read_tasks), error);
                     });
                 }
             });
@@ -372,12 +374,12 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         long settledSince = OneHandedTaskHooks.imeBusy() ? 0 : (hiddenSince == 0 ? now : hiddenSince);
         if (settledSince != 0 && now - settledSince >= IME_SETTLE_MS) {
             try { startActivity(main, recent, fromLeft, success); }
-            catch (Exception error) { fail("无法打开应用工作台", error); }
+            catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_open_workspace), error); }
             return;
         }
         if (now >= deadline) {
             // No task surfaces or navigation locks have been acquired yet.
-            fail("输入法未能收起，请稍后重试", new IllegalStateException("Entry IME hide timed out"));
+            fail(I18n.get(context, R.string.hk_ws_err_ime_not_hidden), new IllegalStateException("Entry IME hide timed out"));
             return;
         }
         handler.postDelayed(() -> awaitEntryImeHidden(main, recent, fromLeft, success,
@@ -411,7 +413,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                         if (backdrop == null) open(recent, fromLeft, bounds, Insets.of(insets.left, insets.top, insets.right, insets.bottom));
                         else resizeWorkspace(bounds, insets);
                     }
-                    catch (Exception error) { fail("无法连接工作台窗口", error); }
+                    catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_connect_window), error); }
                 });
             }
 
@@ -495,7 +497,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             transitionBounds.set(bounds);
             OneStepStatusBar.setBackgroundOwned(true);
             try { activitySession.start(); }
-            catch (Exception error) { fail("无法打开工作台窗口", error); }
+            catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_open_window), error); }
         });
         scheduleCheck(300);
     }
@@ -1250,7 +1252,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         if (desktopSession != null && previous != null && previous.host != null
                 && previous.host.home() && previous.host.ready && !previous.host.closing) return;
         desktopBusy = true;
-        if (!reusableDesktop()) target.empty.setText("正在打开桌面…");
+        if (!reusableDesktop()) target.empty.setText(I18n.get(context, R.string.hk_ws_opening_home));
         swapTo(slot, () -> {
             hideDesktop(previous);
             if (reusableDesktop()) {
@@ -1265,7 +1267,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                     focusLoadedPane(target);
                     desktopBusy = false;
                     updateInput();
-                } catch (Exception error) { fail("无法恢复桌面窗口", error); }
+                } catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_restore_home), error); }
             } else {
                 // Only a lost HOME task needs a new connection and TaskView.
                 OneStepShell.Host stale = desktopHost;
@@ -1341,7 +1343,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         disconnectDesktop();
         desktopBusy = false;
         pane.showEmpty();
-        Toast.makeText(context, "暂时无法打开桌面，请稍后重试", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, I18n.get(context, R.string.hk_ws_cannot_open_home_retry), Toast.LENGTH_SHORT).show();
         pane.focusAfterLoad = null;
         focusActivePane();
         updateInput();
@@ -1371,7 +1373,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             desktopContainer.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
         try { host.obscure(new Rect(screenBounds)); }
-        catch (Exception error) { fail("无法隐藏桌面触摸区域", error); }
+        catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_hide_home_touch), error); }
     }
 
     private Pane paneForDesktop() {
@@ -1458,7 +1460,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             desktopHost.view.setAlpha(0f);
         }
         blockInput(true);
-        pane.empty.setText("正在打开应用…");
+        pane.empty.setText(I18n.get(context, R.string.hk_ws_opening_app));
         pane.empty.setVisibility(animation == null ? View.VISIBLE : View.GONE);
         try {
             pane.launchHost = shell.createLaunch(context, intent, animation,
@@ -1478,7 +1480,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                     pane.host.view.setAlpha(1f);
                 }
                 pane.empty.setVisibility(View.GONE);
-                Toast.makeText(context, "无法打开应用", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, I18n.get(context, R.string.hk_ws_cannot_open_app), Toast.LENGTH_SHORT).show();
                 updateInput();
             }
         }
@@ -1590,7 +1592,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             }
             inputRegionRefreshPending = false;
         } catch (Exception error) {
-            if (active()) handler.post(() -> fail("无法设置应用触摸区域", error));
+            if (active()) handler.post(() -> fail(I18n.get(context, R.string.hk_ws_err_set_touch_region), error));
             else OneStepFlowLog.w(TAG, "Cannot close task input regions", error);
         }
     }
@@ -2092,7 +2094,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                 && (landscapeWindow.isSlot(source.slot) || landscapeWindow.isSlot(slot))) {
             if (source.card.component == null || card.component == null
                     || !source.card.component.getPackageName().equals(card.component.getPackageName())) {
-                Toast.makeText(context, "这两个页面属于同一任务，请使用应用内返回", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, I18n.get(context, R.string.hk_ws_same_task_use_back), Toast.LENGTH_SHORT).show();
                 return;
             }
             moveTask(source, target, false);
@@ -2102,7 +2104,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             if (!source.card.component.getPackageName().equals(card.component.getPackageName())) {
                 // Activities sharing one task cannot be split into two TaskViews.
                 if (slot != mainSlot) {
-                    Toast.makeText(context, "这两个页面属于同一任务，无法同时分窗，请点击图标返回", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, I18n.get(context, R.string.hk_ws_same_task_no_split), Toast.LENGTH_SHORT).show();
                 } else if (source.slot != mainSlot) {
                     select(source.slot);
                     int request = generation;
@@ -2150,7 +2152,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             handler.post(() -> {
                 if (!active() || generation != request) return;
                 pane.replacing = false;
-                if (!success) Toast.makeText(context, "此页面无法直接恢复，请使用应用内返回", Toast.LENGTH_SHORT).show();
+                if (!success) Toast.makeText(context, I18n.get(context, R.string.hk_ws_cannot_restore_page), Toast.LENGTH_SHORT).show();
                 scheduleCheck(0);
                 updateInput();
             });
@@ -2384,7 +2386,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         if (!active()) return;
         boolean next = !OneHandedTaskHooks.workspaceAllowed(context, workspaceOwnerUserId);
         try { navigation.setLocked(entryStarted && !next, workspaceOwnerUserId); }
-        catch (Exception error) { fail("无法更新工作台导航状态", error); return; }
+        catch (Exception error) { fail(I18n.get(context, R.string.hk_ws_err_update_nav), error); return; }
         if (suspended == next) return;
         suspended = next;
         shell.setSuspended(next);
@@ -2598,7 +2600,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                 if (pane.host == null) showEmptyPane(pane);
                 else pane.empty.setVisibility(View.GONE);
                 focusActivePane();
-                Toast.makeText(context, "应用未能打开，请重试", Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, I18n.get(context, R.string.hk_ws_app_open_retry), Toast.LENGTH_SHORT).show();
                 if (landscapeWindow.isSlot(pane.slot)) relayoutPanes();
                 updateInput();
                 return;
@@ -2609,10 +2611,10 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                 pane.card = null;
                 pane.replacing = false;
                 showEmptyPane(pane);
-                if (state == State.OPENING) fail("无法打开应用窗口", new IllegalStateException("Initial task unavailable"));
+                if (state == State.OPENING) fail(I18n.get(context, R.string.hk_ws_err_open_app_window), new IllegalStateException("Initial task unavailable"));
                 else if (host.home()) desktopUnavailable(pane);
                 else {
-                    Toast.makeText(context, "暂时无法打开应用", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(context, I18n.get(context, R.string.hk_ws_temp_cannot_open_app), Toast.LENGTH_SHORT).show();
                     if (directlyInteractive(pane)) returnToPrevious(pane, generation);
                     if (landscapeWindow.isSlot(pane.slot)) relayoutPanes();
                     focusActivePane();
@@ -2995,7 +2997,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                         replacing = false;
                         manualLandscapeLoad = false;
                         recentApps.remove(next);
-                        Toast.makeText(context, "应用任务已结束", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(context, I18n.get(context, R.string.hk_ws_app_task_ended), Toast.LENGTH_SHORT).show();
                         if (host == null && directlyInteractive(this)) returnToPrevious(this, request);
                         if (landscapeWindow.isSlot(slot)) relayoutPanes();
                         updateInput();
@@ -3023,10 +3025,10 @@ final class OneStepWorkspace implements OneStepShell.Listener {
                         } else if (host != null && host != previous) {
                             OneStepShell.Host failed = host;
                             shell.release(failed, () -> onLaunchFailed(failed));
-                        } else if (state == State.OPENING) fail("无法创建应用窗口", error);
+                        } else if (state == State.OPENING) fail(I18n.get(context, R.string.hk_ws_err_create_app_window), error);
                         else {
                             OneStepFlowLog.w(TAG, "Cannot replace application", error);
-                            Toast.makeText(context, "暂时无法打开应用", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(context, I18n.get(context, R.string.hk_ws_temp_cannot_open_app), Toast.LENGTH_SHORT).show();
                             if (host == null && directlyInteractive(this)) returnToPrevious(this, request);
                             if (landscapeWindow.isSlot(slot)) relayoutPanes();
                             updateInput();
@@ -3082,7 +3084,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         void showEmpty() {
             empty.setText(landscapeWindow.isSlot(slot) ? landscapeWindow.emptyText() : "＋");
             empty.setContentDescription(landscapeWindow.isSlot(slot) ? landscapeWindow.emptyDescription()
-                    : "空白应用窗口，点击打开桌面，或长按上方应用图标拖入此处");
+                    : I18n.get(context, R.string.hk_ws_empty_pane_desc));
             empty.setVisibility(View.VISIBLE);
         }
 

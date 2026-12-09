@@ -3,6 +3,7 @@ package com.example.flymestatusbarsizer.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 
 import org.json.JSONArray;
@@ -45,7 +46,7 @@ public final class OnlineIconLibraryClient {
         try {
             JSONObject root = new JSONObject(request(context, "GET", url, null));
             JSONArray items = root.optJSONArray("items");
-            if (items == null) throw new IOException("在线库返回格式错误");
+            if (items == null) throw new IOException(I18n.get(R.string.ed_online_err_response_format));
             ArrayList<RemoteIcon> result = new ArrayList<>(items.length());
             for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.optJSONObject(i);
@@ -53,7 +54,7 @@ public final class OnlineIconLibraryClient {
             }
             return result;
         } catch (JSONException invalid) {
-            throw new IOException("在线库返回格式错误", invalid);
+            throw new IOException(I18n.get(R.string.ed_online_err_response_format), invalid);
         }
     }
 
@@ -66,7 +67,7 @@ public final class OnlineIconLibraryClient {
                     body.toString()));
             return parseItem(root.optJSONObject("item"), type);
         } catch (JSONException invalid) {
-            throw new IOException("在线库返回格式错误", invalid);
+            throw new IOException(I18n.get(R.string.ed_online_err_response_format), invalid);
         }
     }
 
@@ -77,7 +78,7 @@ public final class OnlineIconLibraryClient {
                     BASE_URL + "/v1/icons/" + encode(id) + "/like", null));
             return parseItem(root.optJSONObject("item"), root.optString("type", ""));
         } catch (JSONException invalid) {
-            throw new IOException("在线库返回格式错误", invalid);
+            throw new IOException(I18n.get(R.string.ed_online_err_response_format), invalid);
         }
     }
 
@@ -91,7 +92,7 @@ public final class OnlineIconLibraryClient {
                     BASE_URL + "/v1/icons/" + encode(id) + "/download", null));
             return Math.max(0, response.getInt("downloadCount"));
         } catch (JSONException invalid) {
-            throw new IOException("在线库下载统计响应格式错误", invalid);
+            throw new IOException(I18n.get(R.string.ed_online_err_download_stat_format), invalid);
         }
     }
 
@@ -122,13 +123,13 @@ public final class OnlineIconLibraryClient {
             String response = readLimited(code >= 400 ? connection.getErrorStream()
                     : connection.getInputStream());
             if (code < 200 || code >= 300) {
-                String detail = response == null || response.isBlank() ? "请求失败" : response;
-                throw new IOException("在线库请求失败（" + code + "）：" + detail);
+                String detail = response == null || response.isBlank() ? I18n.get(R.string.ed_online_err_request_failed_short) : response;
+                throw new IOException(I18n.get(R.string.ed_online_err_request_failed, code, detail));
             }
-            if (response == null) throw new IOException("在线库没有返回内容");
+            if (response == null) throw new IOException(I18n.get(R.string.ed_online_err_empty_response));
             return response;
         } catch (IllegalArgumentException invalid) {
-            throw new IOException("在线库地址无效", invalid);
+            throw new IOException(I18n.get(R.string.ed_online_err_invalid_url), invalid);
         } finally {
             if (connection != null) connection.disconnect();
         }
@@ -151,7 +152,7 @@ public final class OnlineIconLibraryClient {
             int read;
             while ((read = input.read(buffer)) != -1) {
                 total += read;
-                if (total > MAX_RESPONSE_BYTES) throw new IOException("在线库返回内容过大");
+                if (total > MAX_RESPONSE_BYTES) throw new IOException(I18n.get(R.string.ed_online_err_response_too_large));
                 output.write(buffer, 0, read);
             }
             return output.toString(StandardCharsets.UTF_8);
@@ -159,14 +160,14 @@ public final class OnlineIconLibraryClient {
     }
 
     private static RemoteIcon parseItem(JSONObject item, String expectedType) throws IOException {
-        if (item == null) throw new IOException("在线库返回图标为空");
+        if (item == null) throw new IOException(I18n.get(R.string.ed_online_err_empty_icon));
         String id = item.optString("id", "").trim();
         String type = item.optString("type", "").trim();
         String name = item.optString("name", "").trim();
         String payload = item.optString("payload", "");
         if (id.isEmpty() || name.isEmpty() || payload.isEmpty()
                 || (!expectedType.isEmpty() && !expectedType.equals(type))) {
-            throw new IOException("在线库图标数据无效");
+            throw new IOException(I18n.get(R.string.ed_online_err_invalid_icon_data));
         }
         return new RemoteIcon(id, type, name, payload, Math.max(0, item.optInt("likes", 0)),
                 item.optBoolean("liked", false), Math.max(0, item.optInt("downloadCount", 0)),

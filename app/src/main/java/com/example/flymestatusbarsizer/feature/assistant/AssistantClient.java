@@ -16,8 +16,10 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.widget.Toast;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 /** SystemUI owns this connection; the assistant never needs to start HOME. */
 final class AssistantClient implements SideGestureActions.Action {
@@ -104,7 +106,7 @@ final class AssistantClient implements SideGestureActions.Action {
     private void failed(long id) {
         if (id != request || success == null) return;
         success = null;
-        Toast.makeText(context, "负一屏暂不可用，请先从桌面打开一次", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, I18n.get(context, R.string.hk_assistant_unavailable), Toast.LENGTH_SHORT).show();
         disconnect();
         main.postDelayed(reconnect, 2000);
     }

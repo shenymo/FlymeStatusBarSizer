@@ -13,6 +13,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -44,6 +45,7 @@ public final class ModuleConfig {
     private static final Runnable CONFIG_CHANGE_DISPATCH_RUNNABLE = ModuleConfig::notifyConfigChanged;
 
     public boolean enabled = SettingsStore.DEFAULT_ENABLED;
+    public String appLanguage = SettingsStore.DEFAULT_APP_LANGUAGE;
     public boolean statusBarDoubleTapLockEnabled = SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
     public Set<String> hiddenStatusBarSlots = Collections.emptySet();
     public boolean notificationRulesEnabled = SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED;
@@ -622,7 +624,11 @@ public final class ModuleConfig {
     }
 
     public static void rememberSystemUiContext(Context context) {
-        if (context == null || systemUiContext != null) {
+        if (context == null) {
+            return;
+        }
+        I18n.initHost(context);
+        if (systemUiContext != null) {
             return;
         }
         systemUiContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
@@ -647,6 +653,9 @@ public final class ModuleConfig {
         }
         try {
             ModuleConfig config = new ModuleConfig();
+            config.appLanguage = SettingsStore.normalizeAppLanguage(
+                    SettingsStore.readString(prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
+            I18n.setLanguageOverride(config.appLanguage);
             config.shareTargetsEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_SHARE_TARGETS_ENABLED, SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED);
             config.shareTargetProfiles = ShareTargetProfiles.parse(

@@ -24,6 +24,9 @@ import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat;
 
 import androidx.core.graphics.PathParser;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlSerializer;
@@ -78,43 +81,43 @@ public final class RingerVectorXml {
             for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
                 if (event == XmlPullParser.START_TAG) {
                     String tag = parser.getName();
-                    if (!"".equals(parser.getNamespace())) throw new IllegalArgumentException("标签不支持命名空间：" + tag);
+                    if (!"".equals(parser.getNamespace())) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_no_namespace, tag));
                     Set<String> allowed = switch (tag) {
                         case "vector" -> Set.of("name", "width", "height", "viewportWidth", "viewportHeight", "alpha", "tint", "tintMode", "autoMirrored");
                         case "group" -> Set.of("name", "rotation", "pivotX", "pivotY", "scaleX", "scaleY", "translateX", "translateY");
                         case "path" -> Set.of("name", "pathData", "fillColor", "fillAlpha", "fillType", "strokeColor", "strokeAlpha", "strokeWidth", "strokeLineCap", "strokeLineJoin", "strokeMiterLimit", "trimPathStart", "trimPathEnd", "trimPathOffset");
                         case "clip-path" -> Set.of("name", "pathData", "fillType");
-                        default -> throw new IllegalArgumentException("不支持标签：" + tag);
+                        default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_unsupported_tag, tag));
                     };
                     for (int i = 0; i < parser.getAttributeCount(); i++) {
                         String name = parser.getAttributeName(i);
                         if (!ANDROID.equals(parser.getAttributeNamespace(i)) || !allowed.contains(name)) {
-                            throw new IllegalArgumentException("不支持属性：" + name);
+                            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_unsupported_attr, name));
                         }
                     }
                     if (root == null) {
-                        if (!"vector".equals(tag) || parser.getDepth() != 1) throw new IllegalArgumentException("根标签必须是 vector");
+                        if (!"vector".equals(tag) || parser.getDepth() != 1) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector));
                         width = number(parser, "viewportWidth", 0);
                         height = number(parser, "viewportHeight", 0);
-                        if (width <= 0 || height <= 0) throw new IllegalArgumentException("viewportWidth 和 viewportHeight 必须大于 0");
+                        if (width <= 0 || height <= 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_viewport_positive));
                         for (String dimension : new String[]{"width", "height"}) {
                             String value = attr(parser, dimension, "");
                             if (value.startsWith("@") || value.startsWith("?")) continue;
-                            if (!value.matches("[+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:dp|dip|px)")) throw new IllegalArgumentException(dimension + " 需填写正数及 dp 或 px 单位");
+                            if (!value.matches("[+]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:dp|dip|px)")) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_dimension_unit, dimension));
                             float size = Float.parseFloat(value.replaceAll("[a-z]", ""));
-                            if (!Float.isFinite(size) || size <= 0) throw new IllegalArgumentException(dimension + " 必须大于 0");
+                            if (!Float.isFinite(size) || size <= 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_positive, dimension));
                         }
                         alpha = unit(parser, "alpha", 1);
                         if (parser.getAttributeValue(ANDROID, "tint") != null) color(parser, "tint", Color.WHITE);
                         String mirrored = attr(parser, "autoMirrored", "false");
-                        if (!mirrored.equals("true") && !mirrored.equals("false")) throw new IllegalArgumentException("autoMirrored 需为 true 或 false");
+                        if (!mirrored.equals("true") && !mirrored.equals("false")) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_auto_mirrored));
                         String mode = attr(parser, "tintMode", "src_in");
-                        if (!Set.of("src_in", "src_over", "src_atop", "multiply", "screen", "add").contains(mode)) throw new IllegalArgumentException("不支持 tintMode：" + mode);
+                        if (!Set.of("src_in", "src_over", "src_atop", "multiply", "screen", "add").contains(mode)) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_tint_mode, mode));
                         root = new Group(new Matrix());
                         groups.push(root);
                     } else if (groups.isEmpty() || "vector".equals(tag)
                             || parser.getDepth() != groups.size() + 1) {
-                        throw new IllegalArgumentException("标签嵌套有误：" + tag);
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_nesting, tag));
                     } else if ("group".equals(tag)) {
                         float px = number(parser, "pivotX", 0), py = number(parser, "pivotY", 0);
                         Matrix matrix = new Matrix();
@@ -127,13 +130,13 @@ public final class RingerVectorXml {
                         groups.push(group);
                     } else {
                         String data = attr(parser, "pathData", "");
-                        if (data.isBlank() || !data.trim().matches("(?s)[Mm].*") || !data.matches("[MmZzLlHhVvCcSsQqTtAa0-9eE+.,\\s-]+")) throw new IllegalArgumentException("pathData 路径命令无效");
+                        if (data.isBlank() || !data.trim().matches("(?s)[Mm].*") || !data.matches("[MmZzLlHhVvCcSsQqTtAa0-9eE+.,\\s-]+")) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_path_data));
                         Path path = PathParser.createPathFromPathData(data);
                         String fillType = attr(parser, "fillType", "nonZero");
                         path.setFillType(switch (fillType) {
                             case "nonZero" -> Path.FillType.WINDING;
                             case "evenOdd" -> Path.FillType.EVEN_ODD;
-                            default -> throw new IllegalArgumentException("不支持 fillType：" + fillType);
+                            default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_fill_type, fillType));
                         });
                         if ("clip-path".equals(tag)) {
                             groups.peek().children.add(new Clip(path));
@@ -156,18 +159,18 @@ public final class RingerVectorXml {
                             int stroke = color(parser, "strokeColor", Color.TRANSPARENT);
                             float strokeWidth = number(parser, "strokeWidth", 0);
                             float miter = number(parser, "strokeMiterLimit", 4);
-                            if (strokeWidth < 0 || miter < 0) throw new IllegalArgumentException("描边宽度及斜接限制不能小于 0");
+                            if (strokeWidth < 0 || miter < 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_stroke_negative));
                             Paint.Cap cap = switch (attr(parser, "strokeLineCap", "butt")) {
                                 case "butt" -> Paint.Cap.BUTT;
                                 case "round" -> Paint.Cap.ROUND;
                                 case "square" -> Paint.Cap.SQUARE;
-                                default -> throw new IllegalArgumentException("strokeLineCap 无效");
+                                default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_line_cap));
                             };
                             Paint.Join join = switch (attr(parser, "strokeLineJoin", "miter")) {
                                 case "miter" -> Paint.Join.MITER;
                                 case "round" -> Paint.Join.ROUND;
                                 case "bevel" -> Paint.Join.BEVEL;
-                                default -> throw new IllegalArgumentException("strokeLineJoin 无效");
+                                default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_line_join));
                             };
                             groups.peek().children.add(new Shape(path,
                                     Color.alpha(fill) / 255f * unit(parser, "fillAlpha", 1),
@@ -178,18 +181,18 @@ public final class RingerVectorXml {
                 } else if (event == XmlPullParser.END_TAG) {
                     if ("group".equals(parser.getName()) || "vector".equals(parser.getName())) groups.pop();
                 } else if (event == XmlPullParser.TEXT && !parser.isWhitespace()) {
-                    throw new IllegalArgumentException("矢量标签中不能包含文本");
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_no_text));
                 }
             }
-            if (root == null || paths == 0) throw new IllegalArgumentException("请提供包含 path 的完整 vector XML");
+            if (root == null || paths == 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_incomplete_vector));
             RingerVectorXml result = new RingerVectorXml(root, width, height, alpha, xml);
             CACHE.put(cacheKey, result);
             return result;
         } catch (XmlPullParserException | IOException error) {
-            throw new IllegalArgumentException("XML 格式错误：" + error.getMessage(), error);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_format, error.getMessage()), error);
         } catch (RuntimeException error) {
             if (error instanceof IllegalArgumentException) throw error;
-            throw new IllegalArgumentException("路径或属性格式错误：" + error.getMessage(), error);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_path_or_attr, error.getMessage()), error);
         }
     }
 
@@ -202,13 +205,13 @@ public final class RingerVectorXml {
         String raw = attr(parser, name, Float.toString(fallback));
         if (raw.startsWith("@") || raw.startsWith("?")) return fallback;
         float value = Float.parseFloat(raw);
-        if (!Float.isFinite(value)) throw new IllegalArgumentException(name + " 必须为有限数值");
+        if (!Float.isFinite(value)) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_finite, name));
         return value;
     }
 
     private static float unit(XmlPullParser parser, String name, float fallback) {
         float value = number(parser, name, fallback);
-        if (value < 0 || value > 1) throw new IllegalArgumentException(name + " 需在 0 到 1 之间");
+        if (value < 0 || value > 1) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_unit_range, name));
         return value;
     }
 
@@ -216,7 +219,7 @@ public final class RingerVectorXml {
         String value = attr(parser, name, "");
         if (value.isEmpty()) return fallback;
         if (value.startsWith("@") || value.startsWith("?")) return fallback;
-        if (!value.matches("#[0-9a-fA-F]{3,8}")) throw new IllegalArgumentException(name + " 需填写 #RGB、#ARGB、#RRGGBB 或 #AARRGGBB");
+        if (!value.matches("#[0-9a-fA-F]{3,8}")) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_color_format, name));
         if (value.length() == 4 || value.length() == 5) {
             StringBuilder expanded = new StringBuilder("#");
             for (int i = 1; i < value.length(); i++) expanded.append(value.charAt(i)).append(value.charAt(i));
@@ -234,14 +237,14 @@ public final class RingerVectorXml {
             for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
                 if (event == XmlPullParser.START_TAG && root == null) root = parser.getName();
                 if (event == XmlPullParser.TEXT && !parser.isWhitespace()) {
-                    throw new IllegalArgumentException("矢量标签中不能包含文本");
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_no_text));
                 }
             }
             if (!"vector".equals(root) && !"animated-vector".equals(root)) {
-                throw new IllegalArgumentException("根标签必须是 vector 或 animated-vector");
+                throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector_or_animated));
             }
         } catch (XmlPullParserException | IOException error) {
-            throw new IllegalArgumentException("XML 格式错误：" + error.getMessage(), error);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_format, error.getMessage()), error);
         }
     }
 
@@ -375,11 +378,11 @@ public final class RingerVectorXml {
                             context, context.getResources(), parser, Xml.asAttributeSet(parser), null);
                     case "vector" -> VectorDrawableCompat.createFromXmlInner(
                             context.getResources(), parser, Xml.asAttributeSet(parser), null);
-                    default -> throw new IllegalArgumentException("根标签必须是 vector 或 animated-vector");
+                    default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_root_vector_or_animated));
                 };
                 return new NativeIcon(drawable, IconMetrics.resolveSignalBoxHeight(context, 1f));
             } catch (XmlPullParserException | IOException | RuntimeException error) {
-                throw new IllegalArgumentException("系统无法解析矢量资源：" + error.getMessage(), error);
+                throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_system_parse, error.getMessage()), error);
             }
         }
         return new VectorIcon(IconMetrics.resolveSignalBoxHeight(context, 1f), iconDrawingBounds());
@@ -414,7 +417,7 @@ public final class RingerVectorXml {
                             if (slash > 0) {
                                 int id = context.getResources().getIdentifier(reference.substring(slash + 1),
                                         reference.substring(0, slash), packageName);
-                                if (id == 0) throw new IllegalArgumentException("找不到资源引用：" + value);
+                                if (id == 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_res_not_found, value));
                                 value = (value.startsWith("?") ? "?" : "@")
                                         + "0x" + Integer.toHexString(id);
                             }

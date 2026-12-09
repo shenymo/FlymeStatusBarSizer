@@ -1,5 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 final class ClockDetailSystemStatusSnapshot {
     static final ClockDetailSystemStatusSnapshot EMPTY =
             new ClockDetailSystemStatusSnapshot(
@@ -8,9 +11,22 @@ final class ClockDetailSystemStatusSnapshot {
                             new MemoryRow("ZRAM", "-- / --", "--")
                     },
                     "--",
-                    "不可用",
                     "--",
-                    "不可用");
+                    "--",
+                    "--");
+
+    static String unavailableText() {
+        return I18n.get(R.string.hk_status_unavailable);
+    }
+
+    static boolean isUnavailable(String value) {
+        if (value == null) {
+            return true;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() || "--".equals(trimmed)
+                || unavailableText().equals(trimmed);
+    }
 
     final MemoryRow[] memoryRows;
     final String temperatureValue;
@@ -26,9 +42,9 @@ final class ClockDetailSystemStatusSnapshot {
             String estimatedFullCapacityValue) {
         this.memoryRows = sanitizeRows(memoryRows);
         this.temperatureValue = sanitize(temperatureValue, "--");
-        this.powerValue = sanitize(powerValue, "不可用");
+        this.powerValue = sanitize(powerValue, "--");
         this.remainingCapacityValue = sanitize(remainingCapacityValue, "--");
-        this.estimatedFullCapacityValue = sanitize(estimatedFullCapacityValue, "不可用");
+        this.estimatedFullCapacityValue = sanitize(estimatedFullCapacityValue, "--");
     }
 
     private static MemoryRow[] sanitizeRows(MemoryRow[] rows) {

@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.tasks.OneStepRecentTasks;
 import com.example.flymestatusbarsizer.feature.tasks.RecentTaskCard;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -66,7 +67,7 @@ final class OneStepRecentAppsBar {
         scroll = new HorizontalScrollView(context);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
-        scroll.setContentDescription("应用选择栏，点击切换主窗口，长按拖入任意窗口");
+        scroll.setContentDescription(I18n.get(context, R.string.hk_ws_app_bar_desc));
         GradientDrawable background = new GradientDrawable();
         background.setColor(0x80171c25);
         background.setCornerRadius(actions.dp(16));
@@ -90,7 +91,7 @@ final class OneStepRecentAppsBar {
                 actions.exitPaddingPx(), actions.exitPaddingPx());
         setModuleIcon(sideWindowsButton, R.drawable.ic_workspace_side_windows,
                 android.R.drawable.ic_menu_view);
-        styleButton(sideWindowsButton, "显示侧边窗口", actions::toggleSideWindows);
+        styleButton(sideWindowsButton, I18n.get(context, R.string.hk_ws_show_side_windows), actions::toggleSideWindows);
         toolbar.addView(sideWindowsButton, new LinearLayout.LayoutParams(
                 actions.iconSizePx(), actions.iconSizePx()));
 
@@ -104,7 +105,7 @@ final class OneStepRecentAppsBar {
                 actions.exitPaddingPx(), actions.exitPaddingPx());
         setModuleIcon(exitButton, R.drawable.ic_workspace_exit,
                 android.R.drawable.ic_menu_close_clear_cancel);
-        styleButton(exitButton, "退出工作台", actions::close);
+        styleButton(exitButton, I18n.get(context, R.string.hk_ws_exit), actions::close);
         toolbar.addView(exitButton, new LinearLayout.LayoutParams(
                 actions.iconSizePx(), actions.iconSizePx()));
         refresh();
@@ -133,7 +134,9 @@ final class OneStepRecentAppsBar {
         if (sideWindowsButton != null) {
             sideWindowsButton.setPadding(exitPadding, exitPadding, exitPadding, exitPadding);
             sideWindowsButton.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
-            String description = sideWindowsCollapsed ? "显示侧边窗口" : "隐藏侧边窗口";
+            String description = I18n.get(context, sideWindowsCollapsed
+                    ? R.string.hk_ws_show_side_windows
+                    : R.string.hk_ws_hide_side_windows);
             sideWindowsButton.setContentDescription(description);
             sideWindowsButton.setTooltipText(description);
         }
@@ -156,7 +159,9 @@ final class OneStepRecentAppsBar {
         if (sideWindowsButton == null) return;
         sideWindowsButton.setEnabled(enabled);
         sideWindowsButton.setAlpha(enabled ? 1f : 0.45f);
-        String description = collapsed ? "显示侧边窗口" : "隐藏侧边窗口";
+        String description = I18n.get(context, collapsed
+                ? R.string.hk_ws_show_side_windows
+                : R.string.hk_ws_hide_side_windows);
         sideWindowsButton.setContentDescription(description);
         sideWindowsButton.setTooltipText(description);
     }
@@ -246,8 +251,9 @@ final class OneStepRecentAppsBar {
             boolean hosted = actions.isHosted(card);
             icon.setAlpha(icon == actions.dragSource() ? 0.4f : hosted ? 0.65f : 1f);
             icon.setLongClickable(true);
-            icon.setContentDescription(card.description + (hosted ? "，已在工作台中" : "")
-                    + "，点击切换主窗口，长按拖入任意窗口");
+            icon.setContentDescription(I18n.get(context, hosted
+                    ? R.string.hk_ws_app_icon_hosted_desc
+                    : R.string.hk_ws_app_icon_desc, card.description));
         }
     }
 

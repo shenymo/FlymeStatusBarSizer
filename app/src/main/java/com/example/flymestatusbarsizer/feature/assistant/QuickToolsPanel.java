@@ -47,6 +47,7 @@ import com.airbnb.lottie.value.LottieValueCallback;
 import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.util.HapticFeedbackUtils;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -59,9 +60,9 @@ final class QuickToolsPanel {
     private static final String TITLE = "FlymeStatusBarSizer:QuickTools";
     private static volatile Object qsHost;
     private static final Map<String, Object> CREATED_TILES = new HashMap<>();
-    private static final String[] TOOL_DESCRIPTIONS = {
-            "Wi-Fi", "铃声模式", "蓝牙", "自动旋转",
-            "截图", "锁屏", "手电筒", "屏幕录制"
+    private static final int[] TOOL_DESCRIPTION_RES = {
+            R.string.hk_qt_wifi, R.string.hk_qt_ringer, R.string.hk_qt_bluetooth, R.string.hk_qt_auto_rotate,
+            R.string.hk_qt_screenshot, R.string.hk_qt_lock_screen, R.string.hk_qt_flashlight, R.string.hk_qt_screen_record
     };
     private static QuickToolsPanel instance;
 
@@ -245,8 +246,8 @@ final class QuickToolsPanel {
         private final RectF volumeCard = new RectF();
         private final RectF volumeTrack = new RectF();
         private final RectF[] mediaButtons = new RectF[5];
-        private final RectF[] buttons = new RectF[TOOL_DESCRIPTIONS.length];
-        private final Drawable[] buttonIcons = new Drawable[TOOL_DESCRIPTIONS.length];
+        private final RectF[] buttons = new RectF[TOOL_DESCRIPTION_RES.length];
+        private final Drawable[] buttonIcons = new Drawable[TOOL_DESCRIPTION_RES.length];
         private final Drawable ringerNormalIcon;
         private final Drawable ringerVibrateIcon;
         private final Drawable ringerSilentIcon;
@@ -362,7 +363,7 @@ final class QuickToolsPanel {
             volumeHandler = new Handler(volumeThread.getLooper());
             setFocusable(false);
             darkMode = isNightMode(getResources().getConfiguration());
-            setContentDescription("快捷工具，亮度、音量、上一曲、播放暂停、下一曲、增加音量、减小音量、Wi-Fi、铃声模式、蓝牙、旋转、截图、锁屏、手电筒、录屏");
+            setContentDescription(I18n.get(context, R.string.hk_qt_content_desc));
             setElevation(dp(7));
             updateBackground();
             for (int i = 0; i < buttons.length; i++) buttons[i] = new RectF();
@@ -514,10 +515,9 @@ final class QuickToolsPanel {
             brightnessAuto = systemInt(Settings.System.SCREEN_BRIGHTNESS_MODE,
                     Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
                     == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC;
-            setContentDescription("快捷工具，亮度、自动亮度"
-                    + (brightnessAuto ? "开启" : "关闭")
-                    + "、音量、上一曲、播放暂停、下一曲、增加音量、减小音量"
-                    + "、Wi-Fi、铃声模式、蓝牙、旋转、截图、锁屏、手电筒、录屏");
+            setContentDescription(I18n.get(context, brightnessAuto
+                    ? R.string.hk_qt_content_desc_auto_on
+                    : R.string.hk_qt_content_desc_auto_off));
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -1198,7 +1198,7 @@ final class QuickToolsPanel {
                             try {
                                 takeScreenshot();
                             } catch (Throwable t) {
-                                AssistantHooks.warn("Quick tool failed: " + TOOL_DESCRIPTIONS[index], t);
+                                AssistantHooks.warn("Quick tool failed: " + I18n.get(context, TOOL_DESCRIPTION_RES[index]), t);
                             }
                         }, 260L);
                         return;
@@ -1208,7 +1208,7 @@ final class QuickToolsPanel {
                     default: return;
                 }
             } catch (Throwable t) {
-                AssistantHooks.warn("Quick tool failed: " + TOOL_DESCRIPTIONS[index], t);
+                AssistantHooks.warn("Quick tool failed: " + I18n.get(context, TOOL_DESCRIPTION_RES[index]), t);
                 return;
             }
             refreshState();

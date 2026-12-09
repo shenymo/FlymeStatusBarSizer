@@ -21,12 +21,19 @@ public final class AboutPageController {
     }
 
     public static void bind(MainActivity activity, LinearLayout root) {
-        LinearLayout appGroup = addGroup(activity, root, "应用入口");
+        LinearLayout appGroup = addGroup(activity, root, activity.getString(R.string.app_settings_group));
+        addClickableRow(activity, appGroup,
+                activity.getString(R.string.app_language_title),
+                activity.currentAppLanguageLabel(),
+                activity::showAppLanguageDialog);
+        addDivider(activity, appGroup);
+
         LinearLayout appRow = new LinearLayout(activity);
         appRow.setGravity(Gravity.CENTER_VERTICAL);
         appRow.setMinimumHeight(PageViewUtils.dp(activity, 56));
         appRow.setPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(12));
-        TextView appTitle = buildText(activity, "隐藏桌面应用图标", 16, activity.textColor());
+        String hideIconLabel = activity.getString(R.string.about_hide_launcher_icon);
+        TextView appTitle = buildText(activity, hideIconLabel, 16, activity.textColor());
         appRow.addView(appTitle, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -50,44 +57,49 @@ public final class AboutPageController {
             } catch (IllegalArgumentException | SecurityException e) {
                 button.setChecked(packageManager.getComponentEnabledSetting(launcher)
                         == PackageManager.COMPONENT_ENABLED_STATE_DISABLED);
-                activity.showToast("桌面图标设置失败");
+                activity.showToast(activity.getString(R.string.about_hide_launcher_icon_failed));
             }
         });
         activity.setTapClickListener(appRow, v -> toggle.setChecked(!toggle.isChecked()));
         appRow.addView(toggle, PageViewUtils.wrapWrap());
-        activity.addSearchItem(appRow, "隐藏桌面应用图标", null);
+        activity.addSearchItem(appRow, hideIconLabel, null);
         appGroup.addView(appRow, PageViewUtils.matchWrap());
 
-        LinearLayout linksGroup = addGroup(activity, root, "项目与交流");
-        addClickableRow(activity, linksGroup, "GitHub", "开源项目主页与源码",
+        LinearLayout linksGroup = addGroup(activity, root, activity.getString(R.string.about_group_links));
+        addClickableRow(activity, linksGroup, "GitHub", activity.getString(R.string.about_github_desc),
                 () -> activity.openExternalLink(activity.githubUrl()));
         addDivider(activity, linksGroup);
-        addClickableRow(activity, linksGroup, "QQ群", activity.qqGroupNumber(),
+        addClickableRow(activity, linksGroup, activity.getString(R.string.about_qq_group), activity.qqGroupNumber(),
                 () -> activity.openExternalLink(activity.qqGroupUrl()));
         addDivider(activity, linksGroup);
-        addClickableRow(activity, linksGroup, "QQ频道", "FlymeBarSizer",
+        addClickableRow(activity, linksGroup, activity.getString(R.string.about_qq_channel), "FlymeBarSizer",
                 () -> activity.openExternalLink(activity.qqChannelUrl()));
 
-        LinearLayout versionGroup = addGroup(activity, root, "版本");
-        addValueRow(activity, versionGroup, "当前版本", BuildConfig.VERSION_NAME);
+        LinearLayout versionGroup = addGroup(activity, root, activity.getString(R.string.about_group_version));
+        addValueRow(activity, versionGroup, activity.getString(R.string.about_current_version), BuildConfig.VERSION_NAME);
         addDivider(activity, versionGroup);
-        addClickableRow(activity, versionGroup, "检查更新", "获取最新版本更新", activity::checkForUpdatesManually);
+        addClickableRow(activity, versionGroup,
+                activity.getString(R.string.about_check_updates),
+                activity.getString(R.string.about_check_updates_desc),
+                activity::checkForUpdatesManually);
         addDivider(activity, versionGroup);
-        addClickableRow(activity, versionGroup, "版本与适用范围", "查看适配系统及支持功能",
+        addClickableRow(activity, versionGroup,
+                activity.getString(R.string.about_version_and_scope),
+                activity.getString(R.string.about_version_and_scope_desc),
                 () -> activity.openPage(MainActivity.Page.ABOUT_DETAILS));
     }
 
     public static void bindDetails(MainActivity activity, LinearLayout root) {
-        LinearLayout versionGroup = addGroup(activity, root, "版本信息");
-        addValueRow(activity, versionGroup, "当前版本", BuildConfig.VERSION_NAME);
+        LinearLayout versionGroup = addGroup(activity, root, activity.getString(R.string.about_group_version_info));
+        addValueRow(activity, versionGroup, activity.getString(R.string.about_current_version), BuildConfig.VERSION_NAME);
         addDivider(activity, versionGroup);
-        addValueRow(activity, versionGroup, "构建日期", BuildConfig.BUILD_DATE);
+        addValueRow(activity, versionGroup, activity.getString(R.string.about_build_date), BuildConfig.BUILD_DATE);
 
-        LinearLayout scopeGroup = addGroup(activity, root, "适用范围");
+        LinearLayout scopeGroup = addGroup(activity, root, activity.getString(R.string.about_group_scope));
         TextView scope = buildText(activity, activity.supportedScopesSummary(), 14,
                 activity.subtextColor());
         scope.setPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(16));
-        activity.addSearchItem(scope, "适用范围", activity.supportedScopesSummary());
+        activity.addSearchItem(scope, activity.getString(R.string.about_group_scope), activity.supportedScopesSummary());
         scopeGroup.addView(scope, PageViewUtils.matchWrap());
     }
 

@@ -13,6 +13,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
@@ -20,6 +21,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -48,9 +50,9 @@ public final class VectorIconLibraryController {
         row.setMinimumHeight(activity.dp(60));
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(activity, "矢量图标编辑器", 15);
+        TextView title = text(activity, I18n.get(R.string.ed_vec_editor_title), 15);
         labels.addView(title);
-        TextView subtitle = text(activity, "粘贴代码、修改属性并保存到图标库", 12);
+        TextView subtitle = text(activity, I18n.get(R.string.ed_vec_editor_subtitle), 12);
         subtitle.setTextColor(activity.subtextColor());
         labels.addView(subtitle);
         row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
@@ -68,30 +70,36 @@ public final class VectorIconLibraryController {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), 0);
         RadioGroup target = new RadioGroup(activity);
-        RadioButton vibrate = radio("震动图标库", 1);
-        RadioButton silent = radio("静音图标库", 2);
-        RadioButton battery = radio("电池图标库", 3);
-        RadioButton bluetooth = radio("蓝牙图标包", 4);
-        RadioButton alarm = radio("闹钟图标库", 5);
+        RadioButton vibrate = radio(I18n.get(R.string.ed_vec_lib_vibrate), 1);
+        RadioButton silent = radio(I18n.get(R.string.ed_vec_lib_silent), 2);
+        RadioButton battery = radio(I18n.get(R.string.ed_vec_lib_battery), 3);
+        RadioButton bluetooth = radio(I18n.get(R.string.ed_bt_pack_title), 4);
+        RadioButton alarm = radio(I18n.get(R.string.ed_vec_lib_alarm), 5);
         target.addView(vibrate); target.addView(silent); target.addView(battery);
         target.addView(bluetooth); target.addView(alarm); target.check(1);
         content.addView(target);
         RadioGroup mode = new RadioGroup(activity);
-        RadioButton create = radio("新建图标", 10);
-        RadioButton replace = radio("覆盖已有图标", 11);
+        RadioButton create = radio(I18n.get(R.string.ed_new_icon_title), 10);
+        RadioButton replace = radio(I18n.get(R.string.ed_vec_overwrite_existing), 11);
         mode.addView(create); mode.addView(replace); mode.check(10);
         content.addView(mode);
         EditText name = new EditText(activity);
-        name.setHint("图标名称");
-        name.setContentDescription("图标名称");
+        name.setHint(I18n.get(R.string.ed_icon_name_hint));
+        name.setContentDescription(I18n.get(R.string.ed_icon_name_hint));
         name.setTextColor(activity.textColor());
         name.setHintTextColor(activity.subtextColor());
         name.setSingleLine(true);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        name.setText("自定义矢量图标");
+        name.setText(I18n.get(R.string.ed_custom_vector_icon));
         content.addView(name);
-        Spinner entrySpinner = spinner(new String[]{"新建条目"});
-        Spinner layerSpinner = spinner(new String[]{"外壳", "电芯", "空电量背景", "充电", "快充"});
+        Spinner entrySpinner = spinner(new String[]{I18n.get(R.string.ed_vec_new_entry)});
+        Spinner layerSpinner = spinner(new String[]{
+                I18n.get(R.string.ed_bat_layer_shell),
+                I18n.get(R.string.ed_bat_layer_fill),
+                I18n.get(R.string.ed_bat_layer_background),
+                I18n.get(R.string.ed_bat_layer_charging),
+                I18n.get(R.string.ed_bat_layer_quick_charging)
+        });
         content.addView(entrySpinner);
         content.addView(layerSpinner);
         layerSpinner.setVisibility(View.GONE);
@@ -99,10 +107,10 @@ public final class VectorIconLibraryController {
         List<BatteryIconLibrary.Entry> batteryEntries = new ArrayList<>();
         List<BluetoothIconLibrary.Pack> bluetoothPacks = new ArrayList<>();
         String[] states = new String[BluetoothIconState.values().length];
-        for (BluetoothIconState state : BluetoothIconState.values()) states[state.ordinal()] = state.title;
+        for (BluetoothIconState state : BluetoothIconState.values()) states[state.ordinal()] = state.title();
         Spinner bluetoothState = spinner(states);
         content.addView(bluetoothState);
-        TextView addBluetoothPack = text(activity, "添加图标包", 14);
+        TextView addBluetoothPack = text(activity, I18n.get(R.string.ed_add_icon_pack), 14);
         addBluetoothPack.setGravity(Gravity.CENTER);
         addBluetoothPack.setMinHeight(activity.dp(48));
         addBluetoothPack.setTextColor(activity.primaryColor());
@@ -121,13 +129,13 @@ public final class VectorIconLibraryController {
             if (isBattery) {
                 batteryEntries.clear();
                 for (BatteryIconLibrary.Entry item : BatteryIconLibrary.load(activity.prefs()).entries) {
-                    batteryEntries.add(item); labels.add(item.pack().name);
+                    batteryEntries.add(item); labels.add(item.displayName());
                 }
             } else if (target.getCheckedRadioButtonId() == 4) {
                 bluetoothPacks.clear();
                 for (BluetoothIconLibrary.Pack pack : BluetoothIconLibrary.load(activity.prefs(), activity).packs()) {
                     if (!pack.builtIn()) {
-                        bluetoothPacks.add(pack); labels.add(pack.name());
+                        bluetoothPacks.add(pack); labels.add(pack.displayName());
                     }
                 }
             } else {
@@ -142,11 +150,11 @@ public final class VectorIconLibraryController {
                 }
             }
             addBluetoothPack.setVisibility(isBluetooth && bluetoothPacks.isEmpty() ? View.VISIBLE : View.GONE);
-            if (labels.isEmpty()) labels.add(isBluetooth ? "请先添加图标包"
-                    : isBattery ? "请选择电池图标包" : "没有可覆盖图标");
+            boolean hasEntries = !labels.isEmpty();
+            if (!hasEntries) labels.add(isBluetooth ? I18n.get(R.string.ed_add_pack_first)
+                    : isBattery ? I18n.get(R.string.ed_select_bat_pack) : I18n.get(R.string.ed_no_overwrite_icon));
             setSpinnerItems(entrySpinner, labels);
-            replace.setEnabled(isBluetooth ? !bluetoothPacks.isEmpty() : !labels.isEmpty() && !(labels.size() == 1
-                    && (labels.get(0).startsWith("没有") || labels.get(0).startsWith("请选择"))));
+            replace.setEnabled(isBluetooth ? !bluetoothPacks.isEmpty() : hasEntries);
             if (!replace.isEnabled() && mode.getCheckedRadioButtonId() == 11) mode.check(10);
         };
         activity.setTapClickListener(addBluetoothPack, v -> BluetoothIconLibraryEditor.createPack(activity, pack -> {
@@ -158,8 +166,9 @@ public final class VectorIconLibraryController {
         target.setOnCheckedChangeListener((group, checkedId) -> refreshOptions.run());
         mode.setOnCheckedChangeListener((group, checkedId) -> refreshOptions.run());
         refreshOptions.run();
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("保存到图标库")
-                .setView(content).setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_save_to_icon_library))
+                .setView(content).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> saveDocument(
                 dialog, target, mode, name, entrySpinner, layerSpinner, ringerEntries,
@@ -172,16 +181,18 @@ public final class VectorIconLibraryController {
             List<BluetoothIconLibrary.Pack> bluetoothPacks, Spinner bluetoothState, boolean confirmed) {
         String title = name.getText().toString().trim();
         boolean isBluetooth = target.getCheckedRadioButtonId() == 4;
-        if (!isBluetooth && title.isEmpty()) { name.setError("请输入图标名称"); return; }
-        if (isBluetooth && bluetoothPacks.isEmpty()) { activity.showToast("请先添加图标包"); return; }
+        if (!isBluetooth && title.isEmpty()) { name.setError(I18n.get(R.string.ed_enter_icon_name)); return; }
+        if (isBluetooth && bluetoothPacks.isEmpty()) { activity.showToast(I18n.get(R.string.ed_add_pack_first)); return; }
         boolean replacing = isBluetooth || mode.getCheckedRadioButtonId() == 11;
         if (replacing && !confirmed) {
-            AlertDialog confirm = new AlertDialog.Builder(activity).setTitle("确认覆盖？")
-                    .setMessage(isBluetooth ? "替换「" + bluetoothPacks.get(entrySpinner.getSelectedItemPosition()).name()
-                            + "」中的「" + BluetoothIconState.values()[bluetoothState.getSelectedItemPosition()].title + "」图标？"
-                            : "保存后会替换所选图标的内容。")
-                    .setNegativeButton("取消", null)
-                    .setPositiveButton("覆盖", (d, which) -> saveDocument(dialog, target, mode, name,
+            AlertDialog confirm = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_confirm_overwrite_title))
+                    .setMessage(isBluetooth
+                            ? I18n.get(R.string.ed_bt_overwrite_msg,
+                                    bluetoothPacks.get(entrySpinner.getSelectedItemPosition()).displayName(),
+                                    BluetoothIconState.values()[bluetoothState.getSelectedItemPosition()].title())
+                            : I18n.get(R.string.ed_overwrite_icon_msg))
+                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.ed_overwrite), (d, which) -> saveDocument(dialog, target, mode, name,
                             entrySpinner, layerSpinner, ringerEntries, batteryEntries,
                             bluetoothPacks, bluetoothState, true)).create();
             showAlert(confirm);
@@ -231,7 +242,7 @@ public final class VectorIconLibraryController {
             }
             dialog.dismiss();
             onSaved.run();
-            activity.showToast(isBluetooth ? "已保存到图标包" : "已保存到图标库");
+            activity.showToast(isBluetooth ? I18n.get(R.string.ed_saved_to_pack) : I18n.get(R.string.ed_saved_to_library));
         } catch (IllegalArgumentException | JSONException error) {
             if (isBluetooth) activity.showToast(error.getMessage());
             else name.setError(error.getMessage());
@@ -244,16 +255,16 @@ public final class VectorIconLibraryController {
     }
 
     private void ensureRingerName(RingerIconLibrary library, String name, String ownId) {
-        if (name.equals("内置矢量图标") || library.entries.stream()
+        if (name.equals(I18n.get(R.string.ed_builtin_vector_icon)) || library.entries.stream()
                 .anyMatch(item -> !item.id().equals(ownId) && item.name().equals(name))) {
-            throw new IllegalArgumentException("同名图标已存在，请换一个名称");
+            throw new IllegalArgumentException(I18n.get(R.string.ed_icon_name_exists));
         }
     }
 
     private void ensureBatteryName(BatteryIconLibrary library, String name, String ownId) {
         if (library.entries.stream().anyMatch(item -> !item.id().equals(ownId)
-                && item.pack().name.equals(name))) {
-            throw new IllegalArgumentException("同名图标包已存在，请换一个名称");
+                && (item.pack().name.equals(name) || item.displayName().equals(name)))) {
+            throw new IllegalArgumentException(I18n.get(R.string.ed_pack_name_exists_choose_another));
         }
     }
 

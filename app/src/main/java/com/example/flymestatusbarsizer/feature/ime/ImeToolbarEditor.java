@@ -4,6 +4,7 @@ import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.RemoteSettingsSync;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.ClipData;
 import android.inputmethodservice.InputMethodService;
@@ -55,12 +56,13 @@ public final class ImeToolbarEditor {
         LinearLayout details = new LinearLayout(activity);
         details.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addActionButtonRow(details, "输入法作用域",
-                "管理已启用输入法的作用域。",
-                "管理", this::showImeScopes);
+        activity.addActionButtonRow(details, I18n.get(activity, R.string.hk_ime_scope_title),
+                I18n.get(activity, R.string.hk_ime_scope_desc),
+                I18n.get(activity, R.string.hk_common_manage), this::showImeScopes);
         activity.addDivider(details);
-        MaterialSwitch expansionSwitch = activity.addSwitchRow(details, "拓展栏",
-                "在主工具栏上方显示文字栏。",
+        MaterialSwitch expansionSwitch = activity.addSwitchRow(details,
+                I18n.get(activity, R.string.hk_ime_expansion_title),
+                I18n.get(activity, R.string.hk_ime_expansion_desc),
                 SettingsStore.KEY_IME_CONTROL_BAR_EXPANSION_ENABLED,
                 SettingsStore.DEFAULT_IME_CONTROL_BAR_EXPANSION_ENABLED,
                 (buttonView, isChecked) -> {
@@ -81,20 +83,20 @@ public final class ImeToolbarEditor {
         activity.addDivider(details);
         LinearLayout appearanceContent = new LinearLayout(activity);
         appearanceContent.setOrientation(LinearLayout.VERTICAL);
-        activity.addApplySliderRow(appearanceContent, "图标大小",
+        activity.addApplySliderRow(appearanceContent, I18n.get(activity, R.string.hk_ime_icon_size),
                 null,
                 SettingsStore.KEY_IME_CONTROL_BAR_ICON_SCALE_PERCENT,
                 SettingsStore.DEFAULT_IME_CONTROL_BAR_ICON_SCALE_PERCENT,
                 60, 180, "%");
         activity.addDivider(appearanceContent);
-        activity.addApplySliderRow(appearanceContent, "图标透明度",
-                "调整工具栏图标透明度。",
+        activity.addApplySliderRow(appearanceContent, I18n.get(activity, R.string.hk_ime_icon_alpha),
+                I18n.get(activity, R.string.hk_ime_icon_alpha_desc),
                 SettingsStore.KEY_IME_CONTROL_BAR_ICON_ALPHA_PERCENT,
                 SettingsStore.DEFAULT_IME_CONTROL_BAR_ICON_ALPHA_PERCENT,
                 10, 100, "%");
         activity.addDivider(appearanceContent);
-        activity.addApplyPositionOffsetSliderRow(appearanceContent, "工具栏上下位置",
-                "正数上移，负数下移。",
+        activity.addApplyPositionOffsetSliderRow(appearanceContent, I18n.get(activity, R.string.hk_ime_y_offset),
+                I18n.get(activity, R.string.hk_ime_y_offset_desc),
                 SettingsStore.KEY_IME_CONTROL_BAR_Y_OFFSET_DP,
                 SettingsStore.DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP * 10);
         appearanceContent.setVisibility(View.GONE);
@@ -105,7 +107,7 @@ public final class ImeToolbarEditor {
         appearanceHeader.setMinimumHeight(activity.dp(52));
         appearanceHeader.setPadding(activity.dp(4), activity.dp(8), activity.dp(4), activity.dp(8));
         TextView appearanceTitle = new TextView(activity);
-        appearanceTitle.setText("工具栏外观");
+        appearanceTitle.setText(I18n.get(activity, R.string.hk_ime_appearance_title));
         appearanceTitle.setTextColor(activity.textColor());
         appearanceTitle.setTextSize(16);
         appearanceTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -117,13 +119,14 @@ public final class ImeToolbarEditor {
         appearanceArrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         appearanceHeader.addView(appearanceArrow, new LinearLayout.LayoutParams(
                 activity.dp(24), activity.dp(24)));
-        appearanceHeader.setContentDescription("工具栏外观，已收起，点击展开");
+        appearanceHeader.setContentDescription(I18n.get(activity, R.string.hk_ime_appearance_collapsed_desc));
         activity.setTapClickListener(appearanceHeader, v -> {
             boolean expand = appearanceContent.getVisibility() != View.VISIBLE;
             appearanceContent.setVisibility(expand ? View.VISIBLE : View.GONE);
             appearanceArrow.setRotation(expand ? 0f : -90f);
-            appearanceHeader.setContentDescription("工具栏外观，"
-                    + (expand ? "已展开，点击收起" : "已收起，点击展开"));
+            appearanceHeader.setContentDescription(I18n.get(activity, expand
+                    ? R.string.hk_ime_appearance_expanded_desc
+                    : R.string.hk_ime_appearance_collapsed_desc));
         });
         details.addView(appearanceHeader, activity.matchWrap());
         details.addView(appearanceContent, activity.matchWrap());
@@ -134,12 +137,12 @@ public final class ImeToolbarEditor {
         LinearLayout details = new LinearLayout(activity);
         details.setOrientation(LinearLayout.VERTICAL);
 
-        activity.addActionButtonRow(details, "电话服务作用域",
-                "管理短信验证码自动复制使用的电话服务作用域。",
-                "管理", this::showPhoneScope);
+        activity.addActionButtonRow(details, I18n.get(activity, R.string.hk_ime_phone_scope_title),
+                I18n.get(activity, R.string.hk_ime_phone_scope_desc),
+                I18n.get(activity, R.string.hk_common_manage), this::showPhoneScope);
         activity.addDivider(details);
-        activity.addSwitchRow(details, "验证码自动复制",
-                "识别短信验证码后自动复制到系统剪贴板。",
+        activity.addSwitchRow(details, I18n.get(activity, R.string.hk_ime_otp_title),
+                I18n.get(activity, R.string.hk_ime_otp_desc),
                 SettingsStore.KEY_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED,
                 SettingsStore.DEFAULT_IME_VERIFICATION_CODE_AUTO_COPY_ENABLED);
         return details;
@@ -154,7 +157,9 @@ public final class ImeToolbarEditor {
     }
 
     private void showScopeDialog(boolean phoneOnly) {
-        activity.showToast(phoneOnly ? "正在读取电话服务作用域…" : "正在读取输入法作用域…");
+        activity.showToast(I18n.get(activity, phoneOnly
+                ? R.string.hk_ime_loading_phone_scope
+                : R.string.hk_ime_loading_ime_scope));
         new Thread(() -> {
             Set<String> enabledScope = RemoteSettingsSync.readEnabledScope();
             List<InputMethodInfo> inputMethods = new ArrayList<>();
@@ -173,18 +178,18 @@ public final class ImeToolbarEditor {
     private void renderScopes(List<InputMethodInfo> inputMethods, Set<String> enabledScope,
             boolean phoneOnly) {
         if (enabledScope == null) {
-            activity.showToast("无法连接 LSPosed 服务，请确认模块已启用后重试");
+            activity.showToast(I18n.get(activity, R.string.hk_ime_lsposed_unavailable));
             return;
         }
         if (!phoneOnly && inputMethods.isEmpty()) {
-            activity.showToast("系统没有已启用的输入法");
+            activity.showToast(I18n.get(activity, R.string.hk_ime_no_enabled_ime));
             return;
         }
         LinearLayout list = new LinearLayout(activity);
         list.setOrientation(LinearLayout.VERTICAL);
         Set<String> displayedPackages = new HashSet<>();
         if (phoneOnly && displayedPackages.add(PHONE_PACKAGE)) {
-            addScopeCheckbox(list, "电话服务（短信验证码自动复制）", PHONE_PACKAGE,
+            addScopeCheckbox(list, I18n.get(activity, R.string.hk_ime_phone_scope_item), PHONE_PACKAGE,
                     enabledScope.contains(PHONE_PACKAGE));
         }
         for (InputMethodInfo inputMethod : inputMethods) {
@@ -199,9 +204,11 @@ public final class ImeToolbarEditor {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(list);
         new android.app.AlertDialog.Builder(activity)
-                .setTitle(phoneOnly ? "电话服务作用域" : "输入法作用域")
+                .setTitle(I18n.get(activity, phoneOnly
+                        ? R.string.hk_ime_phone_scope_title
+                        : R.string.hk_ime_scope_title))
                 .setView(scroll)
-                .setPositiveButton("完成", null)
+                .setPositiveButton(I18n.get(activity, R.string.hk_common_done), null)
                 .show();
     }
 
@@ -222,7 +229,7 @@ public final class ImeToolbarEditor {
                                 activity.runOnUiThread(() -> {
                                     button.setEnabled(true);
                                     button.setChecked(true);
-                                    activity.showToast("已添加作用域");
+                                    activity.showToast(I18n.get(activity, R.string.hk_ime_scope_added));
                                 });
                             }
 
@@ -231,14 +238,14 @@ public final class ImeToolbarEditor {
                                 activity.runOnUiThread(() -> {
                                     button.setEnabled(true);
                                     button.setChecked(false);
-                                    activity.showToast("添加失败：" + message);
+                                    activity.showToast(I18n.get(activity, R.string.hk_ime_scope_add_failed, message));
                                 });
                             }
                         });
             } else {
                 RemoteSettingsSync.removeScope(List.of(packageName));
                 button.setEnabled(true);
-                activity.showToast("已移除作用域");
+                activity.showToast(I18n.get(activity, R.string.hk_ime_scope_removed));
             }
         });
         list.addView(checkbox, activity.matchWrap());
@@ -274,7 +281,7 @@ public final class ImeToolbarEditor {
         textSlotSection = new LinearLayout(activity);
         textSlotSection.setOrientation(LinearLayout.VERTICAL);
         TextView textSlotTitle = new TextView(activity);
-        textSlotTitle.setText("拓展栏槽位");
+        textSlotTitle.setText(I18n.get(activity, R.string.hk_ime_expansion_slots));
         textSlotTitle.setTextColor(activity.subtextColor());
         textSlotTitle.setTextSize(13);
         textSlotTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -286,7 +293,7 @@ public final class ImeToolbarEditor {
         buttonContainer.addView(textSlotSection, activity.matchWrapWithTop(8));
 
         TextView buttonSlotTitle = new TextView(activity);
-        buttonSlotTitle.setText("主工具栏槽位");
+        buttonSlotTitle.setText(I18n.get(activity, R.string.hk_ime_main_slots));
         buttonSlotTitle.setTextColor(activity.subtextColor());
         buttonSlotTitle.setTextSize(13);
         buttonSlotTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -307,7 +314,7 @@ public final class ImeToolbarEditor {
         actionRow.addView(applyStateView, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        applyButton = activity.filledButton("应用", activity.primaryColor(), android.graphics.Color.WHITE);
+        applyButton = activity.filledButton(I18n.get(activity, R.string.hk_common_apply), activity.primaryColor(), android.graphics.Color.WHITE);
         activity.setTapClickListener(applyButton, v -> applyConfig());
         actionRow.addView(applyButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -341,7 +348,7 @@ public final class ImeToolbarEditor {
         }
         if (poolButtons.isEmpty()) {
             TextView empty = new TextView(activity);
-            empty.setText("所有按钮都已放入上下栏。");
+            empty.setText(I18n.get(activity, R.string.hk_ime_pool_empty));
             empty.setTextColor(activity.subtextColor());
             empty.setTextSize(13);
             empty.setGravity(Gravity.CENTER);
@@ -377,7 +384,7 @@ public final class ImeToolbarEditor {
     private TextView buildPoolItem(String button) {
         TextView item = new TextView(activity);
         item.setText(ImeToolbarSpec.getButtonLabel(button));
-        activity.addSearchItem(item, ImeToolbarSpec.getButtonLabel(button), "输入法工具栏按钮");
+        activity.addSearchItem(item, ImeToolbarSpec.getButtonLabel(button), I18n.get(activity, R.string.hk_ime_search_button));
         item.setTextColor(activity.textColor());
         item.setTextSize(14);
         item.setGravity(Gravity.CENTER);
@@ -443,12 +450,14 @@ public final class ImeToolbarEditor {
         slot.setOnDragListener((target, event) -> handleSlotDrag(target, event, textRow));
         if (!TextUtils.isEmpty(button) && !covered) {
             activity.addSearchItem(slot, ImeToolbarSpec.getButtonLabel(button),
-                    textRow ? "输入法工具栏文字内容" : "输入法工具栏按钮");
+                    I18n.get(activity, textRow ? R.string.hk_ime_search_text : R.string.hk_ime_search_button));
             slot.setOnLongClickListener(v -> startDrag(v, button, slotIndex, textRow));
         }
 
         TextView label = new TextView(activity);
-        label.setText(covered ? "占用" : (TextUtils.isEmpty(button) ? "空槽" : ImeToolbarSpec.getButtonLabel(button)));
+        label.setText(covered ? I18n.get(activity, R.string.hk_ime_slot_occupied)
+                : (TextUtils.isEmpty(button) ? I18n.get(activity, R.string.hk_ime_slot_empty)
+                        : ImeToolbarSpec.getButtonLabel(button)));
         label.setTextColor((TextUtils.isEmpty(button) && !covered) ? activity.subtextColor() : activity.textColor());
         label.setTextSize((TextUtils.isEmpty(button) && !covered) ? 11 : 13);
         label.setGravity(Gravity.CENTER);
@@ -706,7 +715,9 @@ public final class ImeToolbarEditor {
     private void syncApplyState() {
         boolean changed = hasPendingChanges();
         if (applyStateView != null) {
-        applyStateView.setText(changed ? "有未应用的修改" : "当前修改已应用");
+            applyStateView.setText(I18n.get(activity, changed
+                    ? R.string.hk_ime_pending_changes
+                    : R.string.hk_ime_changes_applied));
             applyStateView.setTextColor(changed ? activity.primaryColor() : activity.subtextColor());
         }
         if (applyButton != null) {
@@ -717,12 +728,12 @@ public final class ImeToolbarEditor {
 
     private void applyConfig() {
         if (!hasPendingChanges()) {
-            activity.showToast("没有新的输入法按钮改动");
+            activity.showToast(I18n.get(activity, R.string.hk_ime_no_new_changes));
             return;
         }
         saveConfig();
         syncApplyState();
-        activity.showToast("输入法按钮布局已应用");
+        activity.showToast(I18n.get(activity, R.string.hk_ime_layout_applied));
     }
 
     private void saveConfig() {

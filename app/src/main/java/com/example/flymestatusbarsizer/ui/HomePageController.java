@@ -3,6 +3,7 @@ package com.example.flymestatusbarsizer.ui;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
@@ -35,7 +36,7 @@ public final class HomePageController {
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         titleCol.addView(title, PageViewUtils.matchWrap());
 
-        TextView subtitle = text(activity, "状态栏与系统界面设置", 13, activity.subtextColor());
+        TextView subtitle = text(activity, I18n.get(R.string.core_home_subtitle), 13, activity.subtextColor());
         titleCol.addView(subtitle, PageViewUtils.matchWrapWithTop(activity, 2));
 
         header.addView(titleCol, new LinearLayout.LayoutParams(0,
@@ -58,7 +59,7 @@ public final class HomePageController {
         ImageView donate = new ImageView(activity);
         donate.setImageResource(R.drawable.ic_donate_copy);
         donate.setColorFilter(activity.primaryColor());
-        donate.setContentDescription("捐赠支持");
+        donate.setContentDescription(I18n.get(R.string.core_home_donate_cd));
         donate.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         donate.setPadding(activity.dp(10), activity.dp(10), activity.dp(10), activity.dp(10));
         donateCard.addView(donate, new android.widget.FrameLayout.LayoutParams(
@@ -74,22 +75,29 @@ public final class HomePageController {
         content.addView(buildRestartCard(activity),
                 PageViewUtils.matchWrapWithTop(activity, 10));
 
-        LinearLayout personal = addGroup(activity, content, "功能设置");
-        addEntry(activity, personal, "状态栏图标与电池", "电池、状态栏图标、通知图标与移动网络",
+        LinearLayout personal = addGroup(activity, content, I18n.get(R.string.core_home_group_features));
+        addEntry(activity, personal, I18n.get(R.string.core_page_icons_battery_title),
+                I18n.get(R.string.core_home_entry_icons_battery_summary),
                 R.drawable.ic_settings_battery, MainActivity.Page.ICONS_BATTERY);
-        addEntry(activity, personal, "时间与网速", "实时网速、时间格式、时钟交互与锁屏大时钟",
+        addEntry(activity, personal, I18n.get(R.string.core_page_time_network_title),
+                I18n.get(R.string.core_home_entry_time_network_summary),
                 R.drawable.ic_settings_clock, MainActivity.Page.TIME_NETWORK);
-        addEntry(activity, personal, "系统外观", "摄像头挖孔、图标颜色、桌面整理与系统界面外观",
+        addEntry(activity, personal, I18n.get(R.string.core_page_system_appearance_title),
+                I18n.get(R.string.core_home_entry_system_appearance_summary),
                 R.drawable.ic_settings_appearance, MainActivity.Page.SYSTEM_APPEARANCE);
-        addEntry(activity, personal, "手势与系统交互", "侧边手势、单手模式、MBack、小窗与最近任务",
+        addEntry(activity, personal, I18n.get(R.string.core_page_system_interaction_title),
+                I18n.get(R.string.core_home_entry_system_interaction_summary),
                 R.drawable.ic_settings_interaction, MainActivity.Page.SYSTEM_INTERACTION);
 
-        LinearLayout tools = addGroup(activity, content, "工具与支持");
-        addEntry(activity, tools, "通知归档", "按日期、包名与关键词浏览通知记录",
+        LinearLayout tools = addGroup(activity, content, I18n.get(R.string.core_home_group_tools));
+        addEntry(activity, tools, I18n.get(R.string.core_page_notification_archive_title),
+                I18n.get(R.string.core_home_entry_notification_archive_summary),
                 R.drawable.ic_settings_archive, MainActivity.Page.NOTIFICATION_ARCHIVE);
-        addEntry(activity, tools, "工具与调试", "配置备份与恢复、性能日志与调试工具",
+        addEntry(activity, tools, I18n.get(R.string.core_page_advanced_debug_title),
+                I18n.get(R.string.core_home_entry_advanced_debug_summary),
                 R.drawable.ic_settings_tune, MainActivity.Page.ADVANCED_DEBUG);
-        addEntry(activity, tools, "关于与支持", "版本信息、开源地址、适用范围与交流",
+        addEntry(activity, tools, I18n.get(R.string.core_page_about_title),
+                I18n.get(R.string.core_home_entry_about_summary),
                 R.drawable.ic_settings_info, MainActivity.Page.ABOUT);
     }
 
@@ -97,7 +105,8 @@ public final class HomePageController {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         activity.bindRestartCardContent(content);
-        View card = activity.buildSectionCard("快速重启", "配置更新后重启对应应用使修改生效", content);
+        View card = activity.buildSectionCard(I18n.get(R.string.core_home_quick_restart_title),
+                I18n.get(R.string.core_home_quick_restart_summary), content);
         if (card instanceof MaterialCardView) {
             ((MaterialCardView) card).setCardBackgroundColor(activity.surfaceSoftColor());
             ((MaterialCardView) card).setStrokeWidth(0);
@@ -119,7 +128,7 @@ public final class HomePageController {
         LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
 
-        TextView title = text(activity, "模块总开关", 15,
+        TextView title = text(activity, I18n.get(R.string.core_home_module_switch_title), 15,
                 enabled ? activity.primaryDeepColor() : activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         container.addView(title, PageViewUtils.matchWrap());
@@ -128,7 +137,8 @@ public final class HomePageController {
         controlRow.setGravity(Gravity.CENTER_VERTICAL);
         controlRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView status = text(activity, enabled ? "已启用" : "已关闭", 13,
+        TextView status = text(activity,
+                I18n.get(enabled ? R.string.core_state_enabled : R.string.core_state_disabled), 13,
                 enabled ? activity.primaryDeepColor() : activity.subtextColor());
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -138,12 +148,13 @@ public final class HomePageController {
         MaterialSwitch toggle = new MaterialSwitch(activity);
         activity.styleSwitch(toggle);
         toggle.setChecked(enabled);
-        toggle.setContentDescription("模块总开关");
+        toggle.setContentDescription(I18n.get(R.string.core_home_module_switch_title));
         controlRow.addView(toggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         container.addView(controlRow, PageViewUtils.matchWrapWithTop(activity, 4));
-        TextView restartHint = text(activity, "重启手机后生效", 12, activity.subtextColor());
+        TextView restartHint = text(activity, I18n.get(R.string.core_home_module_switch_hint),
+                12, activity.subtextColor());
         container.addView(restartHint, PageViewUtils.matchWrapWithTop(activity, 4));
         card.addView(container, PageViewUtils.matchWrap());
 
@@ -156,7 +167,7 @@ public final class HomePageController {
             activity.putBooleanSetting(SettingsStore.KEY_ENABLED, isChecked);
             applyModuleToggleVisuals(activity, card, title, status, isChecked, true);
             activity.refreshModuleStatus();
-            activity.showToast("已保存，重启手机统一生效");
+            activity.showToast(I18n.get(R.string.core_home_module_switch_saved_toast));
         });
         activity.setTapClickListener(card, v -> toggle.setChecked(!toggle.isChecked()));
         return card;
@@ -170,12 +181,12 @@ public final class HomePageController {
 
         if (enabled) {
             title.setTextColor(activity.primaryDeepColor());
-            status.setText("已启用");
+            status.setText(I18n.get(R.string.core_state_enabled));
             status.setTextColor(activity.primaryDeepColor());
             status.setAlpha(0.8f);
         } else {
             title.setTextColor(activity.textColor());
-            status.setText("已关闭");
+            status.setText(I18n.get(R.string.core_state_disabled));
             status.setTextColor(activity.subtextColor());
             status.setAlpha(1.0f);
         }
@@ -193,26 +204,27 @@ public final class HomePageController {
             Set<String> enabledScope, boolean loading) {
         content.removeAllViews();
         if (loading) {
-            content.addView(text(activity, "正在读取已启用范围…", 14, activity.subtextColor()));
+            content.addView(text(activity, I18n.get(R.string.core_home_scope_loading), 14, activity.subtextColor()));
             return;
         }
         if (enabledScope == null) {
-            content.addView(text(activity, "无法读取已启用范围，请确认 LSPosed 和模块已启用。",
+            content.addView(text(activity, I18n.get(R.string.core_home_scope_load_failed),
                     14, activity.subtextColor()));
-            activity.addActionButtonRow(content, "重新读取已启用范围",
-                    "连接框架后重试；也可从 LSPosed 返回应用以自动刷新。",
-                    "重试", activity::refreshRestartScope);
+            activity.addActionButtonRow(content, I18n.get(R.string.core_home_scope_reload_title),
+                    I18n.get(R.string.core_home_scope_reload_summary),
+                    I18n.get(R.string.core_action_retry), activity::refreshRestartScope);
             return;
         }
         int batchCount = activity.getBatchRestartTargets(enabledScope).size();
         boolean restarting = activity.isBatchRestartRunning();
         if (batchCount > 0) {
-            TextView button = activity.addActionButtonRow(content, "重启全部相关应用",
-                    "按顺序重启当前列表中的相关应用，最后重启系统桌面和 SystemUI。完成后显示结果。",
-                    restarting ? "重启中…" : "重启全部", () -> activity.restartAllScopeApps(enabledScope));
+            TextView button = activity.addActionButtonRow(content, I18n.get(R.string.core_restart_all_title),
+                    I18n.get(R.string.core_home_restart_all_summary),
+                    I18n.get(restarting ? R.string.core_home_restarting : R.string.core_restart_all_action),
+                    () -> activity.restartAllScopeApps(enabledScope));
             button.setEnabled(!restarting);
             button.setAlpha(restarting ? 0.4f : 1f);
-            content.addView(text(activity, "共 " + batchCount + " 个应用，不包含系统框架，不会重启手机。",
+            content.addView(text(activity, I18n.get(R.string.core_home_restart_batch_count_fmt, batchCount),
                     12, activity.subtextColor()));
         }
         for (RestartTarget target : RestartTarget.values()) {
@@ -222,17 +234,19 @@ public final class HomePageController {
             if (content.getChildCount() > 0) {
                 activity.addDivider(content);
             }
-            String buttonText = target == RestartTarget.FRAMEWORK ? "重启手机" : "重启";
-            TextView button = activity.addActionButtonRow(content, target.label, target.summary,
+            String buttonText = I18n.get(target == RestartTarget.FRAMEWORK
+                    ? R.string.core_action_reboot_device : R.string.core_action_restart);
+            String targetLabel = target.label();
+            TextView button = activity.addActionButtonRow(content, targetLabel, target.summary(),
                     buttonText, () -> activity.restartScopeApp(target));
-            button.setContentDescription(target.label + "，" + buttonText);
+            button.setContentDescription(I18n.get(R.string.core_action_target_cd_fmt, targetLabel, buttonText));
             button.setEnabled(!restarting);
             button.setAlpha(restarting ? 0.4f : 1f);
         }
         if (content.getChildCount() == 0) {
-            String message = enabledScope.isEmpty()
-                    ? "尚未启用任何范围，请在 LSPosed 中勾选目标应用后返回。"
-                    : "已启用范围中没有可重启的已安装应用。";
+            String message = I18n.get(enabledScope.isEmpty()
+                    ? R.string.core_home_scope_empty
+                    : R.string.core_home_scope_no_restartable);
             content.addView(text(activity, message, 14, activity.subtextColor()));
         }
     }

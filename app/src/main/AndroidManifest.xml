@@ -85,7 +85,7 @@
         <activity
             android:name=".feature.onehanded.OneStepActivity"
             android:theme="@style/OneStepTheme"
-            android:label="应用工作台"
+            android:label="@string/activity_label_workspace"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode"
             android:exported="true"
             android:permission="android.permission.STATUS_BAR_SERVICE"
@@ -120,7 +120,7 @@
 
         <service
             android:name=".feature.notification.archive.NotificationArchiveListenerService"
-            android:label="通知归档"
+            android:label="@string/service_label_notification_archive"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

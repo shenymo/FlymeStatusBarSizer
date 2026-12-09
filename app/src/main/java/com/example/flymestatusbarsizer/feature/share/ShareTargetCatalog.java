@@ -7,7 +7,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.resolver.DeclaredIntentCatalog;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -68,7 +70,7 @@ public final class ShareTargetCatalog {
             BooleanSupplier effectiveCancelled = scanCancelled != null ? scanCancelled : cancelled;
             PackageManager pm = context.getPackageManager();
             Map<String, ResolveInfo> found = new LinkedHashMap<>();
-            report(progress, 0, 0, "正在查询分享入口");
+            report(progress, 0, 0, I18n.get(R.string.nsl_share_querying));
             for (String action : new String[]{Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE}) {
                 checkCancelled(effectiveCancelled);
                 Intent intent = new Intent(action).setType(type.mime);
@@ -82,7 +84,7 @@ public final class ShareTargetCatalog {
                 }
             }
             checkCancelled(effectiveCancelled);
-            report(progress, 0, 0, "正在读取系统排序");
+            report(progress, 0, 0, I18n.get(R.string.nsl_share_reading_order));
             ShareTargetSystemOrder.Result ordered = systemOrder.load(context, new ArrayList<>(found.values()),
                     info -> label(pm, info, effectiveCancelled));
             checkCancelled(effectiveCancelled);
@@ -97,7 +99,7 @@ public final class ShareTargetCatalog {
             }
             int total = ordered.targets.size();
             int processed = 0;
-            report(progress, 0, total, "正在加载分享入口");
+            report(progress, 0, total, I18n.get(R.string.nsl_share_loading_targets));
             for (ResolveInfo info : ordered.targets) {
                 checkCancelled(effectiveCancelled);
                 ActivityInfo ai = info.activityInfo;
@@ -133,7 +135,7 @@ public final class ShareTargetCatalog {
                 if (appIcon == null) appIcon = icon;
                 result.add(new Target(component, cached.label, cached.appName, icon, appIcon));
                 declared.remove(component);
-                report(progress, ++processed, total, "正在加载分享入口");
+                report(progress, ++processed, total, I18n.get(R.string.nsl_share_loading_targets));
             }
             for (DeclaredIntentCatalog.Entry entry : declared.values()) {
                 checkCancelled(effectiveCancelled);
@@ -166,11 +168,11 @@ public final class ShareTargetCatalog {
 
     private static String familiarLabel(String component, String fallback) {
         switch (component) {
-            case "com.tencent.mm/com.tencent.mm.ui.tools.ShareImgUI": return "微信好友";
-            case "com.tencent.mm/com.tencent.mm.ui.tools.ShareToTimeLineUI": return "朋友圈";
-            case "com.tencent.mm/com.tencent.mm.ui.tools.AddFavoriteUI": return "微信收藏";
-            case "com.tencent.mobileqq/com.tencent.mobileqq.activity.JumpActivity": return "QQ 好友";
-            case "com.tencent.mobileqq/com.tencent.mobileqq.activity.qfileJumpActivity": return "我的电脑";
+            case "com.tencent.mm/com.tencent.mm.ui.tools.ShareImgUI": return I18n.get(R.string.nsl_share_wechat_friend);
+            case "com.tencent.mm/com.tencent.mm.ui.tools.ShareToTimeLineUI": return I18n.get(R.string.nsl_share_wechat_moments);
+            case "com.tencent.mm/com.tencent.mm.ui.tools.AddFavoriteUI": return I18n.get(R.string.nsl_share_wechat_favorites);
+            case "com.tencent.mobileqq/com.tencent.mobileqq.activity.JumpActivity": return I18n.get(R.string.nsl_share_qq_friend);
+            case "com.tencent.mobileqq/com.tencent.mobileqq.activity.qfileJumpActivity": return I18n.get(R.string.nsl_share_qq_my_pc);
             default: return fallback;
         }
     }

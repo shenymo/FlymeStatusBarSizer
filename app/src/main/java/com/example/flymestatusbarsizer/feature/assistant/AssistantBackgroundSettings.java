@@ -11,7 +11,9 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 import com.example.flymestatusbarsizer.MainActivity;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 public final class AssistantBackgroundSettings {
     private static final int REQUEST_IMAGE = 4701;
@@ -22,35 +24,43 @@ public final class AssistantBackgroundSettings {
         customOptions.setOrientation(LinearLayout.VERTICAL);
         customOptions.setVisibility(SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_ASSISTANT_BACKGROUND_CUSTOM, false) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(page, "使用自选背景", "选择图片后自动开启；关闭后保留图片，显示后方应用。",
+        activity.addSwitchRow(page, I18n.get(activity, R.string.hk_bg_use_custom_title),
+                I18n.get(activity, R.string.hk_bg_use_custom_desc),
                 SettingsStore.KEY_ASSISTANT_BACKGROUND_CUSTOM, false,
                 (buttonView, isChecked) -> customOptions.setVisibility(isChecked ? View.VISIBLE : View.GONE));
         String id = activity.prefs().getString(SettingsStore.KEY_ASSISTANT_BACKGROUND_IMAGE, "");
         boolean available = AssistantBackgroundImages.validId(id)
                 && AssistantBackgroundImages.file(activity, id, false).isFile();
-        activity.addActionButtonRow(page, "背景图片", "图片居中裁剪铺满，导出配置不包含图片。",
-                available ? "更换图片" : "选择图片", () -> pickImage(activity));
-        activity.addChoiceRow(customOptions, "顶部颜色",
-                "调整自选背景上的标题、图标和搜索框颜色。",
+        activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_bg_image_title),
+                I18n.get(activity, R.string.hk_bg_image_desc),
+                I18n.get(activity, available ? R.string.hk_bg_change_image : R.string.hk_bg_pick_image),
+                () -> pickImage(activity));
+        activity.addChoiceRow(customOptions, I18n.get(activity, R.string.hk_bg_top_color_title),
+                I18n.get(activity, R.string.hk_bg_top_color_desc),
                 SettingsStore.KEY_ASSISTANT_BACKGROUND_FOREGROUND_MODE,
                 SettingsStore.ASSISTANT_FOREGROUND_FOLLOW_STATUS_BAR,
                 new int[]{SettingsStore.ASSISTANT_FOREGROUND_FOLLOW_STATUS_BAR,
                         SettingsStore.ASSISTANT_FOREGROUND_BLACK, SettingsStore.ASSISTANT_FOREGROUND_WHITE},
-                new String[]{"跟随状态栏", "黑色", "白色"});
+                new String[]{
+                        I18n.get(activity, R.string.hk_bg_color_follow_status_bar),
+                        I18n.get(activity, R.string.hk_bg_color_black),
+                        I18n.get(activity, R.string.hk_bg_color_white)});
         page.addView(customOptions, activity.matchWrap());
         activity.addDivider(page);
-        activity.addSwitchRow(page, "背景模糊", "模糊自选图片或后方应用，卡片和文字保持清晰。",
+        activity.addSwitchRow(page, I18n.get(activity, R.string.hk_bg_blur_title),
+                I18n.get(activity, R.string.hk_bg_blur_desc),
                 SettingsStore.KEY_ASSISTANT_BACKGROUND_BLUR, SettingsStore.DEFAULT_ASSISTANT_BACKGROUND_BLUR);
         activity.addDivider(page);
-        activity.addActionButtonRow(page, "恢复默认背景", "清除自选图片，恢复应用背景、背景模糊和顶部颜色跟随状态栏。",
-                "恢复默认", () -> {
+        activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_bg_reset_title),
+                I18n.get(activity, R.string.hk_bg_reset_desc),
+                I18n.get(activity, R.string.hk_bg_reset_btn), () -> {
                     Context context = activity.getApplicationContext();
                     AssistantBackgroundImages.WORKER.execute(() -> {
                         if (!saveSettings(context, "", true)) {
-                            finish(activity, "恢复失败，请重试", false);
+                            finish(activity, I18n.get(context, R.string.hk_bg_reset_failed), false);
                             return;
                         }
-                        finish(activity, "已恢复默认背景", true);
+                        finish(activity, I18n.get(context, R.string.hk_bg_reset_done), true);
                     });
                 });
     }
@@ -67,23 +77,23 @@ public final class AssistantBackgroundSettings {
                     .setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             try { activity.startActivityForResult(gallery, REQUEST_IMAGE); }
-            catch (ActivityNotFoundException error) { activity.showToast("未找到图片选择器"); }
+            catch (ActivityNotFoundException error) { activity.showToast(I18n.get(activity, R.string.hk_bg_no_picker)); }
         }
     }
 
     public static boolean onResult(MainActivity activity, int requestCode, Uri uri) {
         if (requestCode != REQUEST_IMAGE) return false;
-        activity.showToast("正在处理背景图片…");
+        activity.showToast(I18n.get(activity, R.string.hk_bg_processing));
         Context context = activity.getApplicationContext();
         AssistantBackgroundImages.WORKER.execute(() -> {
             try {
                 String id = AssistantBackgroundImages.importImage(context, uri);
                 if (!saveSettings(context, id, false))
-                    throw new java.io.IOException("无法保存背景设置");
-                finish(activity, "背景图片已保存，下次打开全局负一屏时生效", true);
+                    throw new java.io.IOException(I18n.get(context, R.string.hk_bg_err_save_settings));
+                finish(activity, I18n.get(context, R.string.hk_bg_saved), true);
             } catch (Exception | OutOfMemoryError error) {
                 android.util.Log.w("FlymeAssistantGesture", "Cannot import background image", error);
-                finish(activity, "图片处理失败，请选择其他图片", false);
+                finish(activity, I18n.get(context, R.string.hk_bg_process_failed), false);
             }
         });
         return true;

@@ -11,8 +11,10 @@ import android.content.res.XmlResourceParser;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.openwith.OpenWithContentType;
 import com.example.flymestatusbarsizer.feature.share.ShareContentType;
+import com.example.flymestatusbarsizer.util.I18n;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -51,7 +53,7 @@ public final class DeclaredIntentCatalog {
     public static List<Entry> load(Context context, BooleanSupplier cancelled,
             ProgressListener progress) {
         if (isCancelled(cancelled)) return Collections.emptyList();
-        report(progress, 0, 0, "正在检查应用变化");
+        report(progress, 0, 0, I18n.get(R.string.nsl_catalog_checking_changes));
         PackageManager packageManager = context.getPackageManager();
         List<PackageInfo> packages = packageManager.getInstalledPackages(
                 PackageManager.GET_ACTIVITIES | PackageManager.GET_DISABLED_COMPONENTS);
@@ -60,31 +62,31 @@ public final class DeclaredIntentCatalog {
         if (isCancelled(cancelled)) return Collections.emptyList();
         Snapshot previous = cache;
         if (previous != null && previous.fingerprint == fingerprint) {
-            report(progress, 1, 1, "已使用缓存入口");
+            report(progress, 1, 1, I18n.get(R.string.nsl_catalog_using_cache));
             return previous.entries;
         }
 
         Map<String, Builder> builders = new LinkedHashMap<>();
         int packageCount = packages.size();
         int packageIndex = 0;
-        report(progress, 0, packageCount, "正在扫描应用清单");
+        report(progress, 0, packageCount, I18n.get(R.string.nsl_catalog_scanning_manifests));
         for (PackageInfo packageInfo : packages) {
             if (isCancelled(cancelled)) return Collections.emptyList();
             if (packageInfo.packageName != null && packageInfo.applicationInfo != null
                     && packageInfo.applicationInfo.enabled) {
                 parsePackage(packageManager, packageInfo, builders, cancelled);
             }
-            report(progress, ++packageIndex, packageCount, "正在扫描应用清单");
+            report(progress, ++packageIndex, packageCount, I18n.get(R.string.nsl_catalog_scanning_manifests));
         }
         List<Entry> result = new ArrayList<>();
         int entryCount = builders.size();
         int entryIndex = 0;
-        report(progress, 0, entryCount, "正在读取入口信息");
+        report(progress, 0, entryCount, I18n.get(R.string.nsl_catalog_reading_entries));
         for (Builder builder : builders.values()) {
             if (isCancelled(cancelled)) return Collections.emptyList();
             Entry entry = createEntry(packageManager, builder);
             if (entry != null) result.add(entry);
-            report(progress, ++entryIndex, entryCount, "正在读取入口信息");
+            report(progress, ++entryIndex, entryCount, I18n.get(R.string.nsl_catalog_reading_entries));
         }
         if (isCancelled(cancelled)) return Collections.emptyList();
         List<Entry> immutable = Collections.unmodifiableList(result);

@@ -2,6 +2,7 @@ package com.example.flymestatusbarsizer.ui;
 
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -43,7 +44,7 @@ public final class AdvancedDebugPageController {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = text(activity, "模块状态", 15, activity.textColor());
+        TextView title = text(activity, I18n.get(R.string.core_page_module_status_title), 15, activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         header.addView(title, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -70,13 +71,15 @@ public final class AdvancedDebugPageController {
 
         LinearLayout metrics = new LinearLayout(activity);
         metrics.setOrientation(LinearLayout.VERTICAL);
-        TextView installedValue = addStatusMetricRow(activity, metrics, "已安装", false);
-        TextView pendingValue = addStatusMetricRow(activity, metrics, "待重启", true);
+        TextView installedValue = addStatusMetricRow(activity, metrics,
+                I18n.get(R.string.core_status_tab_installed), false);
+        TextView pendingValue = addStatusMetricRow(activity, metrics,
+                I18n.get(R.string.core_status_tab_pending), true);
         container.addView(metrics, PageViewUtils.matchWrapWithTop(activity, 8));
 
         card.addView(container, PageViewUtils.matchWrap());
         card.setTag(new ModuleStatusViews(installedValue, pendingValue, loading));
-        card.setContentDescription("模块状态，正在获取");
+        card.setContentDescription(I18n.get(R.string.core_status_card_loading_cd));
         activity.setTapClickListener(card, v -> activity.openPage(MainActivity.Page.MODULE_STATUS));
         return card;
     }
@@ -114,18 +117,18 @@ public final class AdvancedDebugPageController {
         views.loadingView.setVisibility(View.GONE);
         applyStatusValue(activity, views.installedValue, installed);
         applyStatusValue(activity, views.pendingValue, pendingPoints);
-        card.setContentDescription("模块状态，已安装 " + describeStatusValue(installed)
-                + "，待重启 " + describeStatusValue(pendingPoints));
+        card.setContentDescription(I18n.get(R.string.core_status_card_loaded_cd_fmt,
+                describeStatusValue(installed), describeStatusValue(pendingPoints)));
     }
 
     private static void applyStatusValue(MainActivity activity, TextView view, int value) {
         view.setText(value < 0 ? "—" : String.valueOf(value));
         view.setTextColor(value < 0 ? activity.subtextColor() : activity.textColor());
-        view.setContentDescription(value < 0 ? "未知" : null);
+        view.setContentDescription(value < 0 ? I18n.get(R.string.core_state_unknown) : null);
     }
 
     private static String describeStatusValue(int value) {
-        return value < 0 ? "未知" : String.valueOf(value);
+        return value < 0 ? I18n.get(R.string.core_state_unknown) : String.valueOf(value);
     }
 
     private static TextView text(MainActivity activity, String value, int size, int color) {

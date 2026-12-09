@@ -2,7 +2,9 @@ package com.example.flymestatusbarsizer.feature.battery;
 
 import android.content.SharedPreferences;
 import android.util.LruCache;
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -17,6 +19,12 @@ public final class BatteryIconLibrary {
     private static final LruCache<String, BatteryIconLibrary> CACHE = new LruCache<>(4);
     public record Entry(String id, BatteryIconPack pack) {
         public boolean builtIn() { return id.startsWith("builtin:"); }
+        public String displayName() {
+            if (IOS.equals(id)) return I18n.get(R.string.ed_bat_builtin_ios);
+            if (ONEUI.equals(id)) return I18n.get(R.string.ed_bat_builtin_oneui);
+            if (IOS_LEGACY.equals(id)) return I18n.get(R.string.ed_bat_builtin_ios_legacy);
+            return pack.name;
+        }
     }
     private static final List<Entry> BUILT_INS = createBuiltIns();
     public final List<Entry> entries;
@@ -58,7 +66,7 @@ public final class BatteryIconLibrary {
     public static BatteryIconLibrary parse(String raw) {
         try {
             JSONObject root = new JSONObject(raw);
-            if (root.getInt("version") != 1) throw new IllegalArgumentException("不支持的电池图标库版本");
+            if (root.getInt("version") != 1) throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_version));
             ArrayList<Entry> entries = new ArrayList<>(BUILT_INS);
             JSONArray items = root.getJSONArray("items");
             for (int i = 0; i < items.length(); i++) {
@@ -66,17 +74,18 @@ public final class BatteryIconLibrary {
                 String id = item.getString("id");
                 if (id.isBlank() || id.startsWith("builtin:")
                         || entries.stream().anyMatch(entry -> entry.id().equals(id))) {
-                    throw new IllegalArgumentException("图标包标识重复或无效");
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_dup_id));
                 }
                 BatteryIconPack pack = BatteryIconPack.parse(item.getJSONObject("pack").toString());
-                if (entries.stream().anyMatch(entry -> entry.pack().name.equals(pack.name))) {
-                    throw new IllegalArgumentException("图标包名称重复：" + pack.name);
+                if (entries.stream().anyMatch(entry -> entry.pack().name.equals(pack.name)
+                        || entry.displayName().equals(pack.name))) {
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_dup_name, pack.name));
                 }
                 entries.add(new Entry(id, pack));
             }
             return new BatteryIconLibrary(entries, root.getString("selected"));
         } catch (JSONException invalid) {
-            throw new IllegalArgumentException("电池图标库格式错误：" + invalid.getMessage(), invalid);
+            throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_format, invalid.getMessage()), invalid);
         }
     }
 
@@ -121,7 +130,7 @@ public final class BatteryIconLibrary {
         try {
             for (int i = 0; i < 3; i++) {
                 int width = i == 0 ? 150 : i == 1 ? 151 : 164;
-                String name = i == 0 ? "类 iOS" : i == 1 ? "类 One UI" : "iOS 旧版";
+                String name = i == 0 ? "iOS-like" : i == 1 ? "One UI-like" : "iOS Legacy";
                 String path = i == 0 ? iosPath : i == 1 ? oneUiPath : legacyFill;
                 String filled = "<path android:fillColor='#E0FFFFFF' android:pathData='" + path + "'/>";
                 String background = i == 2 ? "" : vector(width,

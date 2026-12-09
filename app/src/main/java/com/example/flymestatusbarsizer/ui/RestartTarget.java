@@ -1,48 +1,63 @@
 package com.example.flymestatusbarsizer.ui;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 /** Restart entries for the packages declared in META-INF/xposed/scope.list. */
 public enum RestartTarget {
-    SYSTEM_UI("com.android.systemui", "系统界面（SystemUI）",
-            "修改状态栏或通知背景后，需重启系统界面（SystemUI）才能生效。"),
-    SHARE_RESOLVER("com.android.intentresolver", "系统分享",
-            "修改分享面板后，需重启系统分享；下次打开分享面板时生效。"),
-    GALLERY("com.meizu.media.gallery", "Flyme 图库",
-            "修改图库分享功能后，需重启 Flyme 图库才能生效。"),
-    LAUNCHER("com.meizu.flyme.launcher", "系统桌面",
-            "修改桌面文件夹或最近任务布局后，需重启系统桌面才能生效。"),
-    ASSISTANT("com.meizu.assistant", "Aicy 纵览",
-            "修改全局负一屏功能后，需重启 Aicy 纵览才能生效。"),
-    SYSTEM_UI_TOOLS("com.flyme.systemuitools", "系统小窗工具（SystemUITools）",
-            "重启后小窗相关修改重新加载。"),
-    PPS("com.meizu.pps", "OneMind（PPS）",
-            "修改 OneMind 设置后，需重启 OneMind 才能生效。"),
-    PHONE_MANAGER("com.meizu.safe", "手机管家",
-            "修改后台优化设置后，需重启手机管家才能生效。"),
-    PACKAGE_INSTALLER("com.android.packageinstaller", "软件包安装程序",
-            "重启软件包安装程序后，下次安装应用时生效。"),
-    PHONE_SERVICE("com.android.phone", "电话服务",
-            "重启电话服务期间，通话和短信功能会短暂中断。"),
-    CARLINK("com.upuphone.carlink", "CarLink",
-            "修改应用流转和车机设置后，需重启 CarLink 才能生效。"),
-    AOSP_IME("com.android.inputmethod.latin", "AOSP 输入法",
-            "修改输入法工具栏后，需重启输入法才能生效。"),
-    GBOARD("com.google.android.inputmethod.latin", "Gboard",
-            "修改输入法工具栏后，需重启输入法才能生效。"),
-    WECHAT_IME("com.tencent.wetype", "微信输入法",
-            "修改输入法工具栏后，需重启输入法才能生效。"),
-    FLYME_IME("flyme.inputmethod", "Flyme 输入法",
-            "修改输入法工具栏后，需重启输入法才能生效。"),
-    FRAMEWORK("android", "系统框架",
-            "系统框架相关功能需重启手机才能生效。操作前请保存未完成的内容，并确认设备已授权 Root。");
+    SYSTEM_UI("com.android.systemui", R.string.core_restart_target_system_ui,
+            R.string.core_restart_target_system_ui_summary),
+    SHARE_RESOLVER("com.android.intentresolver", R.string.core_restart_target_share_resolver,
+            R.string.core_restart_target_share_resolver_summary),
+    GALLERY("com.meizu.media.gallery", R.string.core_restart_target_gallery,
+            R.string.core_restart_target_gallery_summary),
+    LAUNCHER("com.meizu.flyme.launcher", R.string.core_restart_target_launcher,
+            R.string.core_restart_target_launcher_summary),
+    ASSISTANT("com.meizu.assistant", R.string.core_restart_target_assistant,
+            R.string.core_restart_target_assistant_summary),
+    SYSTEM_UI_TOOLS("com.flyme.systemuitools", R.string.core_restart_target_system_ui_tools,
+            R.string.core_restart_target_system_ui_tools_summary),
+    PPS("com.meizu.pps", R.string.core_restart_target_pps,
+            R.string.core_restart_target_pps_summary),
+    PHONE_MANAGER("com.meizu.safe", R.string.core_restart_target_phone_manager,
+            R.string.core_restart_target_phone_manager_summary),
+    PACKAGE_INSTALLER("com.android.packageinstaller", R.string.core_restart_target_package_installer,
+            R.string.core_restart_target_package_installer_summary),
+    PHONE_SERVICE("com.android.phone", R.string.core_restart_target_phone_service,
+            R.string.core_restart_target_phone_service_summary),
+    CARLINK("com.upuphone.carlink", R.string.core_restart_target_carlink,
+            R.string.core_restart_target_carlink_summary),
+    AOSP_IME("com.android.inputmethod.latin", R.string.core_restart_target_aosp_ime,
+            R.string.core_restart_target_ime_summary),
+    GBOARD("com.google.android.inputmethod.latin", R.string.core_restart_target_gboard,
+            R.string.core_restart_target_ime_summary),
+    WECHAT_IME("com.tencent.wetype", R.string.core_restart_target_wechat_ime,
+            R.string.core_restart_target_ime_summary),
+    FLYME_IME("flyme.inputmethod", R.string.core_restart_target_flyme_ime,
+            R.string.core_restart_target_ime_summary),
+    FRAMEWORK("android", R.string.core_restart_target_framework,
+            R.string.core_restart_target_framework_summary);
 
     public final String packageName;
-    public final String label;
-    public final String summary;
+    @StringRes
+    private final int labelRes;
+    @StringRes
+    private final int summaryRes;
 
-    RestartTarget(String packageName, String label, String summary) {
+    RestartTarget(String packageName, @StringRes int labelRes, @StringRes int summaryRes) {
         this.packageName = packageName;
-        this.label = label;
-        this.summary = summary;
+        this.labelRes = labelRes;
+        this.summaryRes = summaryRes;
+    }
+
+    public String label() {
+        return I18n.get(labelRes);
+    }
+
+    public String summary() {
+        return I18n.get(summaryRes);
     }
 
     public String[] restartCommands() {

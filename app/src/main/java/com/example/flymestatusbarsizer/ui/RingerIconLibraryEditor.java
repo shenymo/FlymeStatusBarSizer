@@ -20,6 +20,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary.Entry;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import java.util.ArrayList;
@@ -52,17 +53,17 @@ public final class RingerIconLibraryEditor {
         ImageView preview = new ImageView(activity);
         Runnable[] refreshRef = new Runnable[1];
         IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
-                activity, root, target.title, preview, 38, 38, 6,
+                activity, root, target.title(), preview, 38, 38, 6,
                 () -> new RingerIconLibraryEditor(activity, target, refreshRef[0]).show());
         refreshRef[0] = () -> {
             Entry entry = RingerIconLibrary.load(activity.prefs(), target).selectedEntry();
-            row.valueView.setText(entry == null ? "内置矢量图标" : entry.name());
+            row.valueView.setText(entry == null ? I18n.get(R.string.ed_builtin_vector_icon) : entry.name());
             Drawable drawable = RingerIconVectorHooks.builtInPreview(activity, target);
             if (entry != null && entry.vector() != null) {
                 try {
                     drawable = entry.vector().newDrawable(activity);
                 } catch (IllegalArgumentException invalid) {
-                    row.valueView.setText("内置矢量图标");
+                    row.valueView.setText(I18n.get(R.string.ed_builtin_vector_icon));
                 }
             }
             preview.setImageDrawable(drawable);
@@ -73,9 +74,9 @@ public final class RingerIconLibraryEditor {
 
     private void show() {
         LinearLayout actionBar = IconPackLibraryUi.createActionBar(
-                activity, "＋ 新建图标", () -> edit(null, false), null, null);
+                activity, I18n.get(R.string.ed_new_icon_btn), () -> edit(null, false), null, null);
         IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
-                activity, target.title + "包", this::showOnlineLibrary, actionBar);
+                activity, I18n.get(R.string.ed_ringer_pack_page_title, target.title()), this::showOnlineLibrary, actionBar);
         list = page.list;
         countView = page.countView;
         renderList();
@@ -85,7 +86,7 @@ public final class RingerIconLibraryEditor {
     private void renderList() {
         list.removeAllViews();
         if (countView != null) {
-            countView.setText("共 " + (library.entries.size() + 1) + " 个图标");
+            countView.setText(I18n.get(R.string.ed_icon_count, library.entries.size() + 1));
         }
         addLibraryRow(null);
         for (Entry entry : library.entries) addLibraryRow(entry);
@@ -99,8 +100,8 @@ public final class RingerIconLibraryEditor {
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(drawable(entry));
         icon.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        String displayName = entry == null ? "内置矢量图标" : entry.name();
-        String subtitle = invalid ? "代码需要修改" : IconPackLibraryUi.sourceTag(builtIn, id);
+        String displayName = entry == null ? I18n.get(R.string.ed_builtin_vector_icon) : entry.name();
+        String subtitle = invalid ? I18n.get(R.string.ed_code_needs_fix) : IconPackLibraryUi.sourceTag(builtIn, id);
         Runnable onMore = null;
         if (entry == null) {
             onMore = this::showBuiltInMenu;
@@ -117,48 +118,54 @@ public final class RingerIconLibraryEditor {
                     }
                     persist(new RingerIconLibrary(library.entries, id));
                 },
-                builtIn ? null : "编辑",
+                builtIn ? null : I18n.get(R.string.ed_edit),
                 builtIn ? null : () -> edit(entry, true),
                 onMore);
     }
 
     private void showMenu(Entry entry) {
-        String[] items = new String[]{"复制并编辑", "重命名", "删除"};
+        String[] items = new String[]{
+                I18n.get(R.string.ed_copy_and_edit),
+                I18n.get(R.string.ed_rename),
+                I18n.get(R.string.ed_delete)
+        };
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.name())
                 .setItems(items, (d, which) -> {
-                    switch (items[which]) {
-                        case "复制并编辑" -> edit(entry, false);
-                        case "重命名" -> rename(entry);
-                        case "删除" -> {
-                            Runnable remove = () -> {
-                                ArrayList<Entry> itemsList = new ArrayList<>(library.entries);
-                                itemsList.removeIf(item -> item.id().equals(entry.id()));
-                                persist(new RingerIconLibrary(itemsList, library.selected.equals(entry.id()) ? "" : library.selected));
-                            };
-                            if (library.selected.equals(entry.id())) {
-                                AlertDialog confirm = new AlertDialog.Builder(activity).setTitle("删除图标？")
-                                        .setMessage("该图标正在使用，删除后恢复内置矢量图标。")
-                                        .setNegativeButton("取消", null).setPositiveButton("删除", (a, b) -> remove.run()).create();
-                                showAlert(confirm);
-                            } else remove.run();
-                        }
+                    if (which == 0) {
+                        edit(entry, false);
+                    } else if (which == 1) {
+                        rename(entry);
+                    } else if (which == 2) {
+                        Runnable remove = () -> {
+                            ArrayList<Entry> itemsList = new ArrayList<>(library.entries);
+                            itemsList.removeIf(item -> item.id().equals(entry.id()));
+                            persist(new RingerIconLibrary(itemsList, library.selected.equals(entry.id()) ? "" : library.selected));
+                        };
+                        if (library.selected.equals(entry.id())) {
+                            AlertDialog confirm = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_icon_title))
+                                    .setMessage(I18n.get(R.string.ed_ringer_delete_icon_msg))
+                                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                    .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> remove.run()).create();
+                            showAlert(confirm);
+                        } else remove.run();
                     }
                 }).create();
         showAlert(dialog);
     }
 
     private void showBuiltInMenu() {
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("内置矢量图标")
-                .setItems(new String[]{"复制并编辑"}, (d, which) -> edit(null, false)).create();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_builtin_vector_icon))
+                .setItems(new String[]{I18n.get(R.string.ed_copy_and_edit)}, (d, which) -> edit(null, false)).create();
         showAlert(dialog);
     }
 
     private void rename(Entry entry) {
-        EditText input = IconPackLibraryUi.createInput(activity, "名称", false);
+        EditText input = IconPackLibraryUi.createInput(activity, I18n.get(R.string.ed_name_hint), false);
         input.setText(entry.name());
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("重命名")
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_rename))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, input))
-                .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = input.getText().toString().trim();
@@ -173,40 +180,41 @@ public final class RingerIconLibraryEditor {
     private void edit(Entry original, boolean defaultReplace) {
         new VectorDrawableEditor(activity).show(
                 original == null ? RingerIconLibrary.builtInXml(target) : original.xml(),
-                original == null ? "新建图标" : original.name(),
+                original == null ? I18n.get(R.string.ed_new_icon_title) : original.name(),
                 (xml, vector, onSaved) -> showSaveDialog(original, defaultReplace, xml, vector, onSaved),
                 this::copyAiPrompt);
     }
 
     private void showSaveDialog(Entry original, boolean defaultReplace, String xml,
             RingerVectorXml vector, Runnable onSaved) {
-        EditText name = IconPackLibraryUi.createInput(activity, "图标名称", false);
+        EditText name = IconPackLibraryUi.createInput(activity, I18n.get(R.string.ed_icon_name_hint), false);
         LinearLayout content = IconPackLibraryUi.wrapDialogInput(activity, name);
         RadioGroup mode = new RadioGroup(activity);
         mode.setOrientation(RadioGroup.HORIZONTAL);
         RadioButton copy = new RadioButton(activity);
         copy.setId(View.generateViewId());
-        copy.setText("另存新图标");
+        copy.setText(I18n.get(R.string.ed_save_as_new_icon));
         copy.setTextColor(activity.textColor());
         RadioButton replace = new RadioButton(activity);
         replace.setId(View.generateViewId());
-        replace.setText("替换原图标");
+        replace.setText(I18n.get(R.string.ed_replace_original_icon));
         replace.setTextColor(activity.textColor());
         if (original != null) {
             mode.addView(copy);
             mode.addView(replace);
             mode.check(defaultReplace ? replace.getId() : copy.getId());
             content.addView(mode, PageViewUtils.matchWrapWithTop(activity, 8));
-            String copyName = uniqueName(original.name() + " 副本");
+            String copyName = uniqueName(I18n.get(R.string.ed_copy_suffix, original.name()));
             name.setText(defaultReplace ? original.name() : copyName);
             mode.setOnCheckedChangeListener((group, checked) -> {
                 name.setText(checked == replace.getId() ? original.name() : copyName);
                 name.setError(null);
             });
         }
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("保存图标")
-                .setView(content).setNegativeButton("取消", null)
-                .setNeutralButton("保存到库", null).setPositiveButton("保存并使用", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_save_icon_title))
+                .setView(content).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setNeutralButton(I18n.get(R.string.ed_save_to_library), null)
+                .setPositiveButton(I18n.get(R.string.ed_save_and_use), null).create();
         showAlert(dialog);
         for (boolean use : new boolean[]{false, true}) {
             dialog.getButton(use ? AlertDialog.BUTTON_POSITIVE : AlertDialog.BUTTON_NEUTRAL)
@@ -222,41 +230,30 @@ public final class RingerIconLibraryEditor {
                         persist(new RingerIconLibrary(entries, use ? id : library.selected));
                         dialog.dismiss();
                         onSaved.run();
-                        activity.showToast(use ? "已保存并选用" : "已保存到图标库");
+                        activity.showToast(use ? I18n.get(R.string.ed_saved_and_applied) : I18n.get(R.string.ed_saved_to_library));
                     });
         }
     }
 
     private void copyAiPrompt() {
-        String prompt = "请基于下面的 Android Vector XML 模板，修改出一个图标。\n"
-                + "图标图案描述：【在此输入图案描述，例如："
-                + target.title + "】\n\n"
-                + "请优先只修改 pathData；如果图案由多个部分组成，可以增加 path，"
-                + "但保留 vector 根标签、尺寸和视口设置。\n"
-                + "只输出最终的纯 XML 代码，不要 Markdown、代码块标记、前缀、后缀或解释文字。\n"
-                + "图形用于状态栏单色显示，不要额外预留安全留白。保持宽高比等比放大并居中，"
-                + "让图形较长方向铺满 24×24 视口，外沿到达坐标 0 和 24，不要缩成 18×18 或强行拉伸变形。"
-                + "若有描边，以描边外沿为边界，不得超出视口。\n"
-                + "请以当前内置图标 XML 为结构和尺寸参考，根据目标图案重新调整路径坐标，充分利用整个视口。\n"
-                + "不要使用 SVG、动画、渐变、@color/、?attr/ 或其他外部资源引用。\n\n"
-                + "模板：\n"
-                + RingerIconLibrary.builtInXml(target);
+        String prompt = I18n.get(R.string.ed_ringer_ai_prompt, target.title(), RingerIconLibrary.builtInXml(target));
         ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(
                 android.content.Context.CLIPBOARD_SERVICE);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Android Vector XML 提示词", prompt));
-            activity.showToast("AI 提示词已复制");
+            clipboard.setPrimaryClip(ClipData.newPlainText(I18n.get(R.string.ed_ai_prompt_clip_label), prompt));
+            activity.showToast(I18n.get(R.string.ed_ai_prompt_copied));
         }
     }
 
     private boolean validateName(EditText input, String name, String ownId) {
-        if (name.isEmpty()) { input.setError("请输入图标名称"); input.requestFocus(); return false; }
-        if (nameExists(name, ownId)) { input.setError("同名图标已存在，请换一个名称"); input.requestFocus(); return false; }
+        if (name.isEmpty()) { input.setError(I18n.get(R.string.ed_enter_icon_name)); input.requestFocus(); return false; }
+        if (nameExists(name, ownId)) { input.setError(I18n.get(R.string.ed_icon_name_exists)); input.requestFocus(); return false; }
         return true;
     }
 
     private boolean nameExists(String name, String ownId) {
-        return name.equals("内置矢量图标") || library.entries.stream().anyMatch(entry -> !entry.id().equals(ownId) && entry.name().equals(name));
+        return name.equals(I18n.get(R.string.ed_builtin_vector_icon))
+                || library.entries.stream().anyMatch(entry -> !entry.id().equals(ownId) && entry.name().equals(name));
     }
 
     private void persist(RingerIconLibrary updated) {
@@ -270,7 +267,7 @@ public final class RingerIconLibraryEditor {
     private void showOnlineLibrary() {
         OnlineIconLibraryDialog.show(activity,
                 target.onlineType,
-                "在线" + target.title,
+                I18n.get(R.string.ed_online_prefix, target.title()),
                 () -> {
                     return library.entries.stream().filter(entry -> !entry.id().startsWith("builtin:"))
                             .map(entry -> new OnlineIconLibraryDialog.UploadData(entry.name(), entry.xml()))
@@ -278,14 +275,14 @@ public final class RingerIconLibraryEditor {
                 },
                 icon -> {
                     if (library.entries.stream().anyMatch(entry -> entry.id().equals("online:" + icon.id()))) {
-                        throw new IllegalArgumentException("该图标已经下载");
+                        throw new IllegalArgumentException(I18n.get(R.string.ed_icon_already_downloaded));
                     }
                     RingerVectorXml vector = RingerVectorXml.parse(icon.payload());
                     String name = uniqueName(icon.name());
                     ArrayList<Entry> entries = new ArrayList<>(library.entries);
                     entries.add(0, new Entry("online:" + icon.id(), name, icon.payload(), vector, null));
                     persist(new RingerIconLibrary(entries, library.selected));
-                    return "已下载到本地图标库";
+                    return I18n.get(R.string.ed_downloaded_to_local);
                 });
     }
 

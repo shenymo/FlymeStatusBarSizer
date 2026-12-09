@@ -1,88 +1,102 @@
 package com.example.flymestatusbarsizer.status;
 
+import androidx.annotation.StringRes;
+
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
+
 import java.util.EnumSet;
 
 enum HookCategory {
-    ICON_APPEARANCE(Page.ICONS, "图标外观"),
-    ICON_VISIBILITY(Page.ICONS, "隐藏状态图标"),
-    RINGER_ICONS(Page.ICONS, "静音、震动与闹钟"),
-    BLUETOOTH_ICON(Page.ICONS, "蓝牙图标"),
-    BATTERY_ICON(Page.ICONS, "电池图标"),
-    CIRCLE_BATTERY(Page.ICONS, "环形电池"),
-    CHARGING_POWER(Page.ICONS, "显示电池功率"),
-    NOTIFICATION_ICONS(Page.ICONS, "通知图标"),
-    NOTIFICATION_RULES(Page.ICONS, "通知规则"),
-    MOBILE_ICON(Page.ICONS, "接管移动网络图标绘制"),
-    WIFI_ICON(Page.ICONS, "接管 Wi-Fi 图标绘制"),
-    SIGNAL_POSITION(Page.ICONS, "调换 Wi-Fi 和移动网络位置"),
+    ICON_APPEARANCE(Page.ICONS, R.string.core_hook_cat_icon_appearance),
+    ICON_VISIBILITY(Page.ICONS, R.string.core_icons_hide_section_title),
+    RINGER_ICONS(Page.ICONS, R.string.core_icons_ringer_section),
+    BLUETOOTH_ICON(Page.ICONS, R.string.core_icons_bluetooth_section),
+    BATTERY_ICON(Page.ICONS, R.string.core_hook_cat_battery_icon),
+    CIRCLE_BATTERY(Page.ICONS, R.string.core_hook_cat_circle_battery),
+    CHARGING_POWER(Page.ICONS, R.string.core_hook_cat_charging_power),
+    NOTIFICATION_ICONS(Page.ICONS, R.string.core_hook_cat_notification_icons),
+    NOTIFICATION_RULES(Page.ICONS, R.string.core_hook_cat_notification_rules),
+    MOBILE_ICON(Page.ICONS, R.string.core_hook_cat_mobile_icon),
+    WIFI_ICON(Page.ICONS, R.string.core_hook_cat_wifi_icon),
+    SIGNAL_POSITION(Page.ICONS, R.string.core_hook_cat_signal_position),
 
-    CONNECTION_RATE(Page.TIME, "实时网速显示"),
-    TIME_FORMAT(Page.TIME, "时间显示格式"),
-    CONTROL_CENTER_CLOCK(Page.TIME, "控制中心时钟显示秒数"),
-    CLOCK_INTERACTION(Page.TIME, "时钟点击交互"),
-    TYPOGRAPHY(Page.TIME, "状态栏文字"),
-    CARRIER_TEXT(Page.TIME, "锁屏运营商文字"),
-    LOCKSCREEN_CLOCK(Page.TIME, "锁屏大时钟"),
+    CONNECTION_RATE(Page.TIME, R.string.core_hook_cat_connection_rate),
+    TIME_FORMAT(Page.TIME, R.string.core_hook_cat_time_format),
+    CONTROL_CENTER_CLOCK(Page.TIME, R.string.core_hook_cat_control_center_clock),
+    CLOCK_INTERACTION(Page.TIME, R.string.core_hook_cat_clock_interaction),
+    TYPOGRAPHY(Page.TIME, R.string.core_hook_cat_typography),
+    CARRIER_TEXT(Page.TIME, R.string.core_hook_cat_carrier_text),
+    LOCKSCREEN_CLOCK(Page.TIME, R.string.core_hook_cat_lockscreen_clock),
 
-    CAMERA_CUTOUT(Page.APPEARANCE, "摄像头挖孔显示"),
-    STATUS_BAR_COLOR(Page.APPEARANCE, "状态栏图标颜色"),
-    DESKTOP_ORGANIZER(Page.DESKTOP, "AI 桌面整理"),
-    DESKTOP_USAGE_SORT(Page.DESKTOP, "按使用情况排序"),
-    NOTIFICATION_CORNERS(Page.APPEARANCE, "自定义通知卡片圆角"),
-    RECENTS_CORNERS(Page.APPEARANCE, "自定义最近任务卡片圆角"),
-    NOTIFICATION_BACKGROUND(Page.APPEARANCE, "通知背景"),
-    NOTIFICATION_TEXT(Page.APPEARANCE, "通知文字跟随状态栏"),
-    LAUNCHER_PAGE_SWIPE(Page.APPEARANCE, "桌面分页切换"),
-    LAUNCHER_AICY(Page.APPEARANCE, "桌面 Aicy 入口"),
-    LAUNCHER_FOLDER(Page.APPEARANCE, "桌面文件夹"),
+    CAMERA_CUTOUT(Page.APPEARANCE, R.string.core_appearance_camera_cutout_section),
+    STATUS_BAR_COLOR(Page.APPEARANCE, R.string.core_appearance_tint_section_title),
+    DESKTOP_ORGANIZER(Page.DESKTOP, R.string.core_appearance_ai_organizer_title),
+    DESKTOP_USAGE_SORT(Page.DESKTOP, R.string.core_appearance_usage_sort_title),
+    NOTIFICATION_CORNERS(Page.APPEARANCE, R.string.core_hook_cat_notification_corners),
+    RECENTS_CORNERS(Page.APPEARANCE, R.string.core_hook_cat_recents_corners),
+    NOTIFICATION_BACKGROUND(Page.APPEARANCE, R.string.core_hook_cat_notification_background),
+    NOTIFICATION_TEXT(Page.APPEARANCE, R.string.core_hook_cat_notification_text),
+    LAUNCHER_PAGE_SWIPE(Page.APPEARANCE, R.string.core_hook_cat_launcher_page_swipe),
+    LAUNCHER_AICY(Page.APPEARANCE, R.string.core_hook_cat_launcher_aicy),
+    LAUNCHER_FOLDER(Page.APPEARANCE, R.string.core_hook_cat_launcher_folder),
 
-    MBACK_ACTION(Page.INTERACTION, "MBack 长按动作"),
-    GESTURES(Page.GESTURES, "侧边手势"),
-    CORNER_GESTURES(Page.CORNER_GESTURES, "底角手势"),
-    BACK_ANIMATION(Page.GESTURES, "返回动画"),
-    GLOBAL_ASSISTANT(Page.GESTURES, "全局负一屏"),
-    QUICK_TOOLS(Page.GESTURES, "快捷工具"),
-    TASK_SWITCHER(Page.GESTURES, "任务切换器"),
-    END_TASK(Page.GESTURES, "结束当前任务（App）"),
-    STATUS_BAR_LOCK(Page.INTERACTION, "双击状态栏锁屏"),
-    BOTTOM_SWIPE(Page.INTERACTION, "底部下滑模式"),
-    WORKBENCH(Page.INTERACTION, "多应用工作台"),
-    WORKBENCH_LINK(Page.INTERACTION, "工作台链接"),
-    WELT_LINK(Page.INTERACTION, "贴边链接"),
-    WINDOW_PANEL(Page.INTERACTION, "小窗选择面板"),
-    WINDOW_PREWARM(Page.INTERACTION, "预热原生小窗面板"),
-    WINDOW_HOVER(Page.INTERACTION, "长停全屏打开"),
-    WINDOW_RINGS(Page.INTERACTION, "小窗环数扩展"),
-    WINDOW_RECENTS(Page.INTERACTION, "最内环显示最近使用应用"),
-    SHARE_PANEL(Page.INTERACTION, "分享面板"),
-    OPEN_WITH(Page.INTERACTION, "打开方式"),
-    NAVIGATION_BAR(Page.INTERACTION, "导航栏背景与抬高"),
-    IME_TOOLBAR(Page.INTERACTION, "输入法工具栏"),
-    VERIFICATION_CODE(Page.INTERACTION, "短信验证码自动复制"),
-    RECENTS_STACK(Page.INTERACTION, "iOS 式堆叠最近任务"),
-    PACKAGE_INSTALLER(Page.INTERACTION, "纯净安装器"),
+    MBACK_ACTION(Page.INTERACTION, R.string.core_hook_cat_mback_action),
+    GESTURES(Page.GESTURES, R.string.core_hook_cat_gestures),
+    CORNER_GESTURES(Page.CORNER_GESTURES, R.string.core_corner_gesture_section),
+    BACK_ANIMATION(Page.GESTURES, R.string.core_hook_cat_back_animation),
+    GLOBAL_ASSISTANT(Page.GESTURES, R.string.core_hook_cat_global_assistant),
+    QUICK_TOOLS(Page.GESTURES, R.string.core_hook_cat_quick_tools),
+    TASK_SWITCHER(Page.GESTURES, R.string.core_hook_cat_task_switcher),
+    END_TASK(Page.GESTURES, R.string.core_hook_cat_end_task),
+    STATUS_BAR_LOCK(Page.INTERACTION, R.string.core_interaction_double_tap_lock_title),
+    BOTTOM_SWIPE(Page.INTERACTION, R.string.core_hook_cat_bottom_swipe),
+    WORKBENCH(Page.INTERACTION, R.string.core_hook_cat_workbench),
+    WORKBENCH_LINK(Page.INTERACTION, R.string.core_hook_cat_workbench_link),
+    WELT_LINK(Page.INTERACTION, R.string.core_hook_cat_welt_link),
+    WINDOW_PANEL(Page.INTERACTION, R.string.core_hook_cat_window_panel),
+    WINDOW_PREWARM(Page.INTERACTION, R.string.core_hook_cat_window_prewarm),
+    WINDOW_HOVER(Page.INTERACTION, R.string.core_hook_cat_window_hover),
+    WINDOW_RINGS(Page.INTERACTION, R.string.core_hook_cat_window_rings),
+    WINDOW_RECENTS(Page.INTERACTION, R.string.core_hook_cat_window_recents),
+    SHARE_PANEL(Page.INTERACTION, R.string.core_hook_cat_share_panel),
+    OPEN_WITH(Page.INTERACTION, R.string.core_hook_cat_open_with),
+    NAVIGATION_BAR(Page.INTERACTION, R.string.core_hook_cat_navigation_bar),
+    IME_TOOLBAR(Page.INTERACTION, R.string.core_hook_cat_ime_toolbar),
+    VERIFICATION_CODE(Page.INTERACTION, R.string.core_hook_cat_verification_code),
+    RECENTS_STACK(Page.INTERACTION, R.string.core_hook_cat_recents_stack),
+    PACKAGE_INSTALLER(Page.INTERACTION, R.string.core_hook_cat_package_installer),
 
-    CARLINK_APPS(Page.CARLINK, "扩展可流转应用"),
-    CARLINK_NETEASE(Page.CARLINK, "修复网易云首次加载"),
-    CARLINK_DAY_NIGHT(Page.CARLINK, "忽略车机昼夜样式"),
-    CARLINK_PERIODIC_REDRAW(Page.CARLINK, "停止周期性界面重绘"),
-    CARLINK_TOUCH_LOGS(Page.CARLINK, "减少触摸调试日志"),
-    CARLINK_TASK_LISTENER(Page.CARLINK, "清理任务监听器"),
+    CARLINK_APPS(Page.CARLINK, R.string.core_hook_cat_carlink_apps),
+    CARLINK_NETEASE(Page.CARLINK, R.string.core_hook_cat_carlink_netease),
+    CARLINK_DAY_NIGHT(Page.CARLINK, R.string.core_hook_cat_carlink_day_night),
+    CARLINK_PERIODIC_REDRAW(Page.CARLINK, R.string.core_hook_cat_carlink_periodic_redraw),
+    CARLINK_TOUCH_LOGS(Page.CARLINK, R.string.core_hook_cat_carlink_touch_logs),
+    CARLINK_TASK_LISTENER(Page.CARLINK, R.string.core_hook_cat_carlink_task_listener),
 
-    POSITION_TUNING(Page.TOOLS, "状态栏位置微调"),
-    TELEPHONY_DEBUG(Page.TOOLS, "移动网络状态模拟"),
-    WORKBENCH_LOGS(Page.TOOLS, "多应用工作台日志"),
-    WIFI_LOGS(Page.TOOLS, "Wi-Fi 性能日志"),
-    ONEMIND(Page.TOOLS, "OneMind 性能设置"),
-    BACKGROUND_OPTIMIZATION(Page.TOOLS, "手机管家后台优化"),
-    OTHER(Page.NONE, "其他 Hook");
+    POSITION_TUNING(Page.TOOLS, R.string.core_page_position_tuning_title),
+    TELEPHONY_DEBUG(Page.TOOLS, R.string.core_page_telephony_debug_title),
+    WORKBENCH_LOGS(Page.TOOLS, R.string.core_hook_cat_workbench_logs),
+    WIFI_LOGS(Page.TOOLS, R.string.core_hook_cat_wifi_logs),
+    ONEMIND(Page.TOOLS, R.string.core_hook_cat_onemind),
+    BACKGROUND_OPTIMIZATION(Page.TOOLS, R.string.core_hook_cat_background_optimization),
+    OTHER(Page.NONE, R.string.core_hook_cat_other);
 
-    final String page;
-    final String title;
+    private final Page page;
+    @StringRes
+    private final int titleRes;
 
-    HookCategory(Page page, String title) {
-        this.page = page.title;
-        this.title = title;
+    HookCategory(Page page, @StringRes int titleRes) {
+        this.page = page;
+        this.titleRes = titleRes;
+    }
+
+    String page() {
+        return page.title();
+    }
+
+    String title() {
+        return I18n.get(titleRes);
     }
 
     static EnumSet<HookCategory> forInstallGroup(String id) {
@@ -164,21 +178,25 @@ enum HookCategory {
     }
 
     private enum Page {
-        ICONS("状态栏图标与电池"),
-        TIME("时间与网速"),
-        APPEARANCE("系统外观"),
-        DESKTOP("系统外观 · 桌面整理"),
-        INTERACTION("手势与系统交互"),
-        GESTURES("手势与系统交互 · 手势增强"),
-        CORNER_GESTURES("手势与系统交互 · 手势增强 · 底角手势设置"),
-        CARLINK("手势与系统交互 · CarLink"),
-        TOOLS("工具与调试"),
-        NONE("");
+        ICONS(R.string.core_page_icons_battery_title),
+        TIME(R.string.core_page_time_network_title),
+        APPEARANCE(R.string.core_page_system_appearance_title),
+        DESKTOP(R.string.core_hook_page_desktop),
+        INTERACTION(R.string.core_page_system_interaction_title),
+        GESTURES(R.string.core_hook_page_gestures),
+        CORNER_GESTURES(R.string.core_hook_page_corner_gestures),
+        CARLINK(R.string.core_hook_page_carlink),
+        TOOLS(R.string.core_page_advanced_debug_title),
+        NONE(0);
 
-        final String title;
+        private final int titleRes;
 
-        Page(String title) {
-            this.title = title;
+        Page(int titleRes) {
+            this.titleRes = titleRes;
+        }
+
+        String title() {
+            return titleRes == 0 ? "" : I18n.get(titleRes);
         }
     }
 }

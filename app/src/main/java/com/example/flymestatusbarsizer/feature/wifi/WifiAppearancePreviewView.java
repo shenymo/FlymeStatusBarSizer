@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.wifi;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -32,7 +34,7 @@ public final class WifiAppearancePreviewView extends View {
         labelPaint.setColor(color);
         labelPaint.setTextAlign(Paint.Align.CENTER);
         labelPaint.setTextSize(13f * getResources().getDisplayMetrics().scaledDensity);
-        setContentDescription("Wi-Fi 外观预览：单 Wi-Fi 与双 Wi-Fi");
+        setContentDescription(I18n.get(R.string.ed_wifi_preview_cd));
         updateAppearance();
     }
 
@@ -70,8 +72,8 @@ public final class WifiAppearancePreviewView extends View {
         drawExample(canvas, dual, getWidth() * 0.75f, size, true);
         float labelY = Math.min(getHeight() - 8f * density,
                 8f * density + size + 20f * density);
-        canvas.drawText("单 Wi-Fi", getWidth() * 0.25f, labelY, labelPaint);
-        canvas.drawText("双 Wi-Fi", getWidth() * 0.75f, labelY, labelPaint);
+        canvas.drawText(I18n.get(R.string.ed_wifi_single), getWidth() * 0.25f, labelY, labelPaint);
+        canvas.drawText(I18n.get(R.string.ed_wifi_dual), getWidth() * 0.75f, labelY, labelPaint);
     }
 
     private void drawExample(Canvas canvas, WifiIconRenderer renderer, float centerX,

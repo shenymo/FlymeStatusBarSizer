@@ -8,11 +8,13 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.widget.Toast;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.SideGestureTargetStore;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.feature.tasks.TaskProcessStopper;
 import com.example.flymestatusbarsizer.feature.windowmode.WindowModeSideGestureHooks;
+import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.util.List;
@@ -98,7 +100,7 @@ public final class SideGestureActions {
                                         if (onSuccess != null) main.post(onSuccess);
                                     } catch (Exception error) {
                                         AssistantHooks.warn("Cannot end current task", error);
-                                        main.post(() -> Toast.makeText(context, "结束任务失败", Toast.LENGTH_SHORT).show());
+                                        main.post(() -> Toast.makeText(context, I18n.get(context, R.string.hk_gesture_end_task_failed), Toast.LENGTH_SHORT).show());
                                     }
                                 });
                                 return;
@@ -137,29 +139,30 @@ public final class SideGestureActions {
 
     public static String label(int action) {
         switch (action) {
-            case SettingsStore.SIDE_GESTURE_ACTION_BACK: return "返回";
-            case SettingsStore.SIDE_GESTURE_ACTION_HOME: return "返回桌面";
-            case SettingsStore.SIDE_GESTURE_ACTION_RECENTS: return "最近任务";
-            case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN: return "锁屏";
-            case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK: return "结束当前任务（App）";
-            case SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT: return "全局负一屏";
-            case SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE: return "多应用工作台";
-            case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER: return "任务切换器";
-            case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS: return "快捷工具";
-            case SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER: return "应用启动器";
-            case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return "小窗选择面板";
-            case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return "贴边";
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return "打开指定应用";
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return "打开 Activity";
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return "打开 Intent URI";
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return "打开 Scheme URL";
-            default: return "无动作";
+            case SettingsStore.SIDE_GESTURE_ACTION_BACK: return I18n.get(R.string.hk_gesture_action_back);
+            case SettingsStore.SIDE_GESTURE_ACTION_HOME: return I18n.get(R.string.hk_gesture_action_home);
+            case SettingsStore.SIDE_GESTURE_ACTION_RECENTS: return I18n.get(R.string.hk_gesture_action_recents);
+            case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN: return I18n.get(R.string.hk_gesture_action_lock_screen);
+            case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK: return I18n.get(R.string.hk_gesture_action_end_task);
+            case SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT: return I18n.get(R.string.hk_gesture_action_global_assistant);
+            case SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE: return I18n.get(R.string.hk_gesture_action_workspace);
+            case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER: return I18n.get(R.string.hk_gesture_action_task_switcher);
+            case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS: return I18n.get(R.string.hk_gesture_action_quick_tools);
+            case SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER: return I18n.get(R.string.hk_gesture_action_app_launcher);
+            case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return I18n.get(R.string.hk_gesture_action_window_panel);
+            case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return I18n.get(R.string.hk_gesture_action_welt);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.hk_gesture_action_open_app);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.hk_gesture_action_open_activity);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return I18n.get(R.string.hk_gesture_action_open_intent_uri);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return I18n.get(R.string.hk_gesture_action_open_scheme_url);
+            default: return I18n.get(R.string.hk_gesture_action_none);
         }
     }
 
     static String label(int action, SideGestureTargetStore.Target target) {
         if (target == null) return label(action);
         return target.customName.isEmpty()
-                ? "打开：" + SideGestureTargetStore.shortLabel(target) : target.customName;
+                ? I18n.get(R.string.hk_gesture_action_open_target, SideGestureTargetStore.shortLabel(target))
+                : target.customName;
     }
 }

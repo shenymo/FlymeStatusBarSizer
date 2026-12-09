@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
+import com.example.flymestatusbarsizer.R;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -22,9 +24,7 @@ import java.util.Locale;
 
 final class ClockDetailSystemStatusProvider {
     private static final String TEMPERATURE_UNAVAILABLE = "--";
-    private static final String POWER_UNAVAILABLE = "不可用";
     private static final String CAPACITY_UNAVAILABLE = "--";
-    private static final String ESTIMATED_CAPACITY_UNAVAILABLE = "不可用";
     private static final String EXTRA_CHARGE_COUNTER = "charge_counter";
     private static final String EXTRA_MAX_CHARGING_CURRENT = "max_charging_current";
     private static final String EXTRA_MAX_CHARGING_VOLTAGE = "max_charging_voltage";
@@ -510,7 +510,7 @@ final class ClockDetailSystemStatusProvider {
         if (charging && maxChargeWatts > 0.0d) {
             return formatMaxWatts(maxChargeWatts);
         }
-        return POWER_UNAVAILABLE;
+        return I18n.get(context, R.string.hk_status_unavailable);
     }
 
     private String formatRemainingCapacityValue(BatterySnapshot snapshot) {
@@ -528,11 +528,11 @@ final class ClockDetailSystemStatusProvider {
                 || remainingMilliampHours < 0.0d
                 || !isValidBatteryPercent(chargePercent)
                 || chargePercent <= 0) {
-            return ESTIMATED_CAPACITY_UNAVAILABLE;
+            return I18n.get(context, R.string.hk_status_unavailable);
         }
         double estimatedFullMilliampHours = (remainingMilliampHours * 100.0d) / chargePercent;
         if (!Double.isFinite(estimatedFullMilliampHours) || estimatedFullMilliampHours <= 0.0d) {
-            return ESTIMATED_CAPACITY_UNAVAILABLE;
+            return I18n.get(context, R.string.hk_status_unavailable);
         }
         return formatCapacityIntegerMagnitude(estimatedFullMilliampHours);
     }

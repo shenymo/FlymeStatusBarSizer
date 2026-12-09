@@ -1,6 +1,8 @@
 package com.example.flymestatusbarsizer.feature.clock;
 
+import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.mback.MBackHooks;
+import com.example.flymestatusbarsizer.util.I18n;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -73,7 +75,7 @@ public final class ClockDetailActionResolver {
         String packageName = spec.packageName;
         String customTitle = spec.title;
         if (context == null || packageName.isEmpty()) {
-            return invalidEntry(spec, chooseLabel(customTitle, packageName, "应用"));
+            return invalidEntry(spec, chooseLabel(customTitle, packageName, I18n.get(context, R.string.hk_cd_app_fallback)));
         }
         PackageManager packageManager = context.getPackageManager();
         Intent launchIntent = packageManager.getLaunchIntentForPackage(packageName);
