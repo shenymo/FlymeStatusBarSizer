@@ -1,25 +1,16 @@
 package com.example.flymestatusbarsizer.ui;
 
 import android.app.AlertDialog;
-import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.res.ColorStateList;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.text.InputType;
-import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.example.flymestatusbarsizer.MainActivity;
@@ -40,6 +31,7 @@ public final class RingerIconLibraryEditor {
     private final Runnable onChanged;
     private RingerIconLibrary library;
     private LinearLayout list;
+    private TextView countView;
 
     private RingerIconLibraryEditor(MainActivity activity, RingerIconLibrary.Target target,
             Runnable onChanged) {
@@ -57,64 +49,44 @@ public final class RingerIconLibraryEditor {
 
     public static void addSettingsRow(MainActivity activity, LinearLayout root,
             RingerIconLibrary.Target target) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(activity.dp(56));
-        TextView title = new TextView(activity);
-        title.setText(target.title);
-        title.setTextColor(activity.textColor());
-        title.setTextSize(15);
-        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView preview = new ImageView(activity);
-        row.addView(preview, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
-        TextView name = new TextView(activity);
-        name.setTextColor(activity.subtextColor());
-        name.setTextSize(13);
-        name.setMaxWidth(activity.dp(140));
-        name.setMaxLines(2);
-        row.addView(name);
-        Runnable refresh = () -> {
+        Runnable[] refreshRef = new Runnable[1];
+        IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
+                activity, root, target.title, preview, 38, 38, 6,
+                () -> new RingerIconLibraryEditor(activity, target, refreshRef[0]).show());
+        refreshRef[0] = () -> {
             Entry entry = RingerIconLibrary.load(activity.prefs(), target).selectedEntry();
-            name.setText(entry == null ? "内置矢量图标  ›" : entry.name() + "  ›");
+            row.valueView.setText(entry == null ? "内置矢量图标" : entry.name());
             Drawable drawable = RingerIconVectorHooks.builtInPreview(activity, target);
             if (entry != null && entry.vector() != null) {
                 try {
                     drawable = entry.vector().newDrawable(activity);
                 } catch (IllegalArgumentException invalid) {
-                    name.setText("内置矢量图标  ›");
+                    row.valueView.setText("内置矢量图标");
                 }
             }
             preview.setImageDrawable(drawable);
             preview.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         };
-        refresh.run();
-        activity.setTapClickListener(row, v -> new RingerIconLibraryEditor(activity, target, refresh).show());
-        root.addView(row);
+        refreshRef[0].run();
     }
 
     private void show() {
-        Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, target.title + "库");
-        OnlineIconLibraryDialog.addEntry(activity, root, this::showOnlineLibrary);
-        FrameLayout body = new FrameLayout(activity);
-        ScrollView scroll = new ScrollView(activity);
-        list = column();
-        list.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(88));
-        scroll.addView(list);
-        body.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-        TextView add = button("＋", () -> edit(null));
-        add.setTextSize(30);
-        add.setContentDescription("新增图标");
-        FrameLayout.LayoutParams addParams = new FrameLayout.LayoutParams(activity.dp(56), activity.dp(56), Gravity.BOTTOM | Gravity.END);
-        addParams.setMargins(activity.dp(20), activity.dp(20), activity.dp(20), activity.dp(20));
-        body.addView(add, addParams);
-        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout actionBar = IconPackLibraryUi.createActionBar(
+                activity, "＋ 新建图标", () -> edit(null, false), null, null);
+        IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
+                activity, target.title + "包", this::showOnlineLibrary, actionBar);
+        list = page.list;
+        countView = page.countView;
         renderList();
-        showPage(dialog, root);
+        IconPackLibraryUi.showPage(activity, page.dialog, page.root);
     }
 
     private void renderList() {
         list.removeAllViews();
+        if (countView != null) {
+            countView.setText("共 " + (library.entries.size() + 1) + " 个图标");
+        }
         addLibraryRow(null);
         for (Entry entry : library.entries) addLibraryRow(entry);
     }
@@ -122,64 +94,54 @@ public final class RingerIconLibraryEditor {
     private void addLibraryRow(Entry entry) {
         String id = entry == null ? "" : entry.id();
         boolean selected = library.selected.equals(id);
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(activity.dp(10), activity.dp(8), 0, activity.dp(8));
-        row.setMinimumHeight(activity.dp(68));
-        row.setBackground(activity.roundRect(selected ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 8));
+        boolean builtIn = entry == null || entry.id().startsWith("builtin:");
+        boolean invalid = entry != null && entry.vector() == null;
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(drawable(entry));
         icon.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        row.addView(icon, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
-        TextView name = text(entry == null ? "内置矢量图标" : entry.name(), 15);
-        name.setPadding(activity.dp(10), 0, activity.dp(8), 0);
-        if (entry != null && entry.vector() == null) name.setText(entry.name() + "\n代码需要修改");
-        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        if (selected) {
-            TextView check = text("✓", 20);
-            check.setTextColor(activity.primaryColor());
-            check.setContentDescription("当前选用");
-            row.addView(check, new LinearLayout.LayoutParams(activity.dp(28), -2));
+        String displayName = entry == null ? "内置矢量图标" : entry.name();
+        String subtitle = invalid ? "代码需要修改" : IconPackLibraryUi.sourceTag(builtIn, id);
+        Runnable onMore = null;
+        if (entry == null) {
+            onMore = this::showBuiltInMenu;
+        } else if (!entry.id().startsWith("builtin:")) {
+            onMore = () -> showMenu(entry);
         }
-        activity.setTapClickListener(row, v -> {
-            if (entry != null && entry.vector() == null) { edit(entry); return; }
-            persist(new RingerIconLibrary(library.entries, id));
-        });
-        if (entry != null && !entry.id().startsWith("builtin:")) {
-            TextView more = text("⋮", 24);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription(entry.name() + "，更多操作");
-            activity.setTapClickListener(more, v -> showMenu(entry));
-            row.addView(more, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
-        } else if (entry == null) {
-            TextView more = text("⋮", 24);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription("内置矢量图标，更多操作");
-            activity.setTapClickListener(more, v -> showBuiltInMenu());
-            row.addView(more, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
-        } else row.setPadding(activity.dp(10), activity.dp(8), activity.dp(16), activity.dp(8));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = activity.dp(8);
-        list.addView(row, params);
+        IconPackLibraryUi.addPackCard(
+                activity, list, icon, 48, 48, 8,
+                displayName, subtitle, invalid, selected,
+                () -> {
+                    if (invalid) {
+                        edit(entry, true);
+                        return;
+                    }
+                    persist(new RingerIconLibrary(library.entries, id));
+                },
+                builtIn ? null : "编辑",
+                builtIn ? null : () -> edit(entry, true),
+                onMore);
     }
 
     private void showMenu(Entry entry) {
+        String[] items = new String[]{"复制并编辑", "重命名", "删除"};
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.name())
-                .setItems(new String[]{"重命名", "编辑图标", "删除"}, (d, which) -> {
-                    if (which == 0) rename(entry);
-                    else if (which == 1) edit(entry);
-                    else {
-                        Runnable remove = () -> {
-                            ArrayList<Entry> items = new ArrayList<>(library.entries);
-                            items.removeIf(item -> item.id().equals(entry.id()));
-                            persist(new RingerIconLibrary(items, library.selected.equals(entry.id()) ? "" : library.selected));
-                        };
-                        if (library.selected.equals(entry.id())) {
-                            AlertDialog confirm = new AlertDialog.Builder(activity).setTitle("删除图标？")
-                                    .setMessage("该图标正在使用，删除后恢复内置矢量图标。")
-                                    .setNegativeButton("取消", null).setPositiveButton("删除", (a, b) -> remove.run()).create();
-                            showAlert(confirm);
-                        } else remove.run();
+                .setItems(items, (d, which) -> {
+                    switch (items[which]) {
+                        case "复制并编辑" -> edit(entry, false);
+                        case "重命名" -> rename(entry);
+                        case "删除" -> {
+                            Runnable remove = () -> {
+                                ArrayList<Entry> itemsList = new ArrayList<>(library.entries);
+                                itemsList.removeIf(item -> item.id().equals(entry.id()));
+                                persist(new RingerIconLibrary(itemsList, library.selected.equals(entry.id()) ? "" : library.selected));
+                            };
+                            if (library.selected.equals(entry.id())) {
+                                AlertDialog confirm = new AlertDialog.Builder(activity).setTitle("删除图标？")
+                                        .setMessage("该图标正在使用，删除后恢复内置矢量图标。")
+                                        .setNegativeButton("取消", null).setPositiveButton("删除", (a, b) -> remove.run()).create();
+                                showAlert(confirm);
+                            } else remove.run();
+                        }
                     }
                 }).create();
         showAlert(dialog);
@@ -187,18 +149,16 @@ public final class RingerIconLibraryEditor {
 
     private void showBuiltInMenu() {
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("内置矢量图标")
-                .setItems(new String[]{"复制并编辑"}, (d, which) -> edit(null)).create();
+                .setItems(new String[]{"复制并编辑"}, (d, which) -> edit(null, false)).create();
         showAlert(dialog);
     }
 
     private void rename(Entry entry) {
-        EditText input = input("名称", false);
+        EditText input = IconPackLibraryUi.createInput(activity, "名称", false);
         input.setText(entry.name());
-        LinearLayout content = column();
-        content.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), 0);
-        content.addView(input);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("重命名")
-                .setView(content).setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+                .setView(IconPackLibraryUi.wrapDialogInput(activity, input))
+                .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = input.getText().toString().trim();
@@ -210,19 +170,18 @@ public final class RingerIconLibraryEditor {
         });
     }
 
-    private void edit(Entry original) {
+    private void edit(Entry original, boolean defaultReplace) {
         new VectorDrawableEditor(activity).show(
                 original == null ? RingerIconLibrary.builtInXml(target) : original.xml(),
-                original == null ? "新增图标" : original.name(),
-                (xml, vector, onSaved) -> showSaveDialog(original, xml, vector, onSaved),
+                original == null ? "新建图标" : original.name(),
+                (xml, vector, onSaved) -> showSaveDialog(original, defaultReplace, xml, vector, onSaved),
                 this::copyAiPrompt);
     }
 
-    private void showSaveDialog(Entry original, String xml, RingerVectorXml vector, Runnable onSaved) {
-        LinearLayout content = column();
-        content.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), 0);
-        EditText name = input("图标名称", false);
-        content.addView(name);
+    private void showSaveDialog(Entry original, boolean defaultReplace, String xml,
+            RingerVectorXml vector, Runnable onSaved) {
+        EditText name = IconPackLibraryUi.createInput(activity, "图标名称", false);
+        LinearLayout content = IconPackLibraryUi.wrapDialogInput(activity, name);
         RadioGroup mode = new RadioGroup(activity);
         mode.setOrientation(RadioGroup.HORIZONTAL);
         RadioButton copy = new RadioButton(activity);
@@ -236,10 +195,10 @@ public final class RingerIconLibraryEditor {
         if (original != null) {
             mode.addView(copy);
             mode.addView(replace);
-            mode.check(copy.getId());
-            content.addView(mode);
+            mode.check(defaultReplace ? replace.getId() : copy.getId());
+            content.addView(mode, PageViewUtils.matchWrapWithTop(activity, 8));
             String copyName = uniqueName(original.name() + " 副本");
-            name.setText(copyName);
+            name.setText(defaultReplace ? original.name() : copyName);
             mode.setOnCheckedChangeListener((group, checked) -> {
                 name.setText(checked == replace.getId() ? original.name() : copyName);
                 name.setError(null);
@@ -259,7 +218,7 @@ public final class RingerIconLibraryEditor {
                         Entry entry = new Entry(id, title, xml, vector, null);
                         ArrayList<Entry> entries = new ArrayList<>(library.entries);
                         if (replacing) entries.set(entries.indexOf(original), entry);
-                        else entries.add(1, entry);
+                        else entries.add(0, entry);
                         persist(new RingerIconLibrary(entries, use ? id : library.selected));
                         dialog.dismiss();
                         onSaved.run();
@@ -324,7 +283,7 @@ public final class RingerIconLibraryEditor {
                     RingerVectorXml vector = RingerVectorXml.parse(icon.payload());
                     String name = uniqueName(icon.name());
                     ArrayList<Entry> entries = new ArrayList<>(library.entries);
-                    entries.add(1, new Entry("online:" + icon.id(), name, icon.payload(), vector, null));
+                    entries.add(0, new Entry("online:" + icon.id(), name, icon.payload(), vector, null));
                     persist(new RingerIconLibrary(entries, library.selected));
                     return "已下载到本地图标库";
                 });
@@ -346,75 +305,7 @@ public final class RingerIconLibraryEditor {
         }
     }
 
-    private LinearLayout column() {
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        return layout;
-    }
-
-    private TextView text(String value, int size) {
-        TextView text = new TextView(activity);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(activity.textColor());
-        return text;
-    }
-
-    private TextView button(String value, Runnable action) {
-        TextView button = text(value, 14);
-        button.setGravity(Gravity.CENTER);
-        button.setMinHeight(activity.dp(48));
-        button.setBackground(activity.roundRect(activity.primaryContainerColor(), 8));
-        button.setTextColor(activity.primaryColor());
-        activity.setTapClickListener(button, v -> action.run());
-        return button;
-    }
-
-    private EditText input(String hint, boolean multiline) {
-        EditText input = new EditText(activity);
-        input.setHint(hint);
-        input.setContentDescription(hint);
-        input.setTextColor(activity.textColor());
-        input.setHintTextColor(activity.subtextColor());
-        input.setSingleLine(!multiline);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                | (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
-        return input;
-    }
-
-    private LinearLayout page(Dialog dialog, String title) {
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout root = column();
-        root.setFitsSystemWindows(true);
-        root.setBackgroundColor(activity.surfaceColor());
-        LinearLayout header = new LinearLayout(activity);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView back = new ImageView(activity);
-        back.setImageResource(R.drawable.ic_settings_back);
-        back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setContentDescription("返回");
-        activity.setTapClickListener(back, v -> dialog.dismiss());
-        header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
-        TextView heading = text(title, 20);
-        heading.setTypeface(null, Typeface.BOLD);
-        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(header);
-        return root;
-    }
-
-    private void showPage(Dialog dialog, LinearLayout root) {
-        dialog.setContentView(root);
-        dialog.show();
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(activity.surfaceColor()));
-        window.setLayout(-1, -1);
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
-    }
-
     private void showAlert(AlertDialog dialog) {
-        dialog.show();
-        activity.styleDialog(dialog);
-        activity.attachDialogButtonHaptics(dialog);
+        IconPackLibraryUi.showAlert(activity, dialog);
     }
 }

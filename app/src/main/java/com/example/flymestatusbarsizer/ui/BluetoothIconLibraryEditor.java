@@ -5,14 +5,9 @@ import android.app.Dialog;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Animatable;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
-import android.text.InputType;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -34,6 +29,7 @@ public final class BluetoothIconLibraryEditor {
     private final Runnable onChanged;
     private BluetoothIconLibrary library;
     private LinearLayout packList;
+    private TextView packCount;
     private LinearLayout stateList;
     private String editingPack;
     private TextView enablePack;
@@ -45,37 +41,18 @@ public final class BluetoothIconLibraryEditor {
     }
 
     public static void addSettingsRows(MainActivity activity, LinearLayout root) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(activity.dp(56));
-        TextView title = new TextView(activity);
-        title.setText("蓝牙图标包");
-        title.setTextColor(activity.textColor());
-        title.setTextSize(15);
-        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView preview = new ImageView(activity);
-        row.addView(preview, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
-        TextView name = new TextView(activity);
-        name.setTextColor(activity.subtextColor());
-        name.setTextSize(13);
-        name.setMaxWidth(activity.dp(140));
-        name.setMaxLines(1);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(name);
-        TextView arrow = new TextView(activity);
-        arrow.setText("›");
-        arrow.setTextColor(activity.subtextColor());
-        arrow.setTextSize(25);
-        row.addView(arrow, new LinearLayout.LayoutParams(activity.dp(28), -2));
-        Runnable refresh = () -> {
+        Runnable[] refreshRef = new Runnable[1];
+        IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
+                activity, root, "蓝牙图标包", preview, 38, 38, 6,
+                () -> new BluetoothIconLibraryEditor(activity, refreshRef[0]).show());
+        refreshRef[0] = () -> {
             BluetoothIconLibrary current = BluetoothIconLibrary.load(activity.prefs(), activity);
             preview.setImageDrawable(current.newDrawable(activity, BluetoothIconState.CONNECTED));
             preview.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-            name.setText(current.selectedPack().name());
+            row.valueView.setText(current.selectedPack().name());
         };
-        refresh.run();
-        activity.setTapClickListener(row, v -> new BluetoothIconLibraryEditor(activity, refresh).show());
-        root.addView(row);
+        refreshRef[0].run();
     }
 
     public static void createPack(MainActivity activity, Consumer<BluetoothIconLibrary.Pack> onCreated) {
@@ -84,18 +61,16 @@ public final class BluetoothIconLibraryEditor {
     }
 
     private void show() {
-        Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, "蓝牙图标包");
-        OnlineIconLibraryDialog.addEntry(activity, root, this::showOnlineLibrary);
-        root.addView(button("添加图标包", () -> namePack(BluetoothIconLibrary.defaults().selectedPack(),
-                true, this::showPack)), new LinearLayout.LayoutParams(-1, activity.dp(48)));
-        ScrollView scroll = new ScrollView(activity);
-        packList = column();
-        packList.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(24));
+        LinearLayout actionBar = IconPackLibraryUi.createActionBar(
+                activity, "＋ 新建图标包",
+                () -> namePack(BluetoothIconLibrary.defaults().selectedPack(), true, this::showPack),
+                null, null);
+        IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
+                activity, "蓝牙图标包", this::showOnlineLibrary, actionBar);
+        packList = page.list;
+        packCount = page.countView;
         renderPacks();
-        scroll.addView(packList);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        showPage(dialog, root);
+        IconPackLibraryUi.showPage(activity, page.dialog, page.root);
     }
 
     private void showOnlineLibrary() {
@@ -117,44 +92,31 @@ public final class BluetoothIconLibraryEditor {
 
     private void renderPacks() {
         packList.removeAllViews();
+        if (packCount != null) {
+            packCount.setText("共 " + library.packs().size() + " 个图标包");
+        }
         for (BluetoothIconLibrary.Pack pack : library.packs()) {
             boolean selected = library.selectedId().equals(pack.id());
-            LinearLayout row = new LinearLayout(activity);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(activity.dp(8), activity.dp(6), 0, activity.dp(6));
-            row.setBackground(activity.roundRect(selected ? activity.primaryContainerColor()
-                    : activity.surfaceSoftColor(), 8));
-            row.addView(previewImage(activity, pack.newDrawable(activity, BluetoothIconState.CONNECTED)),
-                    new LinearLayout.LayoutParams(activity.dp(44), activity.dp(48)));
-            TextView name = text(pack.name() + (selected ? "  ✓" : ""), 15);
-            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            activity.setTapClickListener(row, v -> persist(library.withSelection(pack.id())));
-            if (!pack.builtIn()) {
-                TextView edit = text("编辑", 14);
-                edit.setGravity(Gravity.CENTER);
-                edit.setTextColor(activity.primaryColor());
-                edit.setContentDescription("编辑" + pack.name());
-                activity.setTapClickListener(edit, v -> showPack(pack));
-                row.addView(edit, new LinearLayout.LayoutParams(activity.dp(56), activity.dp(48)));
-            }
-            TextView more = text("⋮", 24);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription(pack.name() + "，更多操作");
-            activity.setTapClickListener(more, v -> menu(pack));
-            row.addView(more, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.bottomMargin = activity.dp(8);
-            packList.addView(row, params);
+            ImageView icon = previewImage(activity, pack.newDrawable(activity, BluetoothIconState.CONNECTED));
+            IconPackLibraryUi.addPackCard(
+                    activity, packList, icon, 48, 48, 8,
+                    pack.name(),
+                    IconPackLibraryUi.sourceTag(pack.builtIn(), pack.id()),
+                    false, selected,
+                    () -> persist(library.withSelection(pack.id())),
+                    pack.builtIn() ? null : "编辑",
+                    pack.builtIn() ? null : () -> showPack(pack),
+                    () -> menu(pack));
         }
     }
 
     private void menu(BluetoothIconLibrary.Pack pack) {
-        String[] items = pack.builtIn() ? new String[]{"查看", "复制并编辑"}
+        String[] items = pack.builtIn() ? new String[]{"查看各状态图标", "复制并编辑"}
                 : new String[]{"复制并编辑", "重命名", "删除"};
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(pack.name())
                 .setItems(items, (d, index) -> {
                     switch (items[index]) {
-                        case "查看" -> showPack(pack);
+                        case "查看各状态图标" -> showPack(pack);
                         case "复制并编辑" -> namePack(pack, true, this::showPack);
                         case "重命名" -> namePack(pack, false, ignored -> {});
                         case "删除" -> {
@@ -172,11 +134,12 @@ public final class BluetoothIconLibraryEditor {
 
     private void namePack(BluetoothIconLibrary.Pack source, boolean copy,
             Consumer<BluetoothIconLibrary.Pack> onSaved) {
-        EditText name = input("图标包名称", false);
+        EditText name = IconPackLibraryUi.createInput(activity, "图标包名称", false);
         String base = copy ? source.builtIn() ? "自定义图标包" : source.name() + " 副本" : source.name();
         name.setText(copy ? uniqueName(base) : base);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(copy ? "添加图标包" : "重命名图标包")
-                .setView(name).setNegativeButton("取消", null).setPositiveButton("保存", null).create();
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(copy ? "新建图标包" : "重命名图标包")
+                .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
+                .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
@@ -203,21 +166,32 @@ public final class BluetoothIconLibraryEditor {
     private void showPack(BluetoothIconLibrary.Pack pack) {
         editingPack = pack.id();
         Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, pack.name());
-        enablePack = text("", 14);
-        enablePack.setGravity(Gravity.CENTER);
-        enablePack.setTextColor(activity.primaryColor());
-        activity.setTapClickListener(enablePack, v -> persist(library.withSelection(pack.id())));
-        ((LinearLayout) root.getChildAt(0)).addView(enablePack,
-                new LinearLayout.LayoutParams(activity.dp(80), activity.dp(48)));
+        LinearLayout root = IconPackLibraryUi.createBasePage(activity, dialog, pack.name());
+        enablePack = IconPackLibraryUi.headerPillButton(activity, "", true,
+                () -> persist(library.withSelection(pack.id())));
+        LinearLayout.LayoutParams enableLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
+        enableLp.setMarginStart(activity.dp(8));
+        ((LinearLayout) root.getChildAt(0)).addView(enablePack, enableLp);
+        if (pack.builtIn()) {
+            LinearLayout banner = IconPackLibraryUi.createInfoBanner(
+                    activity, "内置图标包仅支持查看，复制后即可自定义每个状态的图标。",
+                    "复制并编辑", () -> namePack(pack, true, created -> {
+                        dialog.dismiss();
+                        showPack(created);
+                    }));
+            LinearLayout.LayoutParams bannerLp = PageViewUtils.matchWrap();
+            bannerLp.setMargins(activity.dp(16), activity.dp(4), activity.dp(16), activity.dp(6));
+            root.addView(banner, bannerLp);
+        }
         ScrollView scroll = new ScrollView(activity);
-        stateList = column();
-        stateList.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(24));
+        scroll.setClipToPadding(false);
+        stateList = IconPackLibraryUi.column(activity);
+        stateList.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(28));
         renderStates();
         scroll.addView(stateList);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         dialog.setOnDismissListener(ignored -> { stateList = null; editingPack = null; enablePack = null; });
-        showPage(dialog, root);
+        IconPackLibraryUi.showPage(activity, dialog, root);
     }
 
     private void renderStates() {
@@ -226,17 +200,43 @@ public final class BluetoothIconLibraryEditor {
         boolean selected = library.selectedId().equals(pack.id());
         enablePack.setText(selected ? "使用中" : "启用");
         enablePack.setEnabled(!selected);
+        enablePack.setAlpha(selected ? 0.72f : 1f);
+        IconPackLibraryUi.applyHeaderPillStyle(activity, enablePack, !selected);
         for (BluetoothIconState state : BluetoothIconState.values()) {
             LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(activity.dp(60));
-            row.addView(text(state.title, 15), new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(previewImage(activity, pack.newDrawable(activity, state)),
-                    new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
+            row.setMinimumHeight(activity.dp(64));
+            row.setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10));
+            row.setBackground(activity.roundRect(activity.surfaceSoftColor(), 14));
+
+            row.addView(IconPackLibraryUi.previewContainer(
+                            activity, previewImage(activity, pack.newDrawable(activity, state)), 8, false, 10),
+                    new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
+
+            LinearLayout labels = IconPackLibraryUi.column(activity);
+            TextView title = new TextView(activity);
+            title.setText(state.title);
+            title.setTextSize(15);
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setTextColor(activity.textColor());
+            labels.addView(title);
+            TextView sub = new TextView(activity);
+            sub.setText(pack.builtIn() ? "内置状态图标" : "点击编辑此状态图标");
+            sub.setTextSize(12);
+            sub.setTextColor(activity.subtextColor());
+            labels.addView(sub, PageViewUtils.matchWrapWithTop(activity, 2));
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, -2, 1);
+            labelLp.setMarginStart(activity.dp(12));
+            labelLp.setMarginEnd(activity.dp(8));
+            row.addView(labels, labelLp);
+
             if (!pack.builtIn()) {
-                TextView arrow = text("›", 25);
-                arrow.setGravity(Gravity.CENTER);
-                row.addView(arrow, new LinearLayout.LayoutParams(activity.dp(28), -2));
+                ImageView chevron = new ImageView(activity);
+                chevron.setImageResource(R.drawable.ic_settings_chevron);
+                chevron.setImageTintList(ColorStateList.valueOf(activity.subtextColor()));
+                chevron.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                row.addView(chevron, new LinearLayout.LayoutParams(activity.dp(20), activity.dp(20)));
                 activity.setTapClickListener(row, v -> new VectorDrawableEditor(activity).show(
                         pack.icons().get(state).xml(), pack.name() + " · " + state.title,
                         (xml, vector, onSaved) -> {
@@ -246,14 +246,14 @@ public final class BluetoothIconLibraryEditor {
                             activity.showToast("已保存");
                         }, null));
             }
-            stateList.addView(row);
+            LinearLayout.LayoutParams rowLp = PageViewUtils.matchWrap();
+            rowLp.bottomMargin = activity.dp(8);
+            stateList.addView(row, rowLp);
         }
     }
 
     private void showAlert(AlertDialog dialog) {
-        dialog.show();
-        activity.styleDialog(dialog);
-        activity.attachDialogButtonHaptics(dialog);
+        IconPackLibraryUi.showAlert(activity, dialog);
     }
 
     static ImageView previewImage(MainActivity activity, Drawable drawable) {
@@ -277,74 +277,5 @@ public final class BluetoothIconLibraryEditor {
         if (stateList != null) renderStates();
         if (packList != null) renderPacks();
         onChanged.run();
-    }
-
-    private LinearLayout column() {
-        LinearLayout layout = new LinearLayout(activity);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        return layout;
-    }
-
-    private TextView text(String value, int size) {
-        TextView text = new TextView(activity);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(activity.textColor());
-        return text;
-    }
-
-    private TextView button(String value, Runnable action) {
-        TextView button = text(value, 14);
-        button.setGravity(Gravity.CENTER);
-        button.setMinHeight(activity.dp(48));
-        button.setBackground(activity.roundRect(activity.primaryContainerColor(), 8));
-        button.setTextColor(activity.primaryColor());
-        activity.setTapClickListener(button, v -> action.run());
-        return button;
-    }
-
-    private EditText input(String hint, boolean multiline) {
-        EditText input = new EditText(activity);
-        input.setHint(hint);
-        input.setContentDescription(hint);
-        input.setTextColor(activity.textColor());
-        input.setHintTextColor(activity.subtextColor());
-        input.setSingleLine(!multiline);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                | (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
-        return input;
-    }
-
-    private LinearLayout page(Dialog dialog, String title) {
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout root = column();
-        root.setFitsSystemWindows(true);
-        root.setBackgroundColor(activity.surfaceColor());
-        LinearLayout header = new LinearLayout(activity);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView back = new ImageView(activity);
-        back.setImageResource(R.drawable.ic_settings_back);
-        back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setContentDescription("返回");
-        activity.setTapClickListener(back, v -> dialog.dismiss());
-        header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
-        TextView heading = text(title, 20);
-        heading.setTypeface(null, Typeface.BOLD);
-        heading.setSingleLine(true);
-        heading.setEllipsize(TextUtils.TruncateAt.END);
-        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        root.addView(header);
-        return root;
-    }
-
-    private void showPage(Dialog dialog, LinearLayout root) {
-        dialog.setContentView(root);
-        dialog.show();
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(activity.surfaceColor()));
-        window.setLayout(-1, -1);
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 }

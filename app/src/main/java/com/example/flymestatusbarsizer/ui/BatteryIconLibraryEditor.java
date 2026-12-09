@@ -10,17 +10,13 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
@@ -62,6 +58,7 @@ public final class BatteryIconLibraryEditor {
     private final Runnable onChanged;
     private BatteryIconLibrary library;
     private LinearLayout list;
+    private TextView countView;
 
     private BatteryIconLibraryEditor(MainActivity activity, Runnable onChanged) {
         this.activity = activity;
@@ -70,85 +67,59 @@ public final class BatteryIconLibraryEditor {
     }
 
     public static void addSettingsRow(MainActivity activity, LinearLayout parent) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(activity.dp(64));
-        TextView title = new TextView(activity);
-        title.setText("电池图标库");
-        title.setTextSize(15);
-        title.setTextColor(activity.textColor());
-        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         PreviewView preview = new PreviewView(activity, false, false);
-        row.addView(preview, new LinearLayout.LayoutParams(activity.dp(90), activity.dp(48)));
-        TextView name = new TextView(activity);
-        name.setTextSize(13);
-        name.setTextColor(activity.subtextColor());
-        name.setMaxWidth(activity.dp(110));
-        row.addView(name);
-        Runnable refresh = () -> {
+        Runnable[] refreshRef = new Runnable[1];
+        IconPackLibraryUi.SettingsRow row = IconPackLibraryUi.addSettingsRow(
+                activity, parent, "电池图标包", preview, 76, 38, 2,
+                () -> new BatteryIconLibraryEditor(activity, refreshRef[0]).show());
+        refreshRef[0] = () -> {
             Entry entry = BatteryIconLibrary.load(activity.prefs()).selectedEntry();
-            name.setText(entry.pack().name + "  ›");
+            row.valueView.setText(entry.pack().name);
             preview.pack = entry.pack();
             preview.invalidate();
         };
-        refresh.run();
-        activity.setTapClickListener(row, v -> new BatteryIconLibraryEditor(activity, refresh).show());
-        parent.addView(row);
+        refreshRef[0].run();
     }
 
     private void show() {
-        Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, "电池图标库");
-        LinearLayout actions = column();
-        actions.setPadding(activity.dp(16), 0, activity.dp(16), activity.dp(8));
-        LinearLayout buttons = new LinearLayout(activity);
-        addButton(buttons, "新增", () -> edit(null, true));
-        addButton(buttons, "粘贴图标包", this::pastePack);
-        actions.addView(buttons);
-        root.addView(actions);
-        OnlineIconLibraryDialog.addEntry(activity, root, this::showOnlineLibrary);
-        ScrollView scroll = new ScrollView(activity);
-        list = column();
-        list.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(24));
-        scroll.addView(list);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout actionBar = IconPackLibraryUi.createActionBar(
+                activity, "＋ 新建图标包", () -> edit(null, true), "粘贴导入", this::pastePack);
+        IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
+                activity, "电池图标包", this::showOnlineLibrary, actionBar);
+        list = page.list;
+        countView = page.countView;
         renderList();
-        showPage(dialog, root);
+        IconPackLibraryUi.showPage(activity, page.dialog, page.root);
         if (library.error != null) activity.showToast(library.error);
     }
 
     private void renderList() {
         list.removeAllViews();
+        if (countView != null) {
+            countView.setText("共 " + library.entries.size() + " 个图标包");
+        }
         for (Entry entry : library.entries) {
             boolean selected = library.selected.equals(entry.id());
-            LinearLayout row = new LinearLayout(activity);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(activity.dp(8), activity.dp(6), 0, activity.dp(6));
-            row.setBackground(activity.roundRect(selected ? activity.primaryContainerColor() : activity.surfaceSoftColor(), 8));
             PreviewView icon = new PreviewView(activity, false, false);
             icon.pack = entry.pack();
-            row.addView(icon, new LinearLayout.LayoutParams(activity.dp(92), activity.dp(56)));
-            TextView name = text(entry.pack().name + (selected ? "  ✓" : ""), 15);
-            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            activity.setTapClickListener(row, v -> persist(new BatteryIconLibrary(library.entries, entry.id())));
-            TextView more = text("⋮", 24);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription(entry.pack().name + "，更多操作");
-            activity.setTapClickListener(more, v -> menu(entry));
-            row.addView(more, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            params.bottomMargin = activity.dp(8);
-            list.addView(row, params);
+            IconPackLibraryUi.addPackCard(
+                    activity, list, icon, 76, 48, 4,
+                    entry.pack().name,
+                    IconPackLibraryUi.sourceTag(entry.builtIn(), entry.id()),
+                    false, selected,
+                    () -> persist(new BatteryIconLibrary(library.entries, entry.id())),
+                    entry.builtIn() ? null : "编辑",
+                    entry.builtIn() ? null : () -> edit(entry, false),
+                    () -> menu(entry));
         }
     }
 
     private void menu(Entry entry) {
         String[] items = entry.builtIn() ? new String[]{"复制并编辑"}
-                : new String[]{"修改", "复制并编辑", "重命名", "删除"};
+                : new String[]{"复制并编辑", "重命名", "删除"};
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.pack().name)
                 .setItems(items, (d, index) -> {
                     switch (items[index]) {
-                        case "修改" -> edit(entry, false);
                         case "复制并编辑" -> edit(entry, true);
                         case "重命名" -> rename(entry);
                         case "删除" -> {
@@ -182,7 +153,8 @@ public final class BatteryIconLibraryEditor {
     private void rename(Entry entry) {
         EditText name = input("名称", false);
         name.setText(entry.pack().name);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("重命名").setView(name)
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("重命名")
+                .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
                 .setNegativeButton("取消", null).setPositiveButton("保存", null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -203,7 +175,8 @@ public final class BatteryIconLibraryEditor {
         json.setMinLines(6);
         ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboard.hasPrimaryClip()) json.setText(clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity));
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("粘贴图标包").setView(json)
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("粘贴图标包")
+                .setView(IconPackLibraryUi.wrapDialogInput(activity, json))
                 .setNegativeButton("取消", null).setPositiveButton("导入并编辑", null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -228,12 +201,8 @@ public final class BatteryIconLibraryEditor {
         catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         String id = original == null || duplicate ? UUID.randomUUID().toString() : original.id();
         Dialog dialog = new Dialog(activity);
-        LinearLayout root = page(dialog, original == null || duplicate ? "新增电池图标包" : "修改电池图标包");
+        LinearLayout root = page(dialog, original == null || duplicate ? "新建电池图标包" : "编辑电池图标包");
         LinearLayout header = (LinearLayout) root.getChildAt(0);
-        TextView heading = (TextView) header.getChildAt(1);
-        heading.setSingleLine(true);
-        heading.setEllipsize(TextUtils.TruncateAt.END);
-        heading.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         ScrollView scroll = new ScrollView(activity);
         LinearLayout content = column();
         content.setPadding(activity.dp(16), activity.dp(16), activity.dp(16), activity.dp(12));
@@ -508,10 +477,7 @@ public final class BatteryIconLibraryEditor {
         updatePreview.setLayoutParams(new LinearLayout.LayoutParams(-1, activity.dp(28)));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView save = text("保存", 14);
-        save.setGravity(Gravity.CENTER);
-        save.setTextColor(activity.primaryColor());
-        activity.setTapClickListener(save, v -> {
+        TextView save = IconPackLibraryUi.headerPillButton(activity, "保存", true, () -> {
             BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
             if (pack == null) return;
             ArrayList<Entry> entries = new ArrayList<>(library.entries);
@@ -521,7 +487,9 @@ public final class BatteryIconLibraryEditor {
             dialog.dismiss();
             activity.showToast("已保存");
         });
-        header.addView(save, new LinearLayout.LayoutParams(activity.dp(64), activity.dp(48)));
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
+        saveLp.setMarginStart(activity.dp(8));
+        header.addView(save, saveLp);
         showPage(dialog, root);
     }
 
@@ -631,45 +599,19 @@ public final class BatteryIconLibraryEditor {
     }
 
     private EditText input(String hint, boolean multiline) {
-        EditText view = new EditText(activity);
-        view.setHint(hint); view.setTextColor(activity.textColor()); view.setHintTextColor(activity.subtextColor());
-        view.setSingleLine(!multiline);
-        view.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                | (multiline ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0));
-        return view;
+        return IconPackLibraryUi.createInput(activity, hint, multiline);
     }
 
     private LinearLayout page(Dialog dialog, String title) {
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout root = column();
-        root.setFitsSystemWindows(true);
-        root.setBackgroundColor(activity.surfaceColor());
-        LinearLayout header = new LinearLayout(activity);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView back = new ImageView(activity);
-        back.setImageResource(R.drawable.ic_settings_back);
-        back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setContentDescription("返回");
-        activity.setTapClickListener(back, v -> dialog.dismiss());
-        header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
-        TextView heading = text(title, 20);
-        heading.setTypeface(null, Typeface.BOLD);
-        header.addView(heading);
-        root.addView(header);
-        return root;
+        return IconPackLibraryUi.createBasePage(activity, dialog, title);
     }
 
     private void showPage(Dialog dialog, LinearLayout root) {
-        dialog.setContentView(root); dialog.show();
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(activity.surfaceColor()));
-        window.setLayout(-1, -1);
-        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        IconPackLibraryUi.showPage(activity, dialog, root);
     }
 
     private void showAlert(AlertDialog dialog) {
-        dialog.show(); activity.styleDialog(dialog); activity.attachDialogButtonHaptics(dialog);
+        IconPackLibraryUi.showAlert(activity, dialog);
     }
 
     private static final class SliderValueView extends FrameLayout {
