@@ -1,0 +1,9 @@
+name = "flymestatusbarsizer-icons-backup"
+main = "worker.mjs"
+compatibility_date = "2026-12-09"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "flymestatusbarsizer-icons-backups"

@@ -1,0 +1,18 @@
+[Unit]
+Description=Back up the Flyme online icon database to Cloudflare R2
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=1h
+StartLimitBurst=5
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/flyme-icon-library-backup.conf
+LoadCredential=upload-token:/etc/flyme-icon-library-backup.token
+ExecStart=/usr/bin/python3 /usr/local/libexec/flyme-icon-library-backup.py ${ICON_LIBRARY_DB} ${ICON_BACKUP_URL}
+Restart=on-failure
+RestartSec=5min
+TimeoutStartSec=45min
+UMask=0077
+PrivateTmp=true
+ProtectSystem=full

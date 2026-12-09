@@ -55,6 +55,21 @@ public final class AssistantGestureActionOverlay {
         updateVisibility();
     }
 
+    void showAction(String text, Drawable icon, float x, float y) {
+        view.setText(text);
+        view.setTextVisible(text != null);
+        view.icon = icon;
+        view.setIconVisible(icon != null);
+        view.setAnchor(x, y);
+        updateVisibility();
+    }
+
+    void moveText(float x, float y) {
+        if (!attached || !view.textVisible || (view.anchorX == x && view.anchorY == y)) return;
+        view.setAnchor(x, y);
+        view.postInvalidateOnAnimation();
+    }
+
     public void hide() {
         view.setTextVisible(false);
         updateVisibility();
@@ -92,6 +107,14 @@ public final class AssistantGestureActionOverlay {
     }
 
     private Drawable resolveIcon(int actionId, ModuleConfig config) {
+        SideGestureTargetStore.Target target = SideGestureTargetStore.isDynamicAction(actionId)
+                ? SideGestureTargetStore.find(config.sideGestureTargetsJson, actionId) : null;
+        int actionType = target == null ? actionId : target.type;
+        Drawable icon = loadTargetIcon(context, actionType, config, target);
+        return icon != null ? icon : fallbackIcon(actionType);
+    }
+
+    Drawable fallbackIcon(int actionType) {
         Context resources = moduleContext;
         if (resources == null) {
             try {
@@ -102,28 +125,25 @@ public final class AssistantGestureActionOverlay {
                 resources = context;
             }
         }
-        String packageName = null;
-        ComponentName component = null;
-        SideGestureTargetStore.Target target = SideGestureTargetStore.isDynamicAction(actionId)
-                ? SideGestureTargetStore.find(config.sideGestureTargetsJson, actionId) : null;
-        int actionType = target == null ? actionId : target.type;
         Drawable fallback = resources.getDrawable(actionIconResource(actionType)).mutate();
         fallback.setTint(Color.WHITE);
-        String value = target == null ? "" : target.value;
-        if (actionType == SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP) {
-            packageName = target == null ? config.sideGestureTargetApp : value;
-        } else if (actionType == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY) {
-            component = ComponentName.unflattenFromString(
-                    target == null ? config.sideGestureTargetActivity : value);
-        }
+        return fallback;
+    }
+
+    static Drawable loadTargetIcon(Context context, int actionType, ModuleConfig config,
+            SideGestureTargetStore.Target target) {
         try {
-            if (component != null) return context.getPackageManager().getActivityIcon(component);
-            if (packageName != null && !packageName.isEmpty()) {
-                return context.getPackageManager().getApplicationIcon(packageName);
+            if (actionType == SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP) {
+                String packageName = target == null ? config.sideGestureTargetApp : target.value;
+                if (!packageName.isEmpty()) return context.getPackageManager().getApplicationIcon(packageName);
+            } else if (actionType == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY) {
+                ComponentName component = ComponentName.unflattenFromString(
+                        target == null ? config.sideGestureTargetActivity : target.value);
+                if (component != null) return context.getPackageManager().getActivityIcon(component);
             }
         } catch (PackageManager.NameNotFoundException ignored) {
         }
-        return fallback;
+        return null;
     }
 
     private static int actionIconResource(int actionId) {

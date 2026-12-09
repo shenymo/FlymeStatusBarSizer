@@ -19,14 +19,10 @@ final class SideGestureLaunchAction {
         return new SideGestureActions.Action() {
             @Override public boolean isReady() {
                 if (actionId == SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW) return true;
-                SideGestureTargetStore.Target target = findTarget(context, actionId);
-                if (target != null && target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
-                        && target.root) {
-                    return ComponentName.unflattenFromString(target.value) != null;
-                }
-                Intent intent = resolveIntent(context, actionId);
-                return intent != null && context.getPackageManager().resolveActivity(
-                        intent, PackageManager.MATCH_DEFAULT_ONLY) != null;
+                ModuleConfig config = ModuleConfig.load(context);
+                SideGestureTargetStore.Target target = SideGestureTargetStore.find(
+                        config.sideGestureTargetsJson, actionId);
+                return SideGestureLaunchAction.isReady(context, actionId, config, target);
             }
 
             @Override public void execute(boolean fromLeft, Runnable onSuccess) {
@@ -35,7 +31,9 @@ final class SideGestureLaunchAction {
                     if (onSuccess != null) onSuccess.run();
                     return;
                 }
-                SideGestureTargetStore.Target target = findTarget(context, actionId);
+                ModuleConfig config = ModuleConfig.load(context);
+                SideGestureTargetStore.Target target = SideGestureTargetStore.find(
+                        config.sideGestureTargetsJson, actionId);
                 if (target != null && target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
                         && target.root) {
                     ComponentName component = ComponentName.unflattenFromString(target.value);
@@ -55,7 +53,7 @@ final class SideGestureLaunchAction {
                     }, "side-gesture-root-activity").start();
                     return;
                 }
-                Intent intent = resolveIntent(context, actionId);
+                Intent intent = resolveIntent(context, actionId, config, target);
                 if (intent == null) return;
                 if (target == null || target.type != SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
                         || target.newTask) {
@@ -71,10 +69,20 @@ final class SideGestureLaunchAction {
         };
     }
 
-    private static Intent resolveIntent(Context context, int actionId) {
-        SideGestureTargetStore.Target target = findTarget(context, actionId);
+    static boolean isReady(Context context, int actionId, ModuleConfig config,
+            SideGestureTargetStore.Target target) {
+        if (target != null && target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY
+                && target.root) {
+            return ComponentName.unflattenFromString(target.value) != null;
+        }
+        Intent intent = resolveIntent(context, actionId, config, target);
+        return intent != null && context.getPackageManager().resolveActivity(
+                intent, PackageManager.MATCH_DEFAULT_ONLY) != null;
+    }
+
+    private static Intent resolveIntent(Context context, int actionId, ModuleConfig config,
+            SideGestureTargetStore.Target target) {
         if (target != null) return resolveTargetIntent(context, target);
-        ModuleConfig config = ModuleConfig.load(context);
         switch (actionId) {
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP:
                 return config.sideGestureTargetApp.isEmpty() ? null
@@ -129,10 +137,6 @@ final class SideGestureLaunchAction {
             default:
                 return null;
         }
-    }
-
-    private static SideGestureTargetStore.Target findTarget(Context context, int actionId) {
-        return SideGestureTargetStore.find(ModuleConfig.load(context).sideGestureTargetsJson, actionId);
     }
 
     private static String shellQuote(String value) {

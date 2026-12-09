@@ -157,13 +157,9 @@ public final class SideGestureActions {
         }
     }
 
-    static String label(int action, Context context) {
-        if (context != null && SideGestureTargetStore.isDynamicAction(action)) {
-            SideGestureTargetStore.Target target = SideGestureTargetStore.find(
-                    ModuleConfig.load(context).sideGestureTargetsJson, action);
-            if (target != null) return target.customName.isEmpty()
-                    ? "打开：" + SideGestureTargetStore.shortLabel(target) : target.customName;
-        }
-        return label(action);
+    static String label(int action, SideGestureTargetStore.Target target) {
+        if (target == null) return label(action);
+        return target.customName.isEmpty()
+                ? "打开：" + SideGestureTargetStore.shortLabel(target) : target.customName;
     }
 }

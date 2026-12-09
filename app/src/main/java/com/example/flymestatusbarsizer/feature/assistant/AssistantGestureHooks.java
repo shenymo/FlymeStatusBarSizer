@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.BroadcastReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.MessageQueue;
@@ -33,6 +34,7 @@ import java.util.function.Consumer;
 
 final class AssistantGestureHooks {
     private static final Map<Object, Gesture> GESTURES = new WeakHashMap<>();
+    private static final SideGestureLaunchPreview LAUNCH_PREVIEW = new SideGestureLaunchPreview();
     private static boolean cornerReceiverInstalled;
 
     static void install(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config,
@@ -197,7 +199,7 @@ final class AssistantGestureHooks {
         int previewActionId = Integer.MIN_VALUE;
         int previewTier;
         boolean previewReady;
-        String previewText = "";
+        SideGestureLaunchPreview.Entry previewLaunch;
         ModuleConfig gestureConfig;
         float gestureTouchSlop;
         float gestureStartX;
@@ -243,8 +245,12 @@ final class AssistantGestureHooks {
             Object target = owner.get();
             ModuleConfig config = ModuleConfig.load(context);
             if (target == null || !ReflectUtils.getBooleanField(target, "mIsAttached", false)
-                    || ReflectUtils.getIntField(target, "mDisplayId", -1) != 0
-                    || !config.enabled || !config.assistantGestureEnabled) {
+                    || ReflectUtils.getIntField(target, "mDisplayId", -1) != 0) {
+                releasePanels();
+                return;
+            }
+            LAUNCH_PREVIEW.refresh(context, config);
+            if (!config.enabled || !config.assistantGestureEnabled) {
                 releasePanels();
                 return;
             }
@@ -302,9 +308,6 @@ final class AssistantGestureHooks {
             shortDistancePx = config.assistantGestureDistanceDp * density;
             hapticZone = -1;
             hapticCandidateZone = -1;
-            previewActionId = Integer.MIN_VALUE;
-            previewReady = false;
-            previewText = "";
             state.begin(rawX, rawY, shortDistancePx,
                     12f * density, leftEdge, config.assistantGestureUpAngle / 10f,
                     config.assistantGestureDownAngle / 10f,
@@ -381,9 +384,14 @@ final class AssistantGestureHooks {
             int tier = distanceTier();
             int zone = fanMode ? fanZoneKey : direction + tier * 3;
             if (zone == hapticCandidateZone) return;
+            int actionId = currentActionId();
+            boolean cachedLaunch = (actionPreviewEnabled || actionIconPreviewEnabled)
+                    && SideGestureLaunchPreview.isLaunchAction(actionId);
+            SideGestureLaunchPreview.Entry launch = cachedLaunch
+                    ? LAUNCH_PREVIEW.get(gestureConfig, actionId) : null;
+            if (cachedLaunch && launch == null) return;
             hapticCandidateZone = zone;
             if (zone == hapticZone) return;
-            int actionId = currentActionId();
             if (actionId == SettingsStore.SIDE_GESTURE_ACTION_NONE
                     || actionId == SettingsStore.SIDE_GESTURE_ACTION_BACK) return;
             Object target = owner.get();
@@ -392,10 +400,7 @@ final class AssistantGestureHooks {
                     && !AssistantGestureScenes.allows(gestureConfig.assistantGestureScenes, target))) {
                 return;
             }
-            SideGestureActions.Action action = SideGestureActions.resolve(actionId, globalAssistant,
-                    com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.ACTION,
-                    taskSwitcher, quickTools, appLauncher, context);
-            if (!isNavigationAction(actionId) && (action == null || !action.isReady())) return;
+            if (cachedLaunch ? !launch.ready() : !isPreviewActionReady(actionId)) return;
             hapticZone = zone;
             Object panel = target == null ? null : ReflectUtils.getField(target, "mEdgeBackPlugin");
             int feedback = !fanMode && tier == SettingsStore.SIDE_GESTURE_FAR
@@ -507,34 +512,21 @@ final class AssistantGestureHooks {
         void updateActionPreview() {
             if ((!actionPreviewEnabled && !actionIconPreviewEnabled)
                     || !gestureStarted || !gestureReady()) {
-                actionOverlay.hideAll();
-                return;
-            }
-            Object target = owner.get();
-            if (target == null) {
-                actionOverlay.hideAll();
+                clearActionPreview();
                 return;
             }
             ModuleConfig config = gestureConfig;
-            int tier = distanceTier();
             if (fanMode) updateFanZone();
+            int tier = fanMode ? fanZoneKey : distanceTier();
             int actionId = currentActionId();
-            if (actionId == SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT
-                    && !AssistantGestureScenes.allows(config.assistantGestureScenes, target)) {
-                actionOverlay.hideAll();
-                return;
-            }
-            SideGestureActions.Action action = SideGestureActions.resolve(actionId, globalAssistant,
-                    com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.ACTION,
-                    taskSwitcher, quickTools, appLauncher, context);
-            if (actionId != SettingsStore.SIDE_GESTURE_ACTION_NONE
-                    && actionId != SettingsStore.SIDE_GESTURE_ACTION_BACK
-                    && !isNavigationAction(actionId)
-                    && (action == null || !action.isReady())) {
-                previewReady = false;
-                actionOverlay.hideAll();
-                return;
-            }
+            boolean cachedLaunch = SideGestureLaunchPreview.isLaunchAction(actionId);
+            SideGestureLaunchPreview.Entry launch = cachedLaunch
+                    ? LAUNCH_PREVIEW.get(config, actionId) : null;
+            boolean changed = actionId != previewActionId || tier != previewTier
+                    || launch != previewLaunch;
+            if (!changed && (!previewReady || !actionPreviewEnabled
+                    || actionId == SettingsStore.SIDE_GESTURE_ACTION_BACK)) return;
+
             float density = context.getResources().getDisplayMetrics().density;
             float edge = fromLeft ? 0f : context.getResources().getDisplayMetrics().widthPixels;
             float horizontalDirection = fromLeft ? 1f : -1f;
@@ -542,19 +534,47 @@ final class AssistantGestureHooks {
                     + Math.min(170f * density, state.inwardDistance() * 0.72f);
             float anchorX = edge + horizontalDirection * reach;
             float anchorY = state.startY() + state.verticalDelta() * 0.58f;
-            if (actionId != previewActionId || (fanMode ? fanZoneKey : tier) != previewTier || !previewReady) {
-                previewActionId = actionId;
-                previewTier = fanMode ? fanZoneKey : tier;
-                previewReady = true;
-                previewText = SideGestureActions.label(actionId, context);
+            if (!changed) {
+                actionOverlay.moveText(anchorX, anchorY);
+                return;
             }
-            if (actionPreviewEnabled && actionId != SettingsStore.SIDE_GESTURE_ACTION_BACK) {
-                actionOverlay.show(previewText, anchorX, anchorY);
-            } else {
-                actionOverlay.hide();
+            previewActionId = actionId;
+            previewTier = tier;
+            previewLaunch = launch;
+            Object target = owner.get();
+            previewReady = target != null
+                    && (actionId != SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT
+                    || AssistantGestureScenes.allows(config.assistantGestureScenes, target))
+                    && (cachedLaunch ? launch != null && launch.ready() : isPreviewActionReady(actionId));
+            if (!previewReady) {
+                actionOverlay.hideAll();
+                return;
             }
-            if (actionIconPreviewEnabled) actionOverlay.showIcon(actionId, config);
-            else actionOverlay.hideIcon();
+            String text = actionPreviewEnabled && actionId != SettingsStore.SIDE_GESTURE_ACTION_BACK
+                    ? launch != null ? launch.label() : SideGestureActions.label(actionId) : null;
+            Drawable icon = null;
+            if (actionIconPreviewEnabled) {
+                if (launch != null) icon = launch.icon();
+                if (icon == null) icon = actionOverlay.fallbackIcon(launch != null ? launch.actionType() : actionId);
+            }
+            actionOverlay.showAction(text, icon, anchorX, anchorY);
+        }
+
+        private boolean isPreviewActionReady(int actionId) {
+            if (actionId == SettingsStore.SIDE_GESTURE_ACTION_NONE
+                    || actionId == SettingsStore.SIDE_GESTURE_ACTION_BACK
+                    || isNavigationAction(actionId)) return true;
+            SideGestureActions.Action action = SideGestureActions.resolve(actionId, globalAssistant,
+                    OneHandedTaskHooks.ACTION, taskSwitcher, quickTools, appLauncher, context);
+            return action != null && action.isReady();
+        }
+
+        private void clearActionPreview() {
+            if (previewActionId == Integer.MIN_VALUE) return;
+            previewActionId = Integer.MIN_VALUE;
+            previewReady = false;
+            previewLaunch = null;
+            actionOverlay.hideAll();
         }
 
         void executeCornerAction(ModuleConfig config, boolean left, int tier) {
@@ -641,11 +661,8 @@ final class AssistantGestureHooks {
             gestureStarted = false;
             hapticZone = -1;
             hapticCandidateZone = -1;
-            previewActionId = Integer.MIN_VALUE;
-            previewReady = false;
-            previewText = "";
             gestureConfig = null;
-            actionOverlay.hideAll();
+            clearActionPreview();
             zoneOverlay.hide();
             if (last != null) { last.recycle(); last = null; }
         }
