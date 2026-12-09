@@ -11,10 +11,13 @@ import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
@@ -371,14 +374,21 @@ public final class SideGestureZoneOverlay {
         private final Paint farHandlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint controlPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint selectedControlPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint guidePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint scrimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint labelBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF sideTrackControl = new RectF();
         private final RectF leftControl = new RectF();
         private final RectF rightControl = new RectF();
         private final RectF exitControl = new RectF();
         private final RectF saveControl = new RectF();
         private final RectF[][] actionLabelBounds = new RectF[3][10];
         private final RectF[] tierControls = {new RectF(), new RectF(), new RectF()};
+        private final List<RectF> placedLabelRects = new ArrayList<>();
+        private final List<RectF> handleExclusionRects = new ArrayList<>();
         private float density;
         private float scaledDensity;
         private float centerY;
@@ -386,55 +396,124 @@ public final class SideGestureZoneOverlay {
         private float direction;
         private float originX;
         private float scale;
+        private float canvasSafeTop;
+        private float canvasSafeBottom;
+        private float hintBaselineY;
         private int dragging;
         private boolean sideControlTouchActive;
         private RectF pressedButtonControl;
+        private int pressedTierControl = -1;
         private float dragOffsetX;
         private float dragOffsetY;
+        private final int overlayBackgroundColor;
         private final int overlaySurfaceColor;
+        private final int overlaySurfaceSoftColor;
+        private final int overlayStrokeColor;
         private final int overlayTextColor;
         private final int overlayMutedColor;
+        private final boolean isDarkTheme;
+        private final Typeface regularTypeface;
+        private final Typeface mediumTypeface;
 
         OverlayView(Context context) {
             super(context);
             density = getResources().getDisplayMetrics().density;
             scaledDensity = getResources().getDisplayMetrics().scaledDensity;
+            overlayBackgroundColor = activity.backgroundColor();
             overlaySurfaceColor = activity.surfaceColor();
+            overlaySurfaceSoftColor = activity.surfaceSoftColor();
+            overlayStrokeColor = activity.strokeColor();
             overlayTextColor = activity.textColor();
             overlayMutedColor = activity.subtextColor();
+            float luminance = (0.299f * Color.red(overlayBackgroundColor)
+                    + 0.587f * Color.green(overlayBackgroundColor)
+                    + 0.114f * Color.blue(overlayBackgroundColor)) / 255f;
+            isDarkTheme = luminance < 0.5f;
+            regularTypeface = Typeface.create("sans-serif", Typeface.NORMAL);
+            mediumTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
             setFocusable(false);
-            thresholdPaint.setColor(0xff69a9ff);
+            thresholdPaint.setColor(0xFF3B82F6);
             thresholdPaint.setStyle(Paint.Style.STROKE);
-            thresholdPaint.setStrokeWidth(dp(2));
+            thresholdPaint.setStrokeWidth(dp(1.75f));
             thresholdPaint.setStrokeCap(Paint.Cap.ROUND);
             thresholdPaint.setStrokeJoin(Paint.Join.ROUND);
-            longThresholdPaint.setColor(0xffffb45f);
+            longThresholdPaint.setColor(0xFFF59E0B);
             longThresholdPaint.setStyle(Paint.Style.STROKE);
-            longThresholdPaint.setStrokeWidth(dp(2));
+            longThresholdPaint.setStrokeWidth(dp(1.75f));
             longThresholdPaint.setStrokeCap(Paint.Cap.ROUND);
             longThresholdPaint.setStrokeJoin(Paint.Join.ROUND);
             farThresholdPaint.set(longThresholdPaint);
-            farThresholdPaint.setColor(0xff6de1ad);
-            farRegionPaint.setColor(0x2961c69b);
-            shortRegionPaint.setColor(0x294b8dff);
-            longRegionPaint.setColor(0x29ffad5a);
-            handlePaint.setColor(0xff69a9ff);
-            longHandlePaint.setColor(0xffffb45f);
-            longHandlePaint.setAlpha(220);
-            farHandlePaint.setColor(0xff6de1ad);
-            farHandlePaint.setAlpha(220);
+            farThresholdPaint.setColor(0xFF10B981);
+            shortRegionPaint.setColor(isDarkTheme ? 0x263B82F6 : 0x1A3B82F6);
+            longRegionPaint.setColor(isDarkTheme ? 0x26F59E0B : 0x1AF59E0B);
+            farRegionPaint.setColor(isDarkTheme ? 0x2610B981 : 0x1A10B981);
+            handlePaint.setColor(0xFF2563EB);
+            longHandlePaint.setColor(0xFFD97706);
+            farHandlePaint.setColor(0xFF059669);
             controlPaint.setColor(overlaySurfaceColor);
             selectedControlPaint.setColor(accentColor);
+            strokePaint.setStyle(Paint.Style.STROKE);
+            strokePaint.setStrokeWidth(dp(1));
+            strokePaint.setColor(overlayStrokeColor);
+            guidePaint.setStyle(Paint.Style.STROKE);
+            guidePaint.setStrokeWidth(dp(1));
+            guidePaint.setColor(Color.argb(isDarkTheme ? 0x45 : 0x35,
+                    Color.red(overlayMutedColor), Color.green(overlayMutedColor),
+                    Color.blue(overlayMutedColor)));
+            guidePaint.setPathEffect(new DashPathEffect(new float[]{dp(5), dp(5)}, 0));
+            shadowPaint.setStyle(Paint.Style.FILL);
+            shadowPaint.setColor(isDarkTheme ? 0x40000000 : 0x18000000);
             textPaint.setColor(overlayTextColor);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            labelBackgroundPaint.setColor(0xd869a9ff);
+            textPaint.setTypeface(mediumTypeface);
+            labelBackgroundPaint.setColor(0xEB2563EB);
             for (int mode = 0; mode < actionLabelBounds.length; mode++) {
                 for (int action = 0; action < actionLabelBounds[mode].length; action++) {
                     actionLabelBounds[mode][action] = new RectF();
                 }
             }
             setBackgroundColor(Color.TRANSPARENT);
+        }
+
+        private void layoutControls(float width, float height, float top, float bottom) {
+            float margin = dp(16);
+            float controlTop = top + dp(10);
+            float trackHeight = dp(42);
+            float trackPad = dp(3);
+            sideTrackControl.set(margin, controlTop, width - margin, controlTop + trackHeight);
+            float halfTrack = (sideTrackControl.width() - trackPad * 2f) / 2f;
+            leftControl.set(sideTrackControl.left + trackPad, sideTrackControl.top + trackPad,
+                    sideTrackControl.left + trackPad + halfTrack, sideTrackControl.bottom - trackPad);
+            rightControl.set(sideTrackControl.right - trackPad - halfTrack,
+                    sideTrackControl.top + trackPad, sideTrackControl.right - trackPad,
+                    sideTrackControl.bottom - trackPad);
+
+            float tierTop = sideTrackControl.bottom + dp(8);
+            float tierHeight = dp(52);
+            float gap = dp(8);
+            int count = farEnabled ? 3 : splitEnabled ? 2 : 1;
+            float tierWidth = (width - margin * 2f - gap * (count - 1)) / count;
+            for (int tier = 0; tier < tierControls.length; tier++) {
+                RectF rect = tierControls[tier];
+                if (tier >= count) {
+                    rect.setEmpty();
+                    continue;
+                }
+                float left = margin + tier * (tierWidth + gap);
+                rect.set(left, tierTop, left + tierWidth, tierTop + tierHeight);
+            }
+
+            float buttonHeight = dp(46);
+            float buttonBottom = bottom - dp(12);
+            float buttonTop = buttonBottom - buttonHeight;
+            float buttonGap = dp(10);
+            float buttonWidth = (width - margin * 2f - buttonGap) / 2f;
+            exitControl.set(margin, buttonTop, margin + buttonWidth, buttonBottom);
+            saveControl.set(width - margin - buttonWidth, buttonTop, width - margin, buttonBottom);
+            hintBaselineY = buttonTop - dp(12);
+
+            canvasSafeTop = tierTop + tierHeight + dp(14);
+            canvasSafeBottom = buttonTop - dp(32);
         }
 
         @Override
@@ -444,7 +523,8 @@ public final class SideGestureZoneOverlay {
             float height = getHeight();
             float top = statusBarHeight();
             float bottom = height - navigationBarHeight();
-            centerY = (top + bottom) / 2f;
+            layoutControls(width, height, top, bottom);
+            centerY = (canvasSafeTop + canvasSafeBottom) * 0.5f;
             edge = leftSide ? 0f : width;
             direction = leftSide ? 1f : -1f;
             originX = edge;
@@ -454,20 +534,41 @@ public final class SideGestureZoneOverlay {
                 scale = Math.min(density, (width - dp(32)) / maxRadius);
             }
             if (cornerMode) {
-                centerY = bottom - dp(108);
+                centerY = canvasSafeBottom - dp(22);
                 int maxDistance = farEnabled ? 720 : splitEnabled ? 480 : 240;
                 scale = Math.min(density, Math.min((width - dp(28)) / maxDistance,
-                        (centerY - top - dp(118)) / maxDistance));
+                        (centerY - canvasSafeTop - dp(16)) / maxDistance));
             }
 
-            int background = activity.backgroundColor();
-            canvas.drawColor(Color.argb(0xe6, Color.red(background),
-                    Color.green(background), Color.blue(background)));
+            placedLabelRects.clear();
+            handleExclusionRects.clear();
+            canvas.drawColor(Color.argb(0xFA, Color.red(overlayBackgroundColor),
+                    Color.green(overlayBackgroundColor), Color.blue(overlayBackgroundColor)));
             int save = canvas.save();
             canvas.clipRect(0, top, width, bottom);
             drawZones(canvas);
             canvas.restoreToCount(save);
-            drawControls(canvas, width, height, top);
+            drawChromeScrims(canvas, width, top, bottom);
+            drawControls(canvas, width);
+        }
+
+        private void drawChromeScrims(Canvas canvas, float width, float top, float bottom) {
+            int solid = Color.argb(0xF5, Color.red(overlayBackgroundColor),
+                    Color.green(overlayBackgroundColor), Color.blue(overlayBackgroundColor));
+            int transparent = Color.argb(0x00, Color.red(overlayBackgroundColor),
+                    Color.green(overlayBackgroundColor), Color.blue(overlayBackgroundColor));
+            float topEnd = canvasSafeTop + dp(4);
+            scrimPaint.setShader(new LinearGradient(0, top, 0, topEnd,
+                    new int[]{solid, solid, transparent}, new float[]{0f, 0.78f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, top, width, topEnd, scrimPaint);
+
+            float bottomStart = canvasSafeBottom - dp(6);
+            scrimPaint.setShader(new LinearGradient(0, bottomStart, 0, bottom,
+                    new int[]{transparent, solid, solid}, new float[]{0f, 0.32f, 1f},
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, bottomStart, width, bottom, scrimPaint);
+            scrimPaint.setShader(null);
         }
 
         private void drawFanZones(Canvas canvas) {
@@ -483,13 +584,22 @@ public final class SideGestureZoneOverlay {
                     longRegionPaint, longThresholdPaint, 1);
             drawFanBand(canvas, cornerRadius, Float.POSITIVE_INFINITY, new int[]{0},
                     farRegionPaint, farThresholdPaint, 2);
-            drawFanThreshold(canvas, shortRadius, thresholdPaint, handlePaint);
-            drawFanThreshold(canvas, longRadius, longThresholdPaint, longHandlePaint);
-            drawFanThreshold(canvas, cornerRadius, farThresholdPaint, farHandlePaint);
+            drawFanThreshold(canvas, shortRadius, thresholdPaint, handlePaint, DRAG_SHORT);
+            drawFanThreshold(canvas, longRadius, longThresholdPaint, longHandlePaint, DRAG_LONG);
+            drawFanThreshold(canvas, cornerRadius, farThresholdPaint, farHandlePaint, DRAG_FAR);
             drawFanBoundaryLines(canvas, shortRadius, longRadius, fanShortBoundaries, thresholdPaint);
             drawFanBoundaryLines(canvas, longRadius, cornerRadius, fanLongBoundaries, longThresholdPaint);
             drawFanBoundaryHandles(canvas, shortRadius, fanShortBoundaries, 0);
             drawFanBoundaryHandles(canvas, longRadius, fanLongBoundaries, 1);
+            if (dragging == DRAG_SHORT || dragging == DRAG_LONG || dragging == DRAG_FAR) {
+                int dragDist = dragging == DRAG_SHORT ? shortDistanceDp
+                        : dragging == DRAG_LONG ? longDistanceDp : longDistanceDp + fanCornerDistanceDp;
+                Paint dragPaint = dragging == DRAG_SHORT ? handlePaint
+                        : dragging == DRAG_LONG ? longHandlePaint : farHandlePaint;
+                drawLiveDistanceBadge(canvas, originX + direction * dragDist * scale, centerY,
+                        dragging == DRAG_FAR ? "+" + fanCornerDistanceDp + " dp" : dragDist + " dp",
+                        dragPaint);
+            }
         }
 
         private void drawFanBand(Canvas canvas, float inner, float outer, int[] boundaries,
@@ -525,18 +635,18 @@ public final class SideGestureZoneOverlay {
                 float labelX = originX + direction * (float) Math.cos(Math.toRadians(labelAngle)) * labelRadius;
                 float labelY = centerY + (float) Math.sin(Math.toRadians(labelAngle)) * labelRadius;
                 int slot = fanSlot(mode, zone, side);
+                Paint badgePaint = mode == 0 ? handlePaint : mode == 1 ? longHandlePaint : farHandlePaint;
                 drawArcActionLabel(canvas, actionLabelForFan(mode, zone, side), labelX, labelY,
-                        zone, stroke, mode, slot);
+                        badgePaint, mode, slot);
             }
         }
 
-        private void drawFanThreshold(Canvas canvas, float radius, Paint paint, Paint handle) {
+        private void drawFanThreshold(Canvas canvas, float radius, Paint paint, Paint handle, int dragId) {
             RectF oval = new RectF(originX - radius, centerY - radius,
                     originX + radius, centerY + radius);
-            canvas.drawArc(oval, leftSide ? -90f : -90f, 180f, false, paint);
+            canvas.drawArc(oval, leftSide ? -90f : 90f, 180f, false, paint);
             float x = originX + direction * radius;
-            canvas.drawCircle(x, centerY, dp(13), controlPaint);
-            canvas.drawCircle(x, centerY, dp(8), handle);
+            drawHandle(canvas, x, centerY, dp(12.5f), dp(7), handle, dragging == dragId);
         }
 
         private void drawFanBoundaryHandles(Canvas canvas, float radius, int[] boundaries, int mode) {
@@ -547,10 +657,11 @@ public final class SideGestureZoneOverlay {
                 float angle = boundaries[i] / 10f;
                 float x = originX + direction * (float) Math.cos(Math.toRadians(angle)) * handleRadius;
                 float y = centerY + (float) Math.sin(Math.toRadians(angle)) * handleRadius;
-                canvas.drawCircle(x, y, dp(13), controlPaint);
-                canvas.drawCircle(x, y, dp(8), mode == 0 ? handlePaint : longHandlePaint);
-                drawGeometryLabel(canvas, x, y - (y < centerY ? dp(18) : -dp(18)),
-                        angleText(boundaries[i]) + "°");
+                int dragId = mode == 0 ? DRAG_FAN_SHORT_1 + i : DRAG_FAN_LONG_1 + i;
+                drawHandle(canvas, x, y, dp(11.5f), dp(6.5f),
+                        mode == 0 ? handlePaint : longHandlePaint, dragging == dragId);
+                drawGeometryLabel(canvas, x, y - (y < centerY ? dp(22) : -dp(22)),
+                        angleText(boundaries[i]) + "°", dragging == dragId);
             }
         }
 
@@ -565,6 +676,49 @@ public final class SideGestureZoneOverlay {
             }
         }
 
+        private void drawHandle(Canvas canvas, float x, float y, float outerRadius,
+                float innerRadius, Paint corePaint, boolean active) {
+            float pad = dp(4);
+            handleExclusionRects.add(new RectF(x - outerRadius - pad, y - outerRadius - pad,
+                    x + outerRadius + pad, y + outerRadius + pad));
+            if (active) {
+                int c = corePaint.getColor();
+                labelBackgroundPaint.setColor(Color.argb(0x36, Color.red(c), Color.green(c), Color.blue(c)));
+                canvas.drawCircle(x, y, outerRadius + dp(7), labelBackgroundPaint);
+            }
+            canvas.drawCircle(x, y + dp(1.5f), outerRadius + dp(0.5f), shadowPaint);
+            controlPaint.setColor(overlaySurfaceColor);
+            canvas.drawCircle(x, y, outerRadius, controlPaint);
+            strokePaint.setColor(active ? corePaint.getColor() : overlayStrokeColor);
+            strokePaint.setStrokeWidth(active ? dp(1.5f) : dp(1));
+            canvas.drawCircle(x, y, outerRadius, strokePaint);
+            canvas.drawCircle(x, y, active ? innerRadius + dp(1) : innerRadius, corePaint);
+        }
+
+        private void drawLiveDistanceBadge(Canvas canvas, float x, float y, String text, Paint accent) {
+            textPaint.setTypeface(mediumTypeface);
+            textPaint.setTextSize(12f * scaledDensity);
+            float halfWidth = textPaint.measureText(text) / 2f + dp(9);
+            Paint.FontMetrics metrics = textPaint.getFontMetrics();
+            float textHeight = metrics.descent - metrics.ascent;
+            float pillHeight = textHeight + dp(8);
+            float labelX = Math.max(halfWidth + dp(10),
+                    Math.min(getWidth() - halfWidth - dp(10), x));
+            float labelY = Math.max(canvasSafeTop + pillHeight / 2f, y - dp(30));
+            float top = labelY - pillHeight / 2f;
+            float bottom = labelY + pillHeight / 2f;
+            float radius = pillHeight / 2f;
+            canvas.drawRoundRect(labelX - halfWidth, top + dp(1.5f),
+                    labelX + halfWidth, bottom + dp(1.5f), radius, radius, shadowPaint);
+            int c = accent.getColor();
+            labelBackgroundPaint.setColor(Color.argb(0xF5, Color.red(c), Color.green(c), Color.blue(c)));
+            canvas.drawRoundRect(labelX - halfWidth, top, labelX + halfWidth, bottom,
+                    radius, radius, labelBackgroundPaint);
+            textPaint.setColor(Color.WHITE);
+            float baseline = labelY - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(text, labelX, baseline, textPaint);
+        }
+
         private void drawZones(Canvas canvas) {
             for (int mode = 0; mode < actionLabelBounds.length; mode++) {
                 for (int action = 0; action < actionLabelBounds[mode].length; action++) {
@@ -572,6 +726,7 @@ public final class SideGestureZoneOverlay {
                 }
             }
             if (fanMode) {
+                canvas.drawLine(originX, centerY, originX + direction * getWidth(), centerY, guidePaint);
                 drawFanZones(canvas);
                 return;
             }
@@ -579,17 +734,21 @@ public final class SideGestureZoneOverlay {
                 drawCornerZones(canvas);
                 return;
             }
+            canvas.drawLine(originX, centerY, originX + direction * getWidth(), centerY, guidePaint);
             AssistantGestureGeometry geometry = new AssistantGestureGeometry(shortDistanceDp,
                     angleDegrees(upAngle), angleDegrees(downAngle), minVerticalDp);
             int[] distances = {shortDistanceDp, longDistanceDp, farDistanceDp};
             Paint[] fills = {shortRegionPaint, longRegionPaint, farRegionPaint};
             Paint[] strokes = {thresholdPaint, longThresholdPaint, farThresholdPaint};
+            Paint[] handles = {handlePaint, longHandlePaint, farHandlePaint};
+            int[] dragIds = {DRAG_SHORT, DRAG_LONG, DRAG_FAR};
             int count = farEnabled ? 3 : splitEnabled ? 2 : 1;
             Matrix transform = new Matrix();
             transform.setScale(direction * scale, scale);
             transform.postTranslate(originX, centerY);
             for (int tier = 0; tier < count; tier++) {
                 float outer = tier + 1 < count ? distances[tier + 1] : Float.POSITIVE_INFINITY;
+                strokes[tier].setStrokeWidth(dragging == dragIds[tier] ? dp(2.3f) : dp(1.75f));
                 for (int zone = 0; zone < 3; zone++) {
                     Path path = geometry.region(zone, distances[tier], outer, getWidth() / scale,
                             (centerY - statusBarHeight()) / scale,
@@ -599,28 +758,43 @@ public final class SideGestureZoneOverlay {
                     canvas.drawPath(path, strokes[tier]);
                 }
             }
-            drawThreshold(canvas, shortDistanceDp, thresholdPaint, handlePaint);
+            // Draw origin anchor on screen edge
+            int originColor = handlePaint.getColor();
+            labelBackgroundPaint.setColor(Color.argb(0x38, Color.red(originColor),
+                    Color.green(originColor), Color.blue(originColor)));
+            canvas.drawCircle(originX, centerY, dp(10), labelBackgroundPaint);
+            canvas.drawCircle(originX, centerY, dp(4.5f), handlePaint);
+            handleExclusionRects.add(new RectF(originX - dp(12), centerY - dp(12),
+                    originX + dp(12), centerY + dp(12)));
+
+            // Draw all draggable handles first so action labels avoid them
+            for (int tier = 0; tier < count; tier++) {
+                drawThreshold(canvas, distances[tier], strokes[tier], handles[tier], dragIds[tier]);
+            }
+            drawGeometryHandles(canvas);
+
+            // Draw action labels cleanly inside each tier's zone
             int offset = leftSide ? 0 : 3;
+            float widthDp = getWidth() / scale;
             if (!splitEnabled || longDistanceDp > shortDistanceDp) {
-                drawActionLabels(canvas, shortDistanceDp, thresholdPaint, offset, SIDE_GESTURE_SHORT);
+                float outerDp = splitEnabled ? longDistanceDp : widthDp;
+                drawActionLabels(canvas, shortDistanceDp, outerDp, handlePaint, offset, SIDE_GESTURE_SHORT);
             }
             if (splitEnabled) {
-                drawThreshold(canvas, longDistanceDp, longThresholdPaint, longHandlePaint);
-                drawActionLabels(canvas, Math.max(shortDistanceDp, longDistanceDp),
-                        longThresholdPaint, offset, SIDE_GESTURE_LONG);
+                float innerDp = Math.max(shortDistanceDp, longDistanceDp);
+                float outerDp = farEnabled ? farDistanceDp : widthDp;
+                drawActionLabels(canvas, innerDp, outerDp, longHandlePaint, offset, SIDE_GESTURE_LONG);
             }
             if (farEnabled) {
-                drawThreshold(canvas, farDistanceDp, farThresholdPaint, farHandlePaint);
-                drawActionLabels(canvas, farDistanceDp, farThresholdPaint, offset, SIDE_GESTURE_FAR);
+                drawActionLabels(canvas, farDistanceDp, widthDp, farHandlePaint, offset, SIDE_GESTURE_FAR);
             }
-            canvas.drawCircle(originX, centerY, dp(5), handlePaint);
-            drawGeometryHandles(canvas);
-            textPaint.setTextSize(11f * scaledDensity);
-            textPaint.setColor(Color.WHITE);
-            textPaint.setTextAlign(leftSide ? Paint.Align.LEFT : Paint.Align.RIGHT);
-            canvas.drawText("起点（实际跟随落指位置）", originX + direction * dp(12),
-                    centerY - dp(10), textPaint);
-            textPaint.setTextAlign(Paint.Align.CENTER);
+
+            // Show live floating distance badge while dragging a distance handle
+            if (dragging == DRAG_SHORT || dragging == DRAG_LONG || dragging == DRAG_FAR) {
+                int tier = dragging == DRAG_SHORT ? 0 : dragging == DRAG_LONG ? 1 : 2;
+                drawLiveDistanceBadge(canvas, handleX(distances[tier]), centerY,
+                        distances[tier] + " dp", handles[tier]);
+            }
         }
 
         private void drawCornerZones(Canvas canvas) {
@@ -632,6 +806,7 @@ public final class SideGestureZoneOverlay {
             Paint[] fills = {shortRegionPaint, longRegionPaint, farRegionPaint};
             Paint[] strokes = {thresholdPaint, longThresholdPaint, farThresholdPaint};
             Paint[] handles = {handlePaint, longHandlePaint, farHandlePaint};
+            int[] dragIds = {DRAG_SHORT, DRAG_LONG, DRAG_FAR};
             float outerLimit = (float) Math.hypot(getWidth(), centerY - statusBarHeight()) / scale;
             float startAngle = leftSide ? 270f : 180f;
             for (int tier = 0; tier < count; tier++) {
@@ -648,21 +823,37 @@ public final class SideGestureZoneOverlay {
                 }
                 region.close();
                 canvas.drawPath(region, fills[tier]);
-                drawThreshold(canvas, distances[tier], strokes[tier], handles[tier]);
+                drawThreshold(canvas, distances[tier], strokes[tier], handles[tier], dragIds[tier]);
+            }
+            for (int tier = 0; tier < count; tier++) {
+                float inner = distances[tier] * scale;
                 float labelRadius = tier + 1 < count
                         ? (distances[tier] + distances[tier + 1]) * 0.5f * scale
-                        : inner + dp(48);
+                        : inner + dp(56);
                 drawArcActionLabel(canvas, (splitEnabled ? TIER_NAMES[tier] + " · " : "")
                                 + actionLabel(slot, tier),
-                        originX + direction * labelRadius * 0.995f,
-                        centerY - labelRadius * 0.1f, 1, strokes[tier], tier, slot);
+                        originX + direction * labelRadius * 0.86f,
+                        centerY - labelRadius * 0.36f, handles[tier], tier, slot);
             }
-            canvas.drawCircle(originX, centerY, dp(5), handlePaint);
+            int originColor = handlePaint.getColor();
+            labelBackgroundPaint.setColor(Color.argb(0x38, Color.red(originColor),
+                    Color.green(originColor), Color.blue(originColor)));
+            canvas.drawCircle(originX, centerY, dp(10), labelBackgroundPaint);
+            canvas.drawCircle(originX, centerY, dp(4.5f), handlePaint);
+            textPaint.setTypeface(regularTypeface);
             textPaint.setTextSize(11f * scaledDensity);
+            textPaint.setColor(overlayMutedColor);
             textPaint.setTextAlign(leftSide ? Paint.Align.LEFT : Paint.Align.RIGHT);
-            canvas.drawText("底角起点（示意）", originX + direction * dp(12),
-                    centerY + dp(22), textPaint);
+            canvas.drawText("底角起点（示意）", originX + direction * dp(14),
+                    centerY + dp(18), textPaint);
             textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setTypeface(mediumTypeface);
+            if (dragging == DRAG_SHORT || dragging == DRAG_LONG || dragging == DRAG_FAR) {
+                int tier = dragging == DRAG_SHORT ? 0 : dragging == DRAG_LONG ? 1 : 2;
+                float hx = handleX(distances[tier]);
+                float hy = centerY - distances[tier] * scale * 0.7071f;
+                drawLiveDistanceBadge(canvas, hx, hy, distances[tier] + " dp", handles[tier]);
+            }
         }
 
         private float directionBandY(float x, boolean upper) {
@@ -674,32 +865,16 @@ public final class SideGestureZoneOverlay {
             return originX + direction * distanceDp * scale;
         }
 
-        private void drawThreshold(Canvas canvas, int distanceDp, Paint paint, Paint handle) {
+        private void drawThreshold(Canvas canvas, int distanceDp, Paint paint, Paint handle, int dragId) {
             if (cornerMode) {
                 float radius = distanceDp * scale;
+                paint.setStrokeWidth(dragging == dragId ? dp(2.3f) : dp(1.75f));
                 canvas.drawArc(originX - radius, centerY - radius, originX + radius,
                         centerY + radius, leftSide ? 270f : 180f, 90f, false, paint);
             }
             float x = handleX(distanceDp);
             float y = cornerMode ? centerY - distanceDp * scale * 0.7071f : centerY;
-            canvas.drawCircle(x, y, dp(13), controlPaint);
-            canvas.drawCircle(x, y, dp(8), handle);
-            String label = distanceDp + "dp";
-            textPaint.setTextSize(12f * scaledDensity);
-            float halfWidth = textPaint.measureText(label) / 2f + dp(6);
-            float labelX = Math.max(halfWidth + dp(8),
-                    Math.min(getWidth() - halfWidth - dp(8), x + direction * dp(28)));
-            float labelY = y - dp(16);
-            Paint.FontMetrics metrics = textPaint.getFontMetrics();
-            float baseline = labelY - (metrics.ascent + metrics.descent) / 2f;
-            labelBackgroundPaint.setColor(Color.argb(0xe0,
-                    Color.red(handle.getColor()), Color.green(handle.getColor()),
-                    Color.blue(handle.getColor())));
-            canvas.drawRoundRect(labelX - halfWidth, baseline + metrics.ascent - dp(3),
-                    labelX + halfWidth, baseline + metrics.descent + dp(3),
-                    dp(6), dp(6), labelBackgroundPaint);
-            textPaint.setColor(Color.WHITE);
-            canvas.drawText(label, labelX, baseline, textPaint);
+            drawHandle(canvas, x, y, dp(12.5f), dp(7), handle, dragging == dragId);
         }
 
         private void drawGeometryHandles(Canvas canvas) {
@@ -709,35 +884,46 @@ public final class SideGestureZoneOverlay {
                     * (float) Math.tan(Math.toRadians(angleDegrees(upAngle))) * scale;
             float downY = centerY + angleDistance
                     * (float) Math.tan(Math.toRadians(angleDegrees(downAngle))) * scale;
-            canvas.drawCircle(angleX, upY, dp(13), controlPaint);
-            canvas.drawCircle(angleX, upY, dp(8), handlePaint);
-            canvas.drawCircle(angleX, downY, dp(13), controlPaint);
-            canvas.drawCircle(angleX, downY, dp(8), handlePaint);
+            drawHandle(canvas, angleX, upY, dp(12f), dp(6.5f), handlePaint, dragging == DRAG_UP_ANGLE);
+            drawHandle(canvas, angleX, downY, dp(12f), dp(6.5f), handlePaint, dragging == DRAG_DOWN_ANGLE);
             float verticalDistance = Math.max(32f, Math.min(shortDistanceDp,
                     getWidth() / scale * 0.18f));
             float verticalX = screenX(verticalDistance);
             float upperMinY = centerY - minVerticalDp * scale;
             float lowerMinY = centerY + minVerticalDp * scale;
-            canvas.drawCircle(verticalX, upperMinY, dp(11), controlPaint);
-            canvas.drawCircle(verticalX, upperMinY, dp(6), longHandlePaint);
-            canvas.drawCircle(verticalX, lowerMinY, dp(11), controlPaint);
-            canvas.drawCircle(verticalX, lowerMinY, dp(6), longHandlePaint);
-            drawGeometryLabel(canvas, angleX, upY - dp(18), "上 " + angleText(upAngle) + "°");
-            drawGeometryLabel(canvas, angleX, downY + dp(18), "下 " + angleText(downAngle) + "°");
-            drawGeometryLabel(canvas, verticalX, upperMinY - dp(16), "竖 ±" + minVerticalDp + "dp");
+            drawHandle(canvas, verticalX, upperMinY, dp(10.5f), dp(5.5f),
+                    longHandlePaint, dragging == DRAG_MIN_VERTICAL);
+            drawHandle(canvas, verticalX, lowerMinY, dp(10.5f), dp(5.5f),
+                    longHandlePaint, dragging == DRAG_MIN_VERTICAL);
+            drawGeometryLabel(canvas, angleX, upY - dp(22), "上 " + angleText(upAngle) + "°",
+                    dragging == DRAG_UP_ANGLE);
+            drawGeometryLabel(canvas, angleX, downY + dp(22), "下 " + angleText(downAngle) + "°",
+                    dragging == DRAG_DOWN_ANGLE);
+            drawGeometryLabel(canvas, verticalX, upperMinY - dp(20), "竖 ±" + minVerticalDp + "dp",
+                    dragging == DRAG_MIN_VERTICAL);
         }
 
-        private void drawGeometryLabel(Canvas canvas, float x, float y, String text) {
-            textPaint.setTextSize(10f * scaledDensity);
-            textPaint.setColor(Color.WHITE);
-            float halfWidth = textPaint.measureText(text) / 2f + dp(5);
+        private void drawGeometryLabel(Canvas canvas, float x, float y, String text, boolean active) {
+            textPaint.setTypeface(mediumTypeface);
+            textPaint.setTextSize(10.5f * scaledDensity);
+            float halfWidth = textPaint.measureText(text) / 2f + dp(7);
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
-            float baseline = y - (metrics.ascent + metrics.descent) / 2f;
-            labelBackgroundPaint.setColor(0xd820262f);
-            canvas.drawRoundRect(x - halfWidth, baseline + metrics.ascent - dp(2),
-                    x + halfWidth, baseline + metrics.descent + dp(2),
-                    dp(4), dp(4), labelBackgroundPaint);
-            canvas.drawText(text, x, baseline, textPaint);
+            float pillHeight = (metrics.descent - metrics.ascent) + dp(6);
+            float cx = Math.max(halfWidth + dp(8), Math.min(getWidth() - halfWidth - dp(8), x));
+            float cy = Math.max(canvasSafeTop + pillHeight / 2f,
+                    Math.min(canvasSafeBottom - pillHeight / 2f, y));
+            RectF rect = new RectF(cx - halfWidth, cy - pillHeight / 2f,
+                    cx + halfWidth, cy + pillHeight / 2f);
+            placedLabelRects.add(rect);
+            float radius = pillHeight / 2f;
+            canvas.drawRoundRect(rect.left, rect.top + dp(1), rect.right, rect.bottom + dp(1),
+                    radius, radius, shadowPaint);
+            labelBackgroundPaint.setColor(active ? accentColor
+                    : (isDarkTheme ? 0xE6333B48 : 0xE6222A36));
+            canvas.drawRoundRect(rect, radius, radius, labelBackgroundPaint);
+            textPaint.setColor(Color.WHITE);
+            float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(text, rect.centerX(), baseline, textPaint);
         }
 
         private float angleHandleDistanceDp() {
@@ -746,8 +932,9 @@ public final class SideGestureZoneOverlay {
                     / (float) Math.tan(Math.toRadians(Math.max(1f, angleDegrees(upAngle))));
             float downNeed = minVerticalDp
                     / (float) Math.tan(Math.toRadians(Math.max(1f, angleDegrees(downAngle))));
-            float verticalLimit = Math.min((centerY - topInset()) / scale,
-                    (getHeight() - navigationBarHeight() - centerY) / scale);
+            float verticalLimit = Math.min((centerY - canvasSafeTop - dp(24)) / scale,
+                    (canvasSafeBottom - centerY - dp(24)) / scale);
+            verticalLimit = Math.max(40f, verticalLimit);
             float upLimit = verticalLimit
                     / (float) Math.tan(Math.toRadians(angleDegrees(upAngle)));
             float downLimit = verticalLimit
@@ -768,116 +955,223 @@ public final class SideGestureZoneOverlay {
                     : (angleTenths / 10) + "." + (angleTenths % 10);
         }
 
-        private void drawActionLabels(Canvas canvas, int distanceDp, Paint arcPaint,
+        private void drawActionLabels(Canvas canvas, float innerDp, float outerDp, Paint badgePaint,
                 int actionOffset, int tier) {
-            float horizontalX = Math.min(getWidth() / scale,
-                    distanceDp + (tier == SIDE_GESTURE_SHORT ? 46f : 30f));
-            float diagonalX = Math.min(getWidth() / scale,
-                    Math.max(distanceDp * 0.72f, distanceDp * 0.35f + 30f));
-            float upDiagonalY = Math.max(directionBandY(diagonalX, true) + dp(24) / scale,
-                    (float) Math.sqrt(Math.max(0f, distanceDp * distanceDp
-                            - diagonalX * diagonalX)) + dp(24) / scale);
-            float downDiagonalY = Math.max(directionBandY(diagonalX, false) + dp(24) / scale,
-                    (float) Math.sqrt(Math.max(0f, distanceDp * distanceDp
-                            - diagonalX * diagonalX)) + dp(24) / scale);
-            String prefix = splitEnabled ? TIER_NAMES[tier].substring(0, 1) + " " : "";
-            float labelOffset = farEnabled ? dp(28) * (tier - 1) : 0f;
+            float widthDp = getWidth() / scale;
+            float clampedOuter = Math.min(widthDp, outerDp);
+            float horizontalX = clampedOuter > innerDp + 16f
+                    ? (innerDp + clampedOuter) * 0.5f
+                    : Math.min(widthDp - 36f, innerDp + 44f);
+            float effectiveOuter = outerDp < widthDp ? outerDp : Math.min(widthDp, innerDp + 130f);
+            float midRadius = (innerDp + Math.max(innerDp + 32f, effectiveOuter)) * 0.5f;
+
+            float upDeg = Math.min(72f, Math.max(angleDegrees(upAngle) + 18f, 48f));
+            float upX = Math.max(shortDistanceDp * 0.35f + 22f,
+                    Math.min(widthDp - 36f, midRadius * (float) Math.cos(Math.toRadians(upDeg))));
+            float upMinY = Math.max(directionBandY(upX, true) + 22f,
+                    (float) Math.sqrt(Math.max(0f, innerDp * innerDp - upX * upX)) + 18f);
+            float upYDp = Math.max(upMinY, midRadius * (float) Math.sin(Math.toRadians(upDeg)));
+
+            float downDeg = Math.min(72f, Math.max(angleDegrees(downAngle) + 18f, 48f));
+            float downX = Math.max(shortDistanceDp * 0.35f + 22f,
+                    Math.min(widthDp - 36f, midRadius * (float) Math.cos(Math.toRadians(downDeg))));
+            float downMinY = Math.max(directionBandY(downX, false) + 22f,
+                    (float) Math.sqrt(Math.max(0f, innerDp * innerDp - downX * downX)) + 18f);
+            float downYDp = Math.max(downMinY, midRadius * (float) Math.sin(Math.toRadians(downDeg)));
+
+            String prefix = splitEnabled ? TIER_NAMES[tier].substring(0, 1) + " · " : "";
             drawArcActionLabel(canvas, prefix + actionLabel(actionOffset, tier),
-                    screenX(horizontalX), centerY + labelOffset, 1, arcPaint, tier, actionOffset);
+                    screenX(horizontalX), centerY, badgePaint, tier, actionOffset);
             drawArcActionLabel(canvas, prefix + actionLabel(actionOffset + 1, tier),
-                    screenX(diagonalX), centerY - upDiagonalY * scale - labelOffset,
-                    0, arcPaint, tier, actionOffset + 1);
+                    screenX(upX), centerY - upYDp * scale, badgePaint, tier, actionOffset + 1);
             drawArcActionLabel(canvas, prefix + actionLabel(actionOffset + 2, tier),
-                    screenX(diagonalX), centerY + downDiagonalY * scale + labelOffset,
-                    2, arcPaint, tier, actionOffset + 2);
+                    screenX(downX), centerY + downYDp * scale, badgePaint, tier, actionOffset + 2);
         }
 
-        private void drawArcActionLabel(Canvas canvas, String text, float x, float y, int zone,
-                Paint arcPaint, int mode, int actionIndex) {
-            textPaint.setTextSize(13f * scaledDensity);
-            textPaint.setColor(Color.WHITE);
-            float labelX = x + direction * dp(24);
-            float labelY = y + (zone == 0 ? -dp(10) : zone == 2 ? dp(18) : -dp(18));
-            float halfWidth = textPaint.measureText(text) / 2f + dp(6);
-            labelX = Math.max(halfWidth + dp(8), Math.min(getWidth() - halfWidth - dp(8), labelX));
+        private void drawArcActionLabel(Canvas canvas, String text, float x, float y,
+                Paint badgePaint, int mode, int actionIndex) {
+            textPaint.setTypeface(mediumTypeface);
+            textPaint.setTextSize(12.5f * scaledDensity);
+            float halfWidth = textPaint.measureText(text) / 2f + dp(10);
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
-            float baseline = labelY - (metrics.ascent + metrics.descent) / 2f;
-            labelBackgroundPaint.setColor(Color.argb(0xd8,
-                    Color.red(arcPaint.getColor()), Color.green(arcPaint.getColor()),
-                    Color.blue(arcPaint.getColor())));
-            float labelTop = baseline + metrics.ascent - dp(4);
-            float labelBottom = baseline + metrics.descent + dp(4);
-            canvas.drawRoundRect(labelX - halfWidth, labelTop,
-                    labelX + halfWidth, labelBottom,
-                    dp(6), dp(6), labelBackgroundPaint);
-            actionLabelBounds[mode][actionIndex].set(labelX - halfWidth, labelTop,
-                    labelX + halfWidth, labelBottom);
+            float pillHeight = (metrics.descent - metrics.ascent) + dp(10);
+            RectF rect = placeLabelRect(x, y, halfWidth * 2f, pillHeight,
+                    canvasSafeTop, canvasSafeBottom);
+            placedLabelRects.add(rect);
+
+            float radius = pillHeight / 2f;
+            canvas.drawRoundRect(rect.left, rect.top + dp(1.5f), rect.right, rect.bottom + dp(1.5f),
+                    radius, radius, shadowPaint);
+            int c = badgePaint.getColor();
+            labelBackgroundPaint.setColor(Color.argb(0xEB, Color.red(c), Color.green(c), Color.blue(c)));
+            canvas.drawRoundRect(rect, radius, radius, labelBackgroundPaint);
+            strokePaint.setColor(0x40FFFFFF);
+            strokePaint.setStrokeWidth(dp(0.8f));
+            canvas.drawRoundRect(rect, radius, radius, strokePaint);
+
+            actionLabelBounds[mode][actionIndex].set(rect);
             textPaint.setColor(Color.WHITE);
-            canvas.drawText(text, labelX, baseline, textPaint);
+            float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(text, rect.centerX(), baseline, textPaint);
         }
 
-        private void drawControls(Canvas canvas, float width, float height, float top) {
-            float margin = dp(12);
-            float controlTop = top + dp(12);
-            float controlHeight = dp(40);
-            float gap = dp(6);
-            float rowWidth = (width - margin * 2f - gap) / 2f;
-            leftControl.set(margin, controlTop, margin + rowWidth, controlTop + controlHeight);
-            rightControl.set(margin + rowWidth + gap, controlTop, width - margin,
-                    controlTop + controlHeight);
-            drawControl(canvas, leftControl, cornerMode ? "左底角" : "左侧", leftSide);
-            drawControl(canvas, rightControl, cornerMode ? "右底角" : "右侧", !leftSide);
+        private RectF placeLabelRect(float cx, float cy, float width, float height,
+                float minY, float maxY) {
+            float marginX = dp(10);
+            float halfW = width / 2f;
+            float halfH = height / 2f;
+            float baseX = Math.max(marginX + halfW, Math.min(getWidth() - marginX - halfW, cx));
+            float baseY = Math.max(minY + halfH, Math.min(maxY - halfH, cy));
+            float[] dySteps = {0f, -dp(24), dp(24), -dp(46), dp(46), -dp(68), dp(68)};
+            float[] dxSteps = {0f, direction * dp(26), -direction * dp(26)};
+            RectF best = new RectF(baseX - halfW, baseY - halfH, baseX + halfW, baseY + halfH);
+            float bestOverlap = Float.MAX_VALUE;
+            for (float dy : dySteps) {
+                for (float dx : dxSteps) {
+                    float tx = Math.max(marginX + halfW,
+                            Math.min(getWidth() - marginX - halfW, baseX + dx));
+                    float ty = Math.max(minY + halfH, Math.min(maxY - halfH, baseY + dy));
+                    RectF candidate = new RectF(tx - halfW, ty - halfH, tx + halfW, ty + halfH);
+                    float overlap = computeOverlapArea(candidate);
+                    if (overlap <= 0f) return candidate;
+                    if (overlap < bestOverlap) {
+                        bestOverlap = overlap;
+                        best = candidate;
+                    }
+                }
+            }
+            return best;
+        }
 
-            float tierTop = controlTop + controlHeight + gap;
+        private float computeOverlapArea(RectF candidate) {
+            float pad = dp(4);
+            float area = 0f;
+            for (RectF r : handleExclusionRects) {
+                area += intersectionArea(candidate, r, pad);
+            }
+            for (RectF r : placedLabelRects) {
+                area += intersectionArea(candidate, r, pad);
+            }
+            return area;
+        }
+
+        private float intersectionArea(RectF a, RectF b, float pad) {
+            float left = Math.max(a.left - pad, b.left);
+            float right = Math.min(a.right + pad, b.right);
+            float top = Math.max(a.top - pad, b.top);
+            float bottom = Math.min(a.bottom + pad, b.bottom);
+            if (right <= left || bottom <= top) return 0f;
+            return (right - left) * (bottom - top);
+        }
+
+        private void drawControls(Canvas canvas, float width) {
+            // Top segmented control (Left / Right)
+            float trackRadius = sideTrackControl.height() / 2f;
+            controlPaint.setColor(overlaySurfaceSoftColor);
+            canvas.drawRoundRect(sideTrackControl, trackRadius, trackRadius, controlPaint);
+            strokePaint.setColor(overlayStrokeColor);
+            strokePaint.setStrokeWidth(dp(1));
+            canvas.drawRoundRect(sideTrackControl, trackRadius, trackRadius, strokePaint);
+
+            RectF activeSide = leftSide ? leftControl : rightControl;
+            float pillRadius = activeSide.height() / 2f;
+            canvas.drawRoundRect(activeSide.left, activeSide.top + dp(1),
+                    activeSide.right, activeSide.bottom + dp(1), pillRadius, pillRadius, shadowPaint);
+            controlPaint.setColor(accentColor);
+            canvas.drawRoundRect(activeSide, pillRadius, pillRadius, controlPaint);
+
+            drawSegmentLabel(canvas, leftControl, cornerMode ? "左底角" : "左侧", leftSide);
+            drawSegmentLabel(canvas, rightControl, cornerMode ? "右底角" : "右侧", !leftSide);
+
+            // Tier distance cards
             int count = farEnabled ? 3 : splitEnabled ? 2 : 1;
             int[] distances = {shortDistanceDp, longDistanceDp, farDistanceDp};
-            float tierWidth = (width - margin * 2f - gap * (count - 1)) / count;
-            for (int tier = 0; tier < tierControls.length; tier++) {
+            Paint[] tierDots = {handlePaint, longHandlePaint, farHandlePaint};
+            int[] tierDragIds = {DRAG_SHORT, DRAG_LONG, DRAG_FAR};
+            float cardRadius = dp(14);
+            for (int tier = 0; tier < count; tier++) {
                 RectF rect = tierControls[tier];
-                if (tier >= count) {
-                    rect.setEmpty();
-                    continue;
-                }
-                float left = margin + tier * (tierWidth + gap);
-                rect.set(left, tierTop, left + tierWidth, tierTop + dp(48));
-                controlPaint.setColor(overlaySurfaceColor);
-                canvas.drawRoundRect(rect, dp(10), dp(10), controlPaint);
-                textPaint.setColor(overlayTextColor);
-                textPaint.setTextSize(14f * scaledDensity);
+                boolean activeDrag = dragging == tierDragIds[tier];
+                boolean pressed = pressedTierControl == tier;
+                canvas.drawRoundRect(rect.left, rect.top + dp(1), rect.right, rect.bottom + dp(1),
+                        cardRadius, cardRadius, shadowPaint);
+                controlPaint.setColor(pressed ? overlaySurfaceSoftColor : overlaySurfaceColor);
+                canvas.drawRoundRect(rect, cardRadius, cardRadius, controlPaint);
+                strokePaint.setColor(activeDrag ? tierDots[tier].getColor() : overlayStrokeColor);
+                strokePaint.setStrokeWidth(activeDrag ? dp(1.5f) : dp(1));
+                canvas.drawRoundRect(rect, cardRadius, cardRadius, strokePaint);
+
                 String tierName = fanMode ? (tier == 0 ? "短滑区" : tier == 1 ? "长滑区" : "角落区")
                         : (splitEnabled ? TIER_NAMES[tier] : "触发设置");
-                canvas.drawText(tierName,
-                        rect.centerX(), rect.centerY() - dp(3), textPaint);
-                textPaint.setTextSize(11f * scaledDensity);
-                canvas.drawText(fanMode && tier == 2 ? "+" + fanCornerDistanceDp + " dp"
-                                : distances[tier] + " dp", rect.centerX(),
-                        rect.centerY() + dp(14), textPaint);
+                textPaint.setTypeface(regularTypeface);
+                textPaint.setTextSize(11.5f * scaledDensity);
+                textPaint.setColor(overlayMutedColor);
+                float nameWidth = textPaint.measureText(tierName);
+                float dotRadius = dp(3.5f);
+                float dotGap = dp(5);
+                float headerStart = rect.centerX() - (dotRadius * 2f + dotGap + nameWidth) / 2f;
+                float headerY = rect.top + dp(17);
+                canvas.drawCircle(headerStart + dotRadius, headerY - dp(3.5f), dotRadius, tierDots[tier]);
+                textPaint.setTextAlign(Paint.Align.LEFT);
+                canvas.drawText(tierName, headerStart + dotRadius * 2f + dotGap, headerY, textPaint);
+                textPaint.setTextAlign(Paint.Align.CENTER);
+
+                textPaint.setTypeface(mediumTypeface);
+                textPaint.setTextSize(14f * scaledDensity);
+                textPaint.setColor(activeDrag ? tierDots[tier].getColor() : overlayTextColor);
+                String valueText = fanMode && tier == 2
+                        ? "+" + fanCornerDistanceDp + " dp"
+                        : distances[tier] + " dp";
+                canvas.drawText(valueText, rect.centerX(), rect.bottom - dp(12), textPaint);
             }
-            float buttonTop = height - navigationBarHeight() - dp(58);
-            float buttonHeight = dp(44);
-            float buttonWidth = (width - margin * 2f - gap) / 2f;
-            exitControl.set(margin, buttonTop, margin + buttonWidth, buttonTop + buttonHeight);
-            saveControl.set(width - margin - buttonWidth, buttonTop, width - margin,
-                    buttonTop + buttonHeight);
-            drawControl(canvas, exitControl, "退出", false);
-            drawControl(canvas, saveControl, "保存", true);
-            textPaint.setTextSize(11f * scaledDensity);
+
+            // Bottom hint text
+            textPaint.setTypeface(regularTypeface);
+            textPaint.setTextSize(11.5f * scaledDensity);
             textPaint.setColor(overlayMutedColor);
             canvas.drawText(cornerMode ? "拖动圆点调整距离 · 点区域设置动作"
-                            : "拖动圆点调整范围 · 点区域设置动作", width / 2f,
-                    buttonTop - dp(10), textPaint);
+                            : "起点跟随落指 · 拖动圆点调范围 · 点区域设动作",
+                    width / 2f, hintBaselineY, textPaint);
+
+            // Bottom Exit / Save pill buttons
+            drawActionButton(canvas, exitControl, "退出", false, pressedButtonControl == exitControl);
+            drawActionButton(canvas, saveControl, "保存", true, pressedButtonControl == saveControl);
+            textPaint.setTypeface(mediumTypeface);
             textPaint.setColor(overlayTextColor);
         }
 
-        private void drawControl(Canvas canvas, RectF rect, String text, boolean selected) {
-            controlPaint.setColor(selected ? accentColor : overlaySurfaceColor);
-            canvas.drawRoundRect(rect, dp(10), dp(10), controlPaint);
-            textPaint.setColor(selected ? Color.WHITE : overlayTextColor);
+        private void drawSegmentLabel(Canvas canvas, RectF rect, String text, boolean selected) {
+            textPaint.setTypeface(selected ? mediumTypeface : regularTypeface);
+            textPaint.setColor(selected ? Color.WHITE : overlayMutedColor);
             textPaint.setTextSize(14f * scaledDensity);
             Paint.FontMetrics metrics = textPaint.getFontMetrics();
             float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
             canvas.drawText(text, rect.centerX(), baseline, textPaint);
-            textPaint.setColor(overlayTextColor);
+        }
+
+        private void drawActionButton(Canvas canvas, RectF rect, String text,
+                boolean primary, boolean pressed) {
+            float radius = rect.height() / 2f;
+            canvas.drawRoundRect(rect.left, rect.top + dp(1.5f), rect.right, rect.bottom + dp(1.5f),
+                    radius, radius, shadowPaint);
+            if (primary) {
+                int c = accentColor;
+                controlPaint.setColor(pressed
+                        ? Color.argb(0xCC, Color.red(c), Color.green(c), Color.blue(c)) : c);
+                canvas.drawRoundRect(rect, radius, radius, controlPaint);
+            } else {
+                controlPaint.setColor(pressed ? overlaySurfaceSoftColor : overlaySurfaceColor);
+                canvas.drawRoundRect(rect, radius, radius, controlPaint);
+                strokePaint.setColor(overlayStrokeColor);
+                strokePaint.setStrokeWidth(dp(1));
+                canvas.drawRoundRect(rect, radius, radius, strokePaint);
+            }
+            textPaint.setTypeface(mediumTypeface);
+            textPaint.setColor(primary ? Color.WHITE : overlayTextColor);
+            textPaint.setTextSize(15f * scaledDensity);
+            Paint.FontMetrics metrics = textPaint.getFontMetrics();
+            float baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawText(text, rect.centerX(), baseline, textPaint);
         }
 
         @Override
@@ -888,10 +1182,12 @@ public final class SideGestureZoneOverlay {
             if (action == MotionEvent.ACTION_DOWN) {
                 if (exitControl.contains(x, y)) {
                     pressedButtonControl = exitControl;
+                    invalidate();
                     return true;
                 }
                 if (saveControl.contains(x, y)) {
                     pressedButtonControl = saveControl;
+                    invalidate();
                     return true;
                 }
                 if (leftControl.contains(x, y)) {
@@ -907,9 +1203,14 @@ public final class SideGestureZoneOverlay {
                     return true;
                 }
                 for (int tier = 0; tier < tierControls.length; tier++) {
-                    if (tierControls[tier].contains(x, y)) return true;
+                    if (tierControls[tier].contains(x, y)) {
+                        pressedTierControl = tier;
+                        invalidate();
+                        return true;
+                    }
                 }
                 dragging = hitHandle(x, y);
+                if (dragging != DRAG_NONE) invalidate();
                 if (fanMode && dragging != DRAG_NONE) {
                     dragOffsetX = x;
                     dragOffsetY = y;
@@ -1003,6 +1304,7 @@ public final class SideGestureZoneOverlay {
                 if (pressedButtonControl != null) {
                     RectF control = pressedButtonControl;
                     pressedButtonControl = null;
+                    invalidate();
                     if (control.contains(x, y)) {
                         activity.performTapHaptic(this);
                         close(control == saveControl);
@@ -1016,7 +1318,18 @@ public final class SideGestureZoneOverlay {
                 }
                 if (dragging != DRAG_NONE) {
                     dragging = DRAG_NONE;
+                    invalidate();
                     activity.performTapHaptic(this);
+                    return true;
+                }
+                if (pressedTierControl >= 0) {
+                    int tier = pressedTierControl;
+                    pressedTierControl = -1;
+                    invalidate();
+                    if (tier < tierControls.length && tierControls[tier].contains(x, y)) {
+                        activity.performTapHaptic(this);
+                        showTierSettings(tier);
+                    }
                     return true;
                 }
                 for (int tier = 0; tier < tierControls.length; tier++) {
@@ -1071,8 +1384,10 @@ public final class SideGestureZoneOverlay {
                 return true;
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 pressedButtonControl = null;
+                pressedTierControl = -1;
                 sideControlTouchActive = false;
                 dragging = DRAG_NONE;
+                invalidate();
             }
             return true;
         }
