@@ -809,6 +809,12 @@ public final class BatteryIconLibraryEditor {
             this.dark = dark; this.enlarged = enlarged;
         }
 
+        PreviewView(Context context, BatteryIconPack pack, boolean dark, int state) {
+            this(context, dark, true);
+            this.pack = pack;
+            this.state = state;
+        }
+
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             if (enlarged) canvas.drawColor(dark ? 0xFF202124 : 0xFFF4F5F6);

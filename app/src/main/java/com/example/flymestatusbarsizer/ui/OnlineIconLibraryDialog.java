@@ -22,6 +22,7 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
+import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
@@ -265,18 +266,26 @@ public final class OnlineIconLibraryDialog {
             card.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
             LinearLayout row = new LinearLayout(activity);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            View preview = preview(activity, item);
-            row.addView(preview, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
+            LinearLayout previewEntry = new LinearLayout(activity);
+            previewEntry.setGravity(Gravity.CENTER_VERTICAL);
+            previewEntry.addView(thumbnail(activity, item),
+                    new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
             TextView name = text(activity, item.name(), 15);
             name.setTypeface(null, Typeface.BOLD);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
             name.setPadding(activity.dp(12), 0, activity.dp(8), 0);
-            name.setTooltipText(item.name());
-            row.addView(name, new LinearLayout.LayoutParams(0, activity.dp(48), 1));
+            previewEntry.addView(name, new LinearLayout.LayoutParams(0, activity.dp(48), 1));
+            ImageView chevron = new ImageView(activity);
+            chevron.setImageResource(R.drawable.ic_settings_chevron);
+            chevron.setImageTintList(ColorStateList.valueOf(activity.subtextColor()));
+            chevron.setScaleType(ImageView.ScaleType.CENTER);
+            previewEntry.addView(chevron, new LinearLayout.LayoutParams(activity.dp(28), activity.dp(48)));
+            previewEntry.setContentDescription(item.name() + "，预览");
+            row.addView(previewEntry, new LinearLayout.LayoutParams(0, -2, 1));
             ImageView more = iconButton(activity, R.drawable.ic_settings_more,
                     "管理上传的图标", () -> { });
-            more.setVisibility(item.owned() ? View.VISIBLE : View.INVISIBLE);
+            more.setVisibility(item.owned() ? View.VISIBLE : View.GONE);
             row.addView(more, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
             activity.setTapClickListener(more, v -> {
                 PopupMenu menu = new PopupMenu(activity, more);
@@ -361,7 +370,7 @@ public final class OnlineIconLibraryDialog {
                     }
                 }, "online-icon-like").start();
             });
-            activity.setTapClickListener(download, v -> {
+            Runnable downloadIcon = () -> {
                 try {
                     String message = downloadHandler.download(item);
                     activity.showToast(message);
@@ -385,7 +394,9 @@ public final class OnlineIconLibraryDialog {
                         });
                     }
                 }, "online-icon-download-count").start();
-            });
+            };
+            activity.setTapClickListener(download, v -> downloadIcon.run());
+            activity.setTapClickListener(previewEntry, v -> showPreview(activity, item, downloadIcon));
             card.addView(actions);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
             params.bottomMargin = activity.dp(8);
@@ -393,7 +404,70 @@ public final class OnlineIconLibraryDialog {
         }
     }
 
-    private static View preview(MainActivity activity, OnlineIconLibraryClient.RemoteIcon item) {
+    private static void showPreview(MainActivity activity, OnlineIconLibraryClient.RemoteIcon item,
+                                    Runnable downloadIcon) {
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(activity.dp(24), activity.dp(8), activity.dp(24), activity.dp(8));
+        scroll.addView(content);
+        try {
+            switch (item.type()) {
+                case OnlineIconLibraryClient.TYPE_BATTERY -> {
+                    BatteryIconPack pack = BatteryIconPack.parse(item.payload());
+                    String[] states = {"未充电", "已插电", "普通充电", "快充"};
+                    boolean[] darkBackgrounds = {false, true};
+                    for (int state = 0; state < states.length; state++) {
+                        LinearLayout row = addPreviewRow(activity, content, states[state]);
+                        for (boolean dark : darkBackgrounds) {
+                            row.addView(new BatteryIconLibraryEditor.PreviewView(activity, pack, dark, state),
+                                    new LinearLayout.LayoutParams(0, activity.dp(52), 1));
+                        }
+                    }
+                }
+                case OnlineIconLibraryClient.TYPE_BLUETOOTH -> {
+                    BluetoothIconLibrary.Pack pack = BluetoothIconLibrary.parseOnlinePack(
+                            activity, item.id(), item.name(), item.payload());
+                    for (BluetoothIconState state : BluetoothIconState.values()) {
+                        LinearLayout row = addPreviewRow(activity, content, state.title);
+                        row.addView(BluetoothIconLibraryEditor.previewImage(
+                                        activity, pack.newDrawable(activity, state)),
+                                new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
+                    }
+                }
+                default -> {
+                    Drawable drawable = RingerVectorXml.parse(item.payload()).newDrawable(activity);
+                    ImageView image = BluetoothIconLibraryEditor.previewImage(activity, drawable);
+                    image.setPadding(activity.dp(16), activity.dp(16), activity.dp(16), activity.dp(16));
+                    content.addView(image, new LinearLayout.LayoutParams(-1, activity.dp(128)));
+                }
+            }
+        } catch (IllegalArgumentException error) {
+            activity.showToast("无法预览：" + error.getMessage());
+            return;
+        }
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(item.name())
+                .setView(scroll)
+                .setNegativeButton("关闭", null)
+                .setPositiveButton("下载", (d, which) -> downloadIcon.run())
+                .create();
+        dialog.show();
+        activity.styleDialog(dialog);
+        activity.attachDialogButtonHaptics(dialog);
+    }
+
+    private static LinearLayout addPreviewRow(MainActivity activity, LinearLayout content, String title) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, activity.dp(4), 0, activity.dp(4));
+        TextView label = text(activity, title, 14);
+        label.setPadding(0, 0, activity.dp(8), 0);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        content.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return row;
+    }
+
+    private static View thumbnail(MainActivity activity, OnlineIconLibraryClient.RemoteIcon item) {
         if (OnlineIconLibraryClient.TYPE_BATTERY.equals(item.type())) {
             try {
                 BatteryIconLibraryEditor.PreviewView view =

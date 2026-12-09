@@ -124,7 +124,7 @@ public final class BluetoothIconLibraryEditor {
             row.setPadding(activity.dp(8), activity.dp(6), 0, activity.dp(6));
             row.setBackground(activity.roundRect(selected ? activity.primaryContainerColor()
                     : activity.surfaceSoftColor(), 8));
-            row.addView(image(pack.newDrawable(activity, BluetoothIconState.CONNECTED), activity.textColor()),
+            row.addView(previewImage(activity, pack.newDrawable(activity, BluetoothIconState.CONNECTED)),
                     new LinearLayout.LayoutParams(activity.dp(44), activity.dp(48)));
             TextView name = text(pack.name() + (selected ? "  ✓" : ""), 15);
             row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
@@ -231,7 +231,7 @@ public final class BluetoothIconLibraryEditor {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(activity.dp(60));
             row.addView(text(state.title, 15), new LinearLayout.LayoutParams(0, -2, 1));
-            row.addView(image(pack.newDrawable(activity, state), activity.textColor()),
+            row.addView(previewImage(activity, pack.newDrawable(activity, state)),
                     new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
             if (!pack.builtIn()) {
                 TextView arrow = text("›", 25);
@@ -256,10 +256,10 @@ public final class BluetoothIconLibraryEditor {
         activity.attachDialogButtonHaptics(dialog);
     }
 
-    private ImageView image(Drawable drawable, int color) {
+    static ImageView previewImage(MainActivity activity, Drawable drawable) {
         ImageView image = new ImageView(activity);
         image.setImageDrawable(drawable);
-        image.setImageTintList(ColorStateList.valueOf(color));
+        image.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         if (drawable instanceof Animatable animation) {
             image.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) { animation.start(); }
