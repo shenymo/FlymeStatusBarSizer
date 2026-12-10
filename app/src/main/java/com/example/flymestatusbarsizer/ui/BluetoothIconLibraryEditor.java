@@ -105,7 +105,7 @@ public final class BluetoothIconLibraryEditor {
                     IconPackLibraryUi.sourceTag(pack.builtIn(), pack.id()),
                     false, selected,
                     () -> persist(library.withSelection(pack.id())),
-                    pack.builtIn() ? null : I18n.get(R.string.ed_edit),
+                    pack.builtIn() ? null : I18n.get(R.string.core_action_edit),
                     pack.builtIn() ? null : () -> showPack(pack),
                     () -> menu(pack));
         }
@@ -127,7 +127,7 @@ public final class BluetoothIconLibraryEditor {
                             if (library.selectedId().equals(pack.id())) {
                                 showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_pack_title))
                                         .setMessage(I18n.get(R.string.ed_bt_delete_pack_msg))
-                                        .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                        .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                                         .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> persist(library.withoutPack(pack.id()))).create());
                             } else persist(library.withoutPack(pack.id()));
                         }
@@ -141,12 +141,12 @@ public final class BluetoothIconLibraryEditor {
         EditText name = IconPackLibraryUi.createInput(activity, I18n.get(R.string.ed_pack_name_hint), false);
         String base = copy
                 ? (source.builtIn() ? I18n.get(R.string.ed_custom_icon_pack) : I18n.get(R.string.ed_copy_suffix, source.displayName()))
-                : source.displayName();
+                : source.name();
         name.setText(copy ? uniqueName(base) : base);
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(copy ? I18n.get(R.string.ed_new_pack_title) : I18n.get(R.string.ed_rename_pack_title))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
-                .setNegativeButton(I18n.get(R.string.ed_cancel), null).setPositiveButton(I18n.get(R.string.ed_save), null).create();
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null).setPositiveButton(I18n.get(R.string.core_action_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
@@ -161,8 +161,8 @@ public final class BluetoothIconLibraryEditor {
     }
 
     private boolean nameExists(String name, String ownId) {
-        return library.packs().stream().anyMatch(pack -> !pack.id().equals(ownId)
-                && (pack.name().equals(name) || pack.displayName().equals(name)));
+        return library.packs().stream().anyMatch(pack -> !pack.builtIn()
+                && !pack.id().equals(ownId) && pack.name().equals(name));
     }
 
     private String uniqueName(String base) {

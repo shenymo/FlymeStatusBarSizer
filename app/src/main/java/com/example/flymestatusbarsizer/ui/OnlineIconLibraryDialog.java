@@ -69,7 +69,7 @@ public final class OnlineIconLibraryDialog {
 
         LinearLayout header = new LinearLayout(activity);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView back = iconButton(activity, R.drawable.ic_settings_back, I18n.get(R.string.ed_back), dialog::dismiss);
+        ImageView back = iconButton(activity, R.drawable.ic_settings_back, I18n.get(R.string.cd_back), dialog::dismiss);
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
         TextView heading = text(activity, title, 20);
         heading.setTypeface(null, Typeface.BOLD);
@@ -214,7 +214,7 @@ public final class OnlineIconLibraryDialog {
                         selected[0] = which;
                         ((AlertDialog) d).getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
                     })
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null).setPositiveButton(I18n.get(R.string.ed_upload), null).create();
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null).setPositiveButton(I18n.get(R.string.ed_upload), null).create();
             picker.setOnShowListener(d -> {
                 activity.styleDialog(picker);
                 activity.attachDialogButtonHaptics(picker);
@@ -295,7 +295,7 @@ public final class OnlineIconLibraryDialog {
                     AlertDialog confirm = new AlertDialog.Builder(activity)
                             .setTitle(I18n.get(R.string.ed_online_delete_confirm_title))
                             .setMessage(I18n.get(R.string.ed_online_delete_confirm_msg))
-                            .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                            .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                             .setPositiveButton(I18n.get(R.string.ed_delete), (d, which) -> {
                                 more.setEnabled(false);
                                 new Thread(() -> {
@@ -454,7 +454,7 @@ public final class OnlineIconLibraryDialog {
         }
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(item.name())
                 .setView(scroll)
-                .setNegativeButton(I18n.get(R.string.ed_close), null)
+                .setNegativeButton(I18n.get(R.string.core_action_close), null)
                 .setPositiveButton(I18n.get(R.string.ed_download), (d, which) -> downloadIcon.run())
                 .create();
         dialog.show();

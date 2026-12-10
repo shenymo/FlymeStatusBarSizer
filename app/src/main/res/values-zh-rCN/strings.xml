@@ -8,7 +8,6 @@
     <string name="app_language_system">跟随系统</string>
     <string name="app_language_zh_cn">简体中文</string>
     <string name="app_language_en">English</string>
-    <string name="app_language_cancel">取消</string>
     <string name="activity_label_workspace">应用工作台</string>
     <string name="service_label_notification_archive">通知归档</string>
     <string name="cd_back">返回</string>
@@ -443,16 +442,12 @@
     <string name="card_anip_status_count_with_overrides">图标库已收录 %1$d 个应用，其中 %2$d 个已单独指定。</string>
     <string name="card_action_manage">管理</string>
     <string name="card_action_settings">设置</string>
-    <string name="card_action_edit">编辑</string>
-    <string name="card_action_open">打开</string>
-    <string name="card_action_save">保存</string>
     <string name="card_action_reset_default">恢复默认</string>
     <string name="card_action_restore">恢复</string>
     <string name="card_action_import">导入</string>
     <string name="card_action_export">导出</string>
     <string name="card_action_test_now">立即测试</string>
     <string name="card_action_detect">检测</string>
-    <string name="card_action_apply">应用</string>
     <string name="card_action_zero">归零</string>
     <string name="card_common_animation">动画</string>
     <string name="card_common_color">颜色</string>
@@ -1034,8 +1029,6 @@
     <string name="ed_ai_prompt_cd">AI 提示词，点击复制</string>
     <string name="ed_ai_prompt_clip_label">Android Vector XML 提示词</string>
     <string name="ed_ai_prompt_copied">AI 提示词已复制</string>
-    <string name="ed_apply">应用</string>
-    <string name="ed_back">返回</string>
     <string name="ed_bat_builtin_ios">类 iOS</string>
     <string name="ed_bat_builtin_ios_legacy">iOS 旧版</string>
     <string name="ed_bat_builtin_oneui">类 One UI</string>
@@ -1125,7 +1118,6 @@
     <string name="ed_bt_tap_edit_state">点击编辑此状态图标</string>
     <string name="ed_bt_view_states">查看各状态图标</string>
     <string name="ed_builtin_vector_icon">内置矢量图标</string>
-    <string name="ed_cancel">取消</string>
     <string name="ed_circle_anim_charging">充电动效</string>
     <string name="ed_circle_anim_charging_desc">实际充电时播放；插电但未充电不会显示充电彗星。</string>
     <string name="ed_circle_anim_charging_only">仅充电时播放</string>
@@ -1169,7 +1161,6 @@
     <string name="ed_circle_bat_normal_dark">正常 · 深色背景</string>
     <string name="ed_circle_bat_normal_light">正常 · 浅色背景</string>
     <string name="ed_circle_bat_power_save">省电模式</string>
-    <string name="ed_close">关闭</string>
     <string name="ed_code_needs_fix">代码需要修改</string>
     <string name="ed_collapse_preview">收起预览</string>
     <string name="ed_color_blue">蓝</string>
@@ -1208,7 +1199,6 @@
     <string name="ed_done">完成</string>
     <string name="ed_download">下载</string>
     <string name="ed_downloaded_to_local">已下载到本地图标库</string>
-    <string name="ed_edit">编辑</string>
     <string name="ed_enable">启用</string>
     <string name="ed_enter_icon_name">请输入图标名称</string>
     <string name="ed_enter_pack_name">请输入图标包名称</string>
@@ -1286,7 +1276,6 @@
     <string name="ed_ringer_silent_title">静音图标</string>
     <string name="ed_ringer_vibrate_switch">使用震动矢量图标</string>
     <string name="ed_ringer_vibrate_title">震动图标</string>
-    <string name="ed_save">保存</string>
     <string name="ed_save_and_use">保存并使用</string>
     <string name="ed_save_as_new_icon">另存新图标</string>
     <string name="ed_save_icon_title">保存图标</string>
@@ -1297,23 +1286,11 @@
     <string name="ed_saved_to_library">已保存到图标库</string>
     <string name="ed_saved_to_pack">已保存到图标包</string>
     <string name="ed_select_bat_pack">请选择电池图标包</string>
-    <string name="ed_sg_act_app_launcher">应用启动器</string>
     <string name="ed_sg_act_custom_open">自定义打开</string>
     <string name="ed_sg_act_end_task">结束当前任务（App）</string>
-    <string name="ed_sg_act_global_assistant">全局负一屏</string>
-    <string name="ed_sg_act_home">返回桌面</string>
     <string name="ed_sg_act_lock_screen">锁屏</string>
-    <string name="ed_sg_act_none">无动作</string>
-    <string name="ed_sg_act_open_activity">打开 Activity</string>
-    <string name="ed_sg_act_open_app">打开应用</string>
-    <string name="ed_sg_act_open_intent">打开 Intent URI</string>
-    <string name="ed_sg_act_open_scheme">打开 Scheme URL</string>
-    <string name="ed_sg_act_quick_tools">快捷工具</string>
-    <string name="ed_sg_act_recents">最近任务</string>
     <string name="ed_sg_act_specific_activity">指定 Activity</string>
     <string name="ed_sg_act_specific_app">指定应用</string>
-    <string name="ed_sg_act_task_scale">多应用工作台</string>
-    <string name="ed_sg_act_task_switcher">任务切换器</string>
     <string name="ed_sg_act_welt_window">贴边</string>
     <string name="ed_sg_act_window_panel">小窗选择面板</string>
     <string name="ed_sg_action_name">动作名称</string>
@@ -1581,11 +1558,6 @@
     <string name="ed_xml_err_unsupported_tag">不支持标签：%s</string>
     <string name="ed_xml_err_viewport_positive">viewportWidth 和 viewportHeight 必须大于 0</string>
     <string name="nsl_common_back">返回</string>
-    <string name="nsl_common_cancel">取消</string>
-    <string name="nsl_common_ok">确定</string>
-    <string name="nsl_common_save">保存</string>
-    <string name="nsl_common_delete">删除</string>
-    <string name="nsl_common_close">关闭</string>
     <string name="nsl_common_copy">复制</string>
     <string name="nsl_common_copied">已复制</string>
     <string name="nsl_common_refresh">刷新</string>
@@ -1594,7 +1566,6 @@
     <string name="nsl_common_all">全部</string>
     <string name="nsl_common_select_all">全选</string>
     <string name="nsl_common_deselect_all">取消全选</string>
-    <string name="nsl_common_clear">清空</string>
     <string name="nsl_common_clear_search">清空搜索</string>
     <string name="nsl_common_search_app_hint">搜索应用名称或包名</string>
     <string name="nsl_common_no_matching_apps">没有找到匹配的应用</string>
@@ -1991,6 +1962,7 @@
     <string name="nsl_organizer_err_connect_timeout">桌面连接超时，请重新操作</string>
     <string name="nsl_organizer_err_claim_op">无法领取桌面操作</string>
     <string name="nsl_organizer_err_no_response">桌面未响应</string>
+    <string name="nsl_organizer_err_operation_failed">桌面操作失败</string>
     <string name="nsl_organizer_scope_loose">只整理桌面散落图标</string>
     <string name="nsl_organizer_scope_all">整理桌面图标和文件夹</string>
     <string name="nsl_organizer_scope_unplaced">只添加未放到桌面的应用</string>
@@ -2258,9 +2230,7 @@
     <string name="hk_gesture_action_window_panel">小窗选择面板</string>
     <string name="hk_gesture_action_welt">贴边</string>
     <string name="hk_gesture_action_open_app">打开指定应用</string>
-    <string name="hk_gesture_action_open_activity">打开 Activity</string>
     <string name="hk_gesture_action_open_intent_uri">打开 Intent URI</string>
-    <string name="hk_gesture_action_open_scheme_url">打开 Scheme URL</string>
     <string name="hk_gesture_action_none">无动作</string>
     <string name="hk_gesture_action_open_target">打开：%1$s</string>
     <string name="hk_ts_no_recent_tasks">没有最近任务</string>
@@ -2326,7 +2296,6 @@
     <string name="hk_ws_empty_pane_desc">空白应用窗口，点击打开桌面，或长按上方应用图标拖入此处</string>
     <string name="hk_cd_grid_dialog_title">编辑快捷入口</string>
     <string name="hk_cd_grid_dialog_msg">候选项优先读取本地缓存；点击“扫描/刷新”可重新读取 Aicy 纵览中的快捷入口。最多选择 5 个，长按已添加图标可排序。</string>
-    <string name="hk_common_cancel">取消</string>
     <string name="hk_cd_grid_added_title">已添加入口</string>
     <string name="hk_cd_grid_added_desc">点击图标可移除；长按已添加图标可排序；恢复默认会按 Aicy 纵览的默认优先级重建前 5 项。</string>
     <string name="hk_cd_grid_reset_done">已恢复默认入口顺序</string>
@@ -2367,10 +2336,8 @@
     <string name="hk_ce_list_title">时间格式列表</string>
     <string name="hk_ce_apply_title">应用当前格式</string>
     <string name="hk_ce_apply_desc">保存当前时间格式并立即刷新状态栏时钟。</string>
-    <string name="hk_common_apply">应用</string>
     <string name="hk_ce_clear_title">清空当前格式</string>
     <string name="hk_ce_clear_desc">清空后会关闭当前格式，时间项目的排序会保留。</string>
-    <string name="hk_ce_clear_btn">清空</string>
     <string name="hk_ce_search_section">时间显示格式</string>
     <string name="hk_ce_unset">未设置</string>
     <string name="hk_ce_cleared_toast">已清空自定义时间格式</string>
@@ -2434,7 +2401,6 @@
     <string name="hk_ime_layout_applied">输入法按钮布局已应用</string>
     <string name="hk_ime_btn_paste">粘贴</string>
     <string name="hk_ime_btn_undo">撤销</string>
-    <string name="hk_ime_btn_delete">删除</string>
     <string name="hk_ime_btn_select_all">全选</string>
     <string name="hk_ime_btn_copy">复制</string>
     <string name="hk_ime_btn_switch_ime">切换输入法</string>

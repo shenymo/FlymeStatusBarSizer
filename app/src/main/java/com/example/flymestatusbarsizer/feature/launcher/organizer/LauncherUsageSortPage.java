@@ -64,7 +64,7 @@ public final class LauncherUsageSortPage {
         if (!hasUsageAccess()) {
             new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.nsl_usage_sort_perm_title))
                     .setMessage(I18n.get(R.string.nsl_usage_sort_perm_msg))
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.nsl_usage_sort_go_settings), (dialog, which) -> openUsageSettings()).show();
             return;
         }
@@ -120,9 +120,7 @@ public final class LauncherUsageSortPage {
             Bundle state = activity.getContentResolver().call(LauncherOrganizerProvider.URI, "status", id, null);
             String current = state == null ? "" : state.getString("state", "");
             if (id.equals(state == null ? "" : state.getString("id", "")) && "done".equals(current)) {
-                String error = state.getString("error", "");
-                if (!error.isEmpty()) throw new IllegalStateException(error);
-                return state.getString("data", "");
+                return LauncherOrganizerProvider.completedResult(activity, state);
             }
             Thread.sleep(250);
         }

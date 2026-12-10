@@ -8,7 +8,6 @@
     <string name="app_language_system">Follow System</string>
     <string name="app_language_zh_cn">简体中文</string>
     <string name="app_language_en">English</string>
-    <string name="app_language_cancel">Cancel</string>
     <string name="activity_label_workspace">Multi-App Workspace</string>
     <string name="service_label_notification_archive">Notification Archive</string>
     <string name="cd_back">Back</string>
@@ -443,16 +442,12 @@
     <string name="card_anip_status_count_with_overrides">%1$d apps included in the icon library, with %2$d custom overrides.</string>
     <string name="card_action_manage">Manage</string>
     <string name="card_action_settings">Settings</string>
-    <string name="card_action_edit">Edit</string>
-    <string name="card_action_open">Open</string>
-    <string name="card_action_save">Save</string>
     <string name="card_action_reset_default">Reset</string>
     <string name="card_action_restore">Restore</string>
     <string name="card_action_import">Import</string>
     <string name="card_action_export">Export</string>
     <string name="card_action_test_now">Test Now</string>
     <string name="card_action_detect">Detect</string>
-    <string name="card_action_apply">Apply</string>
     <string name="card_action_zero">Reset to 0</string>
     <string name="card_common_animation">Animation</string>
     <string name="card_common_color">Colors</string>
@@ -1034,8 +1029,6 @@
     <string name="ed_ai_prompt_cd">AI Prompt, tap to copy</string>
     <string name="ed_ai_prompt_clip_label">Android Vector XML Prompt</string>
     <string name="ed_ai_prompt_copied">AI prompt copied</string>
-    <string name="ed_apply">Apply</string>
-    <string name="ed_back">Back</string>
     <string name="ed_bat_builtin_ios">iOS-like</string>
     <string name="ed_bat_builtin_ios_legacy">iOS Legacy</string>
     <string name="ed_bat_builtin_oneui">One UI-like</string>
@@ -1125,7 +1118,6 @@
     <string name="ed_bt_tap_edit_state">Tap to edit this state icon</string>
     <string name="ed_bt_view_states">View State Icons</string>
     <string name="ed_builtin_vector_icon">Built-in Vector Icon</string>
-    <string name="ed_cancel">Cancel</string>
     <string name="ed_circle_anim_charging">Charging Effect</string>
     <string name="ed_circle_anim_charging_desc">Plays while actively charging; plugged in without charging will not show the charging comet.</string>
     <string name="ed_circle_anim_charging_only">Play Only While Charging</string>
@@ -1169,7 +1161,6 @@
     <string name="ed_circle_bat_normal_dark">Normal · Dark Background</string>
     <string name="ed_circle_bat_normal_light">Normal · Light Background</string>
     <string name="ed_circle_bat_power_save">Power Save</string>
-    <string name="ed_close">Close</string>
     <string name="ed_code_needs_fix">Code needs fixing</string>
     <string name="ed_collapse_preview">Collapse preview</string>
     <string name="ed_color_blue">B</string>
@@ -1208,7 +1199,6 @@
     <string name="ed_done">Done</string>
     <string name="ed_download">Download</string>
     <string name="ed_downloaded_to_local">Downloaded to local icon library</string>
-    <string name="ed_edit">Edit</string>
     <string name="ed_enable">Enable</string>
     <string name="ed_enter_icon_name">Please enter an icon name</string>
     <string name="ed_enter_pack_name">Please enter an icon pack name</string>
@@ -1286,7 +1276,6 @@
     <string name="ed_ringer_silent_title">Silent Icon</string>
     <string name="ed_ringer_vibrate_switch">Use Vibrate Vector Icon</string>
     <string name="ed_ringer_vibrate_title">Vibrate Icon</string>
-    <string name="ed_save">Save</string>
     <string name="ed_save_and_use">Save &amp; Use</string>
     <string name="ed_save_as_new_icon">Save as new icon</string>
     <string name="ed_save_icon_title">Save Icon</string>
@@ -1297,23 +1286,11 @@
     <string name="ed_saved_to_library">Saved to icon library</string>
     <string name="ed_saved_to_pack">Saved to icon pack</string>
     <string name="ed_select_bat_pack">Please select a battery icon pack</string>
-    <string name="ed_sg_act_app_launcher">App Launcher</string>
     <string name="ed_sg_act_custom_open">Custom Open</string>
     <string name="ed_sg_act_end_task">Kill Current App</string>
-    <string name="ed_sg_act_global_assistant">Global Assistant</string>
-    <string name="ed_sg_act_home">Home</string>
     <string name="ed_sg_act_lock_screen">Lock Screen</string>
-    <string name="ed_sg_act_none">None</string>
-    <string name="ed_sg_act_open_activity">Open Activity</string>
-    <string name="ed_sg_act_open_app">Open App</string>
-    <string name="ed_sg_act_open_intent">Open Intent URI</string>
-    <string name="ed_sg_act_open_scheme">Open Scheme URL</string>
-    <string name="ed_sg_act_quick_tools">Quick Tools</string>
-    <string name="ed_sg_act_recents">Recents</string>
     <string name="ed_sg_act_specific_activity">Specific Activity</string>
     <string name="ed_sg_act_specific_app">Specific App</string>
-    <string name="ed_sg_act_task_scale">Multi-App Workspace</string>
-    <string name="ed_sg_act_task_switcher">Task Switcher</string>
     <string name="ed_sg_act_welt_window">Docked Floating Window</string>
     <string name="ed_sg_act_window_panel">Floating Window Panel</string>
     <string name="ed_sg_action_name">Action Name</string>
@@ -1581,11 +1558,6 @@
     <string name="ed_xml_err_unsupported_tag">Unsupported tag: %s</string>
     <string name="ed_xml_err_viewport_positive">viewportWidth and viewportHeight must be greater than 0</string>
     <string name="nsl_common_back">Back</string>
-    <string name="nsl_common_cancel">Cancel</string>
-    <string name="nsl_common_ok">OK</string>
-    <string name="nsl_common_save">Save</string>
-    <string name="nsl_common_delete">Delete</string>
-    <string name="nsl_common_close">Close</string>
     <string name="nsl_common_copy">Copy</string>
     <string name="nsl_common_copied">Copied</string>
     <string name="nsl_common_refresh">Refresh</string>
@@ -1594,7 +1566,6 @@
     <string name="nsl_common_all">All</string>
     <string name="nsl_common_select_all">Select all</string>
     <string name="nsl_common_deselect_all">Deselect all</string>
-    <string name="nsl_common_clear">Clear</string>
     <string name="nsl_common_clear_search">Clear search</string>
     <string name="nsl_common_search_app_hint">Search app name or package name</string>
     <string name="nsl_common_no_matching_apps">No matching apps found</string>
@@ -1991,6 +1962,7 @@
     <string name="nsl_organizer_err_connect_timeout">Launcher connection timed out, please try again</string>
     <string name="nsl_organizer_err_claim_op">Unable to claim launcher operation</string>
     <string name="nsl_organizer_err_no_response">Launcher did not respond</string>
+    <string name="nsl_organizer_err_operation_failed">Launcher operation failed</string>
     <string name="nsl_organizer_scope_loose">Loose desktop icons only</string>
     <string name="nsl_organizer_scope_all">Desktop icons and folders</string>
     <string name="nsl_organizer_scope_unplaced">Add unplaced apps only</string>
@@ -2258,9 +2230,7 @@
     <string name="hk_gesture_action_window_panel">Floating Window Picker</string>
     <string name="hk_gesture_action_welt">Dock</string>
     <string name="hk_gesture_action_open_app">Open app</string>
-    <string name="hk_gesture_action_open_activity">Open Activity</string>
     <string name="hk_gesture_action_open_intent_uri">Open Intent URI</string>
-    <string name="hk_gesture_action_open_scheme_url">Open Scheme URL</string>
     <string name="hk_gesture_action_none">None</string>
     <string name="hk_gesture_action_open_target">Open: %1$s</string>
     <string name="hk_ts_no_recent_tasks">No recent tasks</string>
@@ -2326,7 +2296,6 @@
     <string name="hk_ws_empty_pane_desc">Empty app window, tap to open home screen, or long press and drag an app icon from above</string>
     <string name="hk_cd_grid_dialog_title">Edit quick shortcuts</string>
     <string name="hk_cd_grid_dialog_msg">Candidates load from local cache first; tap \"Scan / Refresh\" to reload quick shortcuts from Aicy Overview. Select up to 5 items; long press added icons to reorder.</string>
-    <string name="hk_common_cancel">Cancel</string>
     <string name="hk_cd_grid_added_title">Added shortcuts</string>
     <string name="hk_cd_grid_added_desc">Tap an icon to remove; long press to reorder; Reset rebuilds the top 5 items using Aicy Overview\'s default priority.</string>
     <string name="hk_cd_grid_reset_done">Default shortcut order restored</string>
@@ -2367,10 +2336,8 @@
     <string name="hk_ce_list_title">Time Format Tokens</string>
     <string name="hk_ce_apply_title">Apply current format</string>
     <string name="hk_ce_apply_desc">Save the current time format and refresh the status bar clock immediately.</string>
-    <string name="hk_common_apply">Apply</string>
     <string name="hk_ce_clear_title">Clear current format</string>
     <string name="hk_ce_clear_desc">Disables custom format while preserving your token order.</string>
-    <string name="hk_ce_clear_btn">Clear</string>
     <string name="hk_ce_search_section">Time display format</string>
     <string name="hk_ce_unset">Not set</string>
     <string name="hk_ce_cleared_toast">Custom time format cleared</string>
@@ -2434,7 +2401,6 @@
     <string name="hk_ime_layout_applied">IME button layout applied</string>
     <string name="hk_ime_btn_paste">Paste</string>
     <string name="hk_ime_btn_undo">Undo</string>
-    <string name="hk_ime_btn_delete">Delete</string>
     <string name="hk_ime_btn_select_all">Select all</string>
     <string name="hk_ime_btn_copy">Copy</string>
     <string name="hk_ime_btn_switch_ime">Switch IME</string>

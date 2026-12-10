@@ -70,11 +70,11 @@ public final class ClockExpressionEditor {
         activity.addDivider(page);
         activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_ce_apply_title),
                 I18n.get(activity, R.string.hk_ce_apply_desc),
-                I18n.get(activity, R.string.hk_common_apply), this::applyDraft);
+                I18n.get(activity, R.string.core_action_apply), this::applyDraft);
         activity.addDivider(page);
         activity.addActionButtonRow(page, I18n.get(activity, R.string.hk_ce_clear_title),
                 I18n.get(activity, R.string.hk_ce_clear_desc),
-                I18n.get(activity, R.string.hk_ce_clear_btn), this::clearDraft);
+                I18n.get(activity, R.string.core_action_clear), this::clearDraft);
         return page;
     }
 

@@ -186,6 +186,7 @@ public final class LauncherOrganizer {
             }
         } catch (Throwable error) {
             while (error.getCause() != null) error = error.getCause();
+            reply.putInt(LauncherOrganizerProvider.ERROR_CODE, LauncherOrganizerProvider.OPERATION_FAILED);
             reply.putString("error", (changed ? I18n.get(R.string.nsl_organizer_saved_refresh_failed) : "")
                     + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()));
             FlymeStatusBarSizer.logLauncherWarning("Desktop organizer operation failed", error);

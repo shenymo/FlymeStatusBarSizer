@@ -95,8 +95,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.os.LocaleListCompat;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -310,10 +308,6 @@ public class MainActivity extends AppCompatActivity {
         homeSearchExpanded = savedInstanceState != null
                 && savedInstanceState.getBoolean(STATE_HOME_SEARCH_EXPANDED, false);
         prefs = SettingsStore.prefs(this);
-        String savedLanguage = SettingsStore.readString(
-                prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE);
-        I18n.initApp(this, savedLanguage);
-        applyAppCompatLocales(savedLanguage);
         SettingsStore.prepareRemoteSync(this);
         workspaceRegistration = ModuleConfig.readWorkspaceRegistration(prefs);
         initPalette();
@@ -4511,67 +4505,53 @@ public class MainActivity extends AppCompatActivity {
         return settingsUiFactory.dp(value);
     }
 
-    private static void applyAppCompatLocales(String language) {
-        String normalized = SettingsStore.normalizeAppLanguage(language);
-        LocaleListCompat target;
-        if (SettingsStore.APP_LANGUAGE_ZH_CN.equals(normalized)) {
-            target = LocaleListCompat.forLanguageTags("zh-CN");
-        } else if (SettingsStore.APP_LANGUAGE_EN.equals(normalized)) {
-            target = LocaleListCompat.forLanguageTags("en");
-        } else {
-            target = LocaleListCompat.getEmptyLocaleList();
+    private enum AppLanguage {
+        SYSTEM(SettingsStore.APP_LANGUAGE_SYSTEM, R.string.app_language_system),
+        ZH_CN(SettingsStore.APP_LANGUAGE_ZH_CN, R.string.app_language_zh_cn),
+        EN(SettingsStore.APP_LANGUAGE_EN, R.string.app_language_en);
+
+        final String value;
+        final int labelRes;
+
+        AppLanguage(String value, int labelRes) {
+            this.value = value;
+            this.labelRes = labelRes;
         }
-        if (!target.equals(AppCompatDelegate.getApplicationLocales())) {
-            AppCompatDelegate.setApplicationLocales(target);
+    }
+
+    private AppLanguage currentAppLanguage() {
+        String current = SettingsStore.readAppLanguage(prefs());
+        for (AppLanguage language : AppLanguage.values()) {
+            if (language.value.equals(current)) {
+                return language;
+            }
         }
+        return AppLanguage.SYSTEM;
     }
 
     public String currentAppLanguageLabel() {
-        String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
-                prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
-        if (SettingsStore.APP_LANGUAGE_ZH_CN.equals(current)) {
-            return I18n.get(R.string.app_language_zh_cn);
-        }
-        if (SettingsStore.APP_LANGUAGE_EN.equals(current)) {
-            return I18n.get(R.string.app_language_en);
-        }
-        return I18n.get(R.string.app_language_system);
+        return I18n.get(currentAppLanguage().labelRes);
     }
 
     public void showAppLanguageDialog() {
-        final String[] values = {
-                SettingsStore.APP_LANGUAGE_SYSTEM,
-                SettingsStore.APP_LANGUAGE_ZH_CN,
-                SettingsStore.APP_LANGUAGE_EN
-        };
-        final CharSequence[] labels = {
-                I18n.get(R.string.app_language_system),
-                I18n.get(R.string.app_language_zh_cn),
-                I18n.get(R.string.app_language_en)
-        };
-        String current = SettingsStore.normalizeAppLanguage(SettingsStore.readString(
-                prefs(), SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
-        int checked = 0;
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(current)) {
-                checked = i;
-                break;
-            }
+        AppLanguage[] choices = AppLanguage.values();
+        AppLanguage current = currentAppLanguage();
+        CharSequence[] labels = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            labels[i] = I18n.get(choices[i].labelRes);
         }
         new MaterialAlertDialogBuilder(this)
                 .setTitle(I18n.get(R.string.app_language_dialog_title))
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                .setSingleChoiceItems(labels, current.ordinal(), (dialog, which) -> {
                     dialog.dismiss();
-                    String selected = values[which];
-                    if (selected.equals(current)) {
+                    AppLanguage selected = choices[which];
+                    if (selected == current) {
                         return;
                     }
-                    putStringSetting(SettingsStore.KEY_APP_LANGUAGE, selected);
-                    I18n.setLanguageOverride(selected);
-                    applyAppCompatLocales(selected);
+                    putStringSetting(SettingsStore.KEY_APP_LANGUAGE, selected.value);
                     recreate();
                 })
-                .setNegativeButton(I18n.get(R.string.app_language_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .show();
     }
 

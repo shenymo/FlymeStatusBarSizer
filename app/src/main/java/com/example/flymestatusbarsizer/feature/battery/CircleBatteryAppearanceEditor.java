@@ -76,12 +76,12 @@ public final class CircleBatteryAppearanceEditor {
             AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(I18n.get(R.string.ed_circle_bat_arc_transparency))
                     .setMessage(I18n.get(R.string.ed_circle_bat_arc_transparency_msg))
-                    .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setView(input).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setNeutralButton(I18n.get(R.string.ed_reset_default), (d, w) -> {
                         slider.setProgress(defaultValue);
                         activity.putIntSetting(key, defaultValue);
                     })
-                    .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
+                    .setPositiveButton(I18n.get(R.string.core_action_apply), null).create();
             show(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button -> {
                 try {

@@ -709,8 +709,8 @@ public final class NotificationArchivePageController {
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(I18n.get(R.string.nsl_archive_rules_title))
                 .setView(scroll)
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                .setPositiveButton(I18n.get(R.string.nsl_common_save), (d, w) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), (d, w) -> {
                     String keywordsText = keywordsInput.getText() == null
                             ? "" : keywordsInput.getText().toString().trim();
                     String channelsText = channelsInput.getText() == null
@@ -1806,8 +1806,8 @@ public final class NotificationArchivePageController {
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(content)
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, w) -> onConfirm.accept(new LinkedHashSet<>(pendingSelected)))
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (d, w) -> onConfirm.accept(new LinkedHashSet<>(pendingSelected)))
                 .create();
         dialog.show();
         Window window = dialog.getWindow();
@@ -1990,7 +1990,7 @@ public final class NotificationArchivePageController {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(scroll)
-                .setPositiveButton(I18n.get(R.string.nsl_common_close), null)
+                .setPositiveButton(I18n.get(R.string.core_action_close), null)
                 .setNeutralButton(I18n.get(R.string.nsl_common_copy), (d, w) -> copyRowToClipboard(info, formattedTime));
         if (!TextUtils.isEmpty(info.packageName)) {
             builder.setNegativeButton(I18n.get(R.string.nsl_archive_only_this_app), (d, w) -> {

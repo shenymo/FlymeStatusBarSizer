@@ -45,7 +45,6 @@ public final class ModuleConfig {
     private static final Runnable CONFIG_CHANGE_DISPATCH_RUNNABLE = ModuleConfig::notifyConfigChanged;
 
     public boolean enabled = SettingsStore.DEFAULT_ENABLED;
-    public String appLanguage = SettingsStore.DEFAULT_APP_LANGUAGE;
     public boolean statusBarDoubleTapLockEnabled = SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED;
     public Set<String> hiddenStatusBarSlots = Collections.emptySet();
     public boolean notificationRulesEnabled = SettingsStore.DEFAULT_NOTIFICATION_RULES_ENABLED;
@@ -508,6 +507,7 @@ public final class ModuleConfig {
             readsNotificationRules = readNotificationRules;
             try {
                 remotePrefs = module.getRemotePreferences(SettingsStore.PREFS);
+                I18n.updateLanguage(remotePrefs);
                 if (SettingsStore.readBoolean(remotePrefs,
                         SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED)) {
                     startupConfig = fromSharedPreferences(remotePrefs, null, readsNotificationRules);
@@ -653,9 +653,6 @@ public final class ModuleConfig {
         }
         try {
             ModuleConfig config = new ModuleConfig();
-            config.appLanguage = SettingsStore.normalizeAppLanguage(
-                    SettingsStore.readString(prefs, SettingsStore.KEY_APP_LANGUAGE, SettingsStore.DEFAULT_APP_LANGUAGE));
-            I18n.setLanguageOverride(config.appLanguage);
             config.shareTargetsEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_SHARE_TARGETS_ENABLED, SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED);
             config.shareTargetProfiles = ShareTargetProfiles.parse(
@@ -1695,6 +1692,7 @@ public final class ModuleConfig {
 
     private static void refreshFromPreferences(SharedPreferences prefs) {
         synchronized (CACHE_LOCK) {
+            I18n.updateLanguage(prefs);
             ModuleConfig refreshed = fromSharedPreferences(prefs, startupConfig, readsNotificationRules);
             if (refreshed == null) {
                 return;

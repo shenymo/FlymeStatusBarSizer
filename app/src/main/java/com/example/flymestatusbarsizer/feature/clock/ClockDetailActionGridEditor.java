@@ -84,7 +84,7 @@ public final class ClockDetailActionGridEditor {
                 .setTitle(I18n.get(activity, R.string.hk_cd_grid_dialog_title))
                 .setMessage(I18n.get(activity, R.string.hk_cd_grid_dialog_msg))
                 .setView(scrollView)
-                .setNegativeButton(I18n.get(activity, R.string.hk_common_cancel), null)
+                .setNegativeButton(I18n.get(activity, R.string.core_action_cancel), null)
                 .show();
         activity.attachDialogButtonHaptics(dialog);
     }

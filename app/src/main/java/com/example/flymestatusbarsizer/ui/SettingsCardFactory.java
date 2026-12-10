@@ -484,7 +484,7 @@ public final class SettingsCardFactory {
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ZONE_FADE_OUT_MS, 0, 500, "ms");
         activity.addActionButtonRow(options, I18n.get(R.string.card_zone_save_title),
                 I18n.get(R.string.card_zone_save_desc),
-                I18n.get(R.string.card_action_save), activity::saveAssistantGestureZoneAppearance);
+                I18n.get(R.string.core_action_save), activity::saveAssistantGestureZoneAppearance);
         activity.addActionButtonRow(options, I18n.get(R.string.card_zone_reset_title),
                 I18n.get(R.string.card_zone_reset_desc),
                 I18n.get(R.string.card_action_reset_default), activity::resetAssistantGestureZoneAppearance);
@@ -580,7 +580,7 @@ public final class SettingsCardFactory {
                     updateActionVisibility.run();
                 });
         activity.addActionButtonRow(legacyOptions, I18n.get(R.string.card_common_trigger_zone_and_actions), null,
-                I18n.get(R.string.card_action_edit), activity::openSideGestureZoneOverlay);
+                I18n.get(R.string.core_action_edit), activity::openSideGestureZoneOverlay);
         activity.addDivider(gestureOptions);
         boolean splitEnabled = SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,
@@ -611,7 +611,7 @@ public final class SettingsCardFactory {
         legacyOptions.addView(farOptions, PageViewUtils.matchWrap());
         legacyOptions.addView(triggerOptions, PageViewUtils.matchWrap());
         activity.addActionButtonRow(fanOptions, I18n.get(R.string.card_common_trigger_zone_and_actions), null,
-                I18n.get(R.string.card_action_edit), activity::openSideGestureZoneOverlay);
+                I18n.get(R.string.core_action_edit), activity::openSideGestureZoneOverlay);
         activity.addDivider(legacyOptions);
         gestureOptions.addView(legacyOptions, PageViewUtils.matchWrap());
         gestureOptions.addView(fanOptions, PageViewUtils.matchWrap());
@@ -814,7 +814,7 @@ public final class SettingsCardFactory {
         activity.addDivider(content);
         activity.addActionButtonRow(content, I18n.get(R.string.card_carlink_manage_apps_title),
                 I18n.get(R.string.card_carlink_manage_apps_desc),
-                I18n.get(R.string.card_action_open), activity::openCarLinkAppManagement);
+                I18n.get(R.string.core_action_open), activity::openCarLinkAppManagement);
         activity.addDivider(content);
         activity.addSwitchRow(content, I18n.get(R.string.card_carlink_netease_title),
                 I18n.get(R.string.card_carlink_netease_desc),
@@ -1067,19 +1067,19 @@ public final class SettingsCardFactory {
         content.setOrientation(LinearLayout.VERTICAL);
         activity.addActionButtonRow(content, I18n.get(R.string.card_adv_position_title),
                 I18n.get(R.string.card_adv_position_desc),
-                I18n.get(R.string.card_action_open), activity::showPositionTuningPage);
+                I18n.get(R.string.core_action_open), activity::showPositionTuningPage);
         activity.addDivider(content);
         activity.addActionButtonRow(content, I18n.get(R.string.card_adv_circle_pos_title),
                 I18n.get(R.string.card_adv_circle_pos_desc),
-                I18n.get(R.string.card_action_open), activity::showCameraCirclePositionPage);
+                I18n.get(R.string.core_action_open), activity::showCameraCirclePositionPage);
         activity.addDivider(content);
         activity.addActionButtonRow(content, I18n.get(R.string.card_adv_stack_params_title),
                 I18n.get(R.string.card_adv_stack_params_desc),
-                I18n.get(R.string.card_action_open), activity::showLauncherStackParamsPage);
+                I18n.get(R.string.core_action_open), activity::showLauncherStackParamsPage);
         activity.addDivider(content);
         activity.addActionButtonRow(content, I18n.get(R.string.card_adv_telephony_title),
                 I18n.get(R.string.card_adv_telephony_desc),
-                I18n.get(R.string.card_action_open), activity::showTelephonyDebugPage);
+                I18n.get(R.string.core_action_open), activity::showTelephonyDebugPage);
         return activity.buildSectionCard(
                 I18n.get(R.string.card_adv_section_title),
                 I18n.get(R.string.card_adv_section_desc),
@@ -1350,7 +1350,7 @@ public final class SettingsCardFactory {
         content = addSection(root, I18n.get(R.string.card_pos_apply_section_title), "");
         activity.addActionButtonRow(content, I18n.get(R.string.card_pos_apply_title),
                 I18n.get(R.string.card_pos_apply_desc),
-                I18n.get(R.string.card_action_apply), activity::applyAllPositionOffsets);
+                I18n.get(R.string.core_action_apply), activity::applyAllPositionOffsets);
         activity.addDivider(content);
         activity.addActionButtonRow(content, I18n.get(R.string.card_pos_reset_title),
                 I18n.get(R.string.card_pos_reset_desc),
@@ -1488,7 +1488,7 @@ public final class SettingsCardFactory {
 
         activity.addActionButtonRow(card, I18n.get(R.string.card_anip_library_title),
                 I18n.get(R.string.card_anip_library_desc),
-                I18n.get(R.string.card_action_open), () -> new AnipIconLibraryEditor(activity).show());
+                I18n.get(R.string.core_action_open), () -> new AnipIconLibraryEditor(activity).show());
 
         updateAnipIconLibraryStatus(anipStatus);
         anipStatusRow.setVisibility(SettingsStore.readBoolean(
@@ -1868,7 +1868,7 @@ public final class SettingsCardFactory {
         activity.addDivider(actionGridEditorSection);
         activity.addActionButtonRow(actionGridEditorSection, I18n.get(R.string.card_time_detail_shortcuts_edit_title),
                 I18n.get(R.string.card_time_detail_shortcuts_edit_desc),
-                I18n.get(R.string.card_action_edit), activity::showClockDetailActionGridEditor);
+                I18n.get(R.string.core_action_edit), activity::showClockDetailActionGridEditor);
         page.addView(actionGridEditorSection, activity.matchWrap());
         return page;
     }

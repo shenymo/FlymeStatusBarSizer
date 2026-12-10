@@ -93,7 +93,7 @@ public final class VectorDrawableEditor {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(input);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_vec_import_title))
-                .setView(scroll).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setView(scroll).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setPositiveButton(I18n.get(R.string.ed_vec_parse_code), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -118,7 +118,7 @@ public final class VectorDrawableEditor {
         ImageView back = new ImageView(activity);
         back.setImageResource(R.drawable.ic_settings_back);
         back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
-        back.setContentDescription(I18n.get(R.string.ed_back));
+        back.setContentDescription(I18n.get(R.string.cd_back));
         activity.setTapClickListener(back, v -> editorDialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(56)));
         TextView title = text(activity, editorTitle != null ? editorTitle : I18n.get(R.string.ed_vec_editor_title), 20);
@@ -131,7 +131,7 @@ public final class VectorDrawableEditor {
         xmlToggle.setTextColor(activity.primaryColor());
         activity.setTapClickListener(xmlToggle, v -> toggleXml());
         header.addView(xmlToggle, new LinearLayout.LayoutParams(activity.dp(56), activity.dp(48)));
-        TextView save = text(activity, I18n.get(R.string.ed_save), 14);
+        TextView save = text(activity, I18n.get(R.string.core_action_save), 14);
         save.setGravity(Gravity.CENTER);
         save.setTextColor(activity.primaryColor());
         activity.setTapClickListener(save, v -> {
@@ -362,7 +362,7 @@ public final class VectorDrawableEditor {
                     node.set(spec.name(), spec.defaultValue());
                     rebuildProperties();
                     schedulePreview(null);
-                }).setNegativeButton(I18n.get(R.string.ed_cancel), null).create();
+                }).setNegativeButton(I18n.get(R.string.core_action_cancel), null).create();
         showAlert(dialog);
     }
 
@@ -372,8 +372,8 @@ public final class VectorDrawableEditor {
         input.setMinLines(8);
         input.setText(node.get(spec.name()));
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(spec.label())
-                .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
+                .setView(input).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_apply), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             node.set(spec.name(), input.getText().toString().trim());
@@ -387,8 +387,8 @@ public final class VectorDrawableEditor {
         EditText input = input(I18n.get(R.string.ed_vec_color_hint), false);
         input.setText(node.get(spec.name()));
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(spec.label())
-                .setView(input).setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
+                .setView(input).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_apply), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {

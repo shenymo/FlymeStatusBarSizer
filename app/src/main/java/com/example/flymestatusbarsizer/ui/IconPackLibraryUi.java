@@ -191,7 +191,7 @@ final class IconPackLibraryUi {
         back.setImageResource(R.drawable.ic_settings_back);
         back.setImageTintList(ColorStateList.valueOf(activity.textColor()));
         back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setContentDescription(I18n.get(R.string.ed_back));
+        back.setContentDescription(I18n.get(R.string.cd_back));
         activity.setTapClickListener(back, v -> dialog.dismiss());
         header.addView(back, new LinearLayout.LayoutParams(activity.dp(48), activity.dp(48)));
 

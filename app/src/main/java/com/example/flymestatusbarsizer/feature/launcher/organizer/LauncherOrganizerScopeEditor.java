@@ -118,7 +118,7 @@ final class LauncherOrganizerScopeEditor {
                         changed.accept(next);
                         dialog.dismiss();
                     } catch (Exception error) { showError(error); }
-                }).setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
+                }).setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
     }
 
     private void renderPage() throws Exception {
@@ -159,7 +159,7 @@ final class LauncherOrganizerScopeEditor {
             for (int i = 0; i < titles.length; i++) titles[i] = I18n.get(R.string.nsl_scope_page_item, i + 1);
             new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_scope_choose_page_title))
                     .setSingleChoiceItems(titles, index, (dialog, which) -> { dialog.dismiss(); switchPage(which); })
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
         });
         LinearLayout.LayoutParams centerLp = new LinearLayout.LayoutParams(0, activity.dp(42), 1f);
         centerLp.leftMargin = activity.dp(8);
@@ -344,7 +344,7 @@ final class LauncherOrganizerScopeEditor {
                 for (JSONObject app : currentFiltered) selected.add(app.optString("id"));
                 renderGrid.run();
             });
-            button(actions, I18n.get(R.string.nsl_common_clear), () -> {
+            button(actions, I18n.get(R.string.core_action_clear), () -> {
                 for (JSONObject app : currentFiltered) selected.remove(app.optString("id"));
                 renderGrid.run();
             });
@@ -358,8 +358,8 @@ final class LauncherOrganizerScopeEditor {
             renderGrid.run();
 
             new MaterialAlertDialogBuilder(activity).setTitle(title).setView(dialogView)
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                    .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialog, which) -> {
                         try {
                             if (selected.equals(selectedIds(next))) return;
                             Set<String> ids = ids(apps);
@@ -505,7 +505,7 @@ final class LauncherOrganizerScopeEditor {
                 for (JSONObject app : currentFiltered) selected.add(app.optString("id"));
                 renderList.run();
             });
-            button(actions, I18n.get(R.string.nsl_common_clear), () -> {
+            button(actions, I18n.get(R.string.core_action_clear), () -> {
                 for (JSONObject app : currentFiltered) selected.remove(app.optString("id"));
                 renderList.run();
             });
@@ -519,8 +519,8 @@ final class LauncherOrganizerScopeEditor {
             renderList.run();
 
             new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_scope_search_all_title)).setView(dialogView)
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                    .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialog, which) -> {
                         try {
                             if (selected.equals(selectedIds(next))) return;
                             Set<String> allIds = ids(allApps);
@@ -750,6 +750,6 @@ final class LauncherOrganizerScopeEditor {
     }
 
     private void showError(Exception error) {
-        new MaterialAlertDialogBuilder(activity).setMessage(error.getMessage()).setPositiveButton(I18n.get(R.string.nsl_common_ok), null).show();
+        new MaterialAlertDialogBuilder(activity).setMessage(error.getMessage()).setPositiveButton(I18n.get(R.string.core_action_confirm), null).show();
     }
 }

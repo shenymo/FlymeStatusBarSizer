@@ -110,7 +110,7 @@ public final class BatteryIconLibraryEditor {
                     IconPackLibraryUi.sourceTag(entry.builtIn(), entry.id()),
                     false, selected,
                     () -> persist(new BatteryIconLibrary(library.entries, entry.id())),
-                    entry.builtIn() ? null : I18n.get(R.string.ed_edit),
+                    entry.builtIn() ? null : I18n.get(R.string.core_action_edit),
                     entry.builtIn() ? null : () -> edit(entry, false),
                     () -> menu(entry));
         }
@@ -136,7 +136,7 @@ public final class BatteryIconLibraryEditor {
                         if (library.selected.equals(entry.id())) {
                             showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_pack_title))
                                     .setMessage(I18n.get(R.string.ed_bat_delete_pack_msg))
-                                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                                     .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> remove.run()).create());
                         } else remove.run();
                     }
@@ -146,13 +146,8 @@ public final class BatteryIconLibraryEditor {
 
     private String uniqueName(String base) {
         String name = base;
-        for (int suffix = 2; nameExists(name, ""); suffix++) name = base + " " + suffix;
+        for (int suffix = 2; library.hasCustomName(name, ""); suffix++) name = base + " " + suffix;
         return name;
-    }
-
-    private boolean nameExists(String name, String id) {
-        return library.entries.stream().anyMatch(entry -> !entry.id().equals(id)
-                && (entry.pack().name.equals(name) || entry.displayName().equals(name)));
     }
 
     private void rename(Entry entry) {
@@ -160,12 +155,12 @@ public final class BatteryIconLibraryEditor {
         name.setText(entry.displayName());
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_rename))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, name))
-                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String title = name.getText().toString().trim();
-            if (title.isEmpty() || nameExists(title, entry.id())) { name.setError(I18n.get(R.string.ed_name_empty_or_exists)); return; }
+            if (title.isEmpty() || library.hasCustomName(title, entry.id())) { name.setError(I18n.get(R.string.ed_name_empty_or_exists)); return; }
             try {
                 BatteryIconPack pack = BatteryIconPack.parse(new JSONObject(entry.pack().json).put("name", title).toString());
                 ArrayList<Entry> entries = new ArrayList<>(library.entries);
@@ -183,7 +178,7 @@ public final class BatteryIconLibraryEditor {
         if (clipboard.hasPrimaryClip()) json.setText(clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity));
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_bat_paste_pack_title))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, json))
-                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setPositiveButton(I18n.get(R.string.ed_import_and_edit), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -508,7 +503,7 @@ public final class BatteryIconLibraryEditor {
         updatePreview.setLayoutParams(new LinearLayout.LayoutParams(-1, activity.dp(28)));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.ed_save), true, () -> {
+        TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.core_action_save), true, () -> {
             BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
             if (pack == null) return;
             ArrayList<Entry> entries = new ArrayList<>(library.entries);
@@ -551,7 +546,7 @@ public final class BatteryIconLibraryEditor {
                 object.put(layer.getKey(), layer.getValue());
             }
             BatteryIconPack pack = BatteryIconPack.parse(object.toString());
-            if (nameExists(pack.name, id)) throw new IllegalArgumentException(I18n.get(R.string.ed_pack_name_exists_modify));
+            if (library.hasCustomName(pack.name, id)) throw new IllegalArgumentException(I18n.get(R.string.ed_pack_name_exists_modify));
             error.setVisibility(View.GONE);
             return pack;
         } catch (JSONException | IllegalArgumentException invalid) {

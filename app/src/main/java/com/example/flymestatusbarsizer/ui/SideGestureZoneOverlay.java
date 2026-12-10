@@ -41,6 +41,7 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantGestureGeometry;
+import com.example.flymestatusbarsizer.feature.assistant.SideGestureActions;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.config.SideGestureTargetStore;
 import com.example.flymestatusbarsizer.util.I18n;
@@ -88,13 +89,6 @@ public final class SideGestureZoneOverlay {
             R.drawable.gesture_action_quick_tools,
             R.drawable.gesture_action_app_launcher,
             R.drawable.gesture_action_open_app
-    };
-    private static final int[] ACTION_LABEL_RES = {
-            R.string.ed_sg_act_none, R.string.ed_back, R.string.ed_sg_act_home,
-            R.string.ed_sg_act_recents, R.string.ed_sg_act_lock_screen, R.string.ed_sg_act_end_task,
-            R.string.ed_sg_act_window_panel, R.string.ed_sg_act_welt_window, R.string.ed_sg_act_task_switcher,
-            R.string.ed_sg_act_global_assistant, R.string.ed_sg_act_task_scale,
-            R.string.ed_sg_act_quick_tools, R.string.ed_sg_act_app_launcher, R.string.ed_sg_act_custom_open
     };
     private static final int[] ACTION_CATEGORY_RES = {
             R.string.ed_sg_cat_basic, R.string.ed_sg_cat_multitask,
@@ -1149,7 +1143,7 @@ public final class SideGestureZoneOverlay {
 
             // Bottom Exit / Save pill buttons
             drawActionButton(canvas, exitControl, I18n.get(R.string.ed_exit), false, pressedButtonControl == exitControl);
-            drawActionButton(canvas, saveControl, I18n.get(R.string.ed_save), true, pressedButtonControl == saveControl);
+            drawActionButton(canvas, saveControl, I18n.get(R.string.core_action_save), true, pressedButtonControl == saveControl);
             textPaint.setTypeface(mediumTypeface);
             textPaint.setColor(overlayTextColor);
         }
@@ -1600,7 +1594,7 @@ public final class SideGestureZoneOverlay {
                         }
                         row.addView(labels, new LinearLayout.LayoutParams(0,
                                 ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-                        TextView edit = customTargetActionButton(I18n.get(R.string.ed_edit));
+                        TextView edit = customTargetActionButton(I18n.get(R.string.core_action_edit));
                         LinearLayout.LayoutParams editParams = new LinearLayout.LayoutParams(
                                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                         editParams.rightMargin = Math.round(dp(6));
@@ -1721,7 +1715,7 @@ public final class SideGestureZoneOverlay {
                             fanMode ? I18n.get(R.string.ed_sg_fan_area) : directionName(directionIndex),
                             I18n.get(TIER_NAME_RES[tier])))
                     .setView(content)
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null);
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null);
             if (SideGestureTargetStore.isDynamicAction(currentAction)) {
                 if (currentTarget != null) {
                     builder.setNeutralButton(I18n.get(R.string.ed_sg_edit_current_target), null);
@@ -1740,7 +1734,7 @@ public final class SideGestureZoneOverlay {
                                     dialog.dismiss();
                                     if (onSelected != null) onSelected.accept(targetId);
                                     else { actions[tier][slot] = targetId; invalidate(); }
-                                })).setNegativeButton(I18n.get(R.string.ed_cancel), null).show();
+                                })).setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
             });
             list.setOnItemClickListener((parent, row, position, id) -> {
                 ActionChoice choice = choices.get(position);
@@ -1800,7 +1794,8 @@ public final class SideGestureZoneOverlay {
                     list.setEmptyView(emptyCustomTargets);
                 }
                 else for (int i = ACTION_CATEGORY_STARTS[category]; i < ACTION_CATEGORY_ENDS[category]; i++) {
-                    choices.add(new ActionChoice(ACTION_VALUES[i], I18n.get(ACTION_LABEL_RES[i])));
+                    int action = ACTION_VALUES[i];
+                    choices.add(new ActionChoice(action, actionLabelForAction(action)));
                 }
                 if (category != 3) addCustomTarget.setVisibility(View.GONE);
                 adapter.notifyDataSetChanged();
@@ -1879,7 +1874,7 @@ public final class SideGestureZoneOverlay {
                     .setMessage(I18n.get(R.string.ed_sg_delete_custom_msg,
                             target.customName.isEmpty() ? SideGestureTargetStore.shortLabel(target) : target.customName,
                             references))
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.ed_delete), (d, which) -> {
                         SharedPreferences.Editor editor = prefs.edit();
                         for (String[] tierKeys : SettingsStore.SIDE_GESTURE_ACTION_KEYS)
@@ -2047,8 +2042,8 @@ public final class SideGestureZoneOverlay {
             AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(I18n.get(R.string.ed_sg_edit_custom_title))
                     .setView(scroll)
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                    .setPositiveButton(I18n.get(R.string.ed_save), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_save), null)
                     .create();
             dialog.show();
             styleBottomDialog(dialog);
@@ -2150,8 +2145,8 @@ public final class SideGestureZoneOverlay {
             AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(I18n.get(R.string.ed_sg_switch_action_title))
                     .setView(summary)
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                    .setPositiveButton(I18n.get(R.string.ed_save), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_save), null)
                     .create();
             dialog.show();
             styleBottomDialog(dialog);
@@ -2395,16 +2390,8 @@ public final class SideGestureZoneOverlay {
 
         private String actionLabelForAction(int action) {
             switch (action) {
-                case SettingsStore.SIDE_GESTURE_ACTION_BACK: return I18n.get(R.string.ed_back);
-                case SettingsStore.SIDE_GESTURE_ACTION_HOME: return I18n.get(R.string.ed_sg_act_home);
-                case SettingsStore.SIDE_GESTURE_ACTION_RECENTS: return I18n.get(R.string.ed_sg_act_recents);
                 case SettingsStore.SIDE_GESTURE_ACTION_LOCK_SCREEN: return I18n.get(R.string.ed_sg_act_lock_screen);
                 case SettingsStore.SIDE_GESTURE_ACTION_END_CURRENT_TASK: return I18n.get(R.string.ed_sg_act_end_task);
-                case SettingsStore.SIDE_GESTURE_ACTION_GLOBAL_ASSISTANT: return I18n.get(R.string.ed_sg_act_global_assistant);
-                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE: return I18n.get(R.string.ed_sg_act_task_scale);
-                case SettingsStore.SIDE_GESTURE_ACTION_TASK_SWITCHER: return I18n.get(R.string.ed_sg_act_task_switcher);
-                case SettingsStore.SIDE_GESTURE_ACTION_QUICK_TOOLS: return I18n.get(R.string.ed_sg_act_quick_tools);
-                case SettingsStore.SIDE_GESTURE_ACTION_APP_LAUNCHER: return I18n.get(R.string.ed_sg_act_app_launcher);
                 case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return I18n.get(R.string.ed_sg_act_window_panel);
                 case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return I18n.get(R.string.ed_sg_act_welt_window);
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.ed_sg_act_specific_app);
@@ -2412,20 +2399,16 @@ public final class SideGestureZoneOverlay {
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return "Intent URI";
                 case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return "Scheme URL";
                 default:
-                    SideGestureTargetStore.Target target = SideGestureTargetStore.find(
-                            SettingsStore.readString(prefs,
-                                    SettingsStore.KEY_SIDE_GESTURE_TARGETS_JSON, "[]"), action);
-                    if (target != null) {
-                        if (!target.customName.isEmpty()) return target.customName;
-                        switch (target.type) {
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.ed_sg_act_open_app);
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.ed_sg_act_open_activity);
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return I18n.get(R.string.ed_sg_act_open_intent);
-                            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL:
-                                return I18n.get(R.string.ed_sg_act_open_scheme);
-                        }
+                    if (!SideGestureTargetStore.isDynamicAction(action)) {
+                        return SideGestureActions.label(action);
                     }
-                    return I18n.get(R.string.ed_sg_act_none);
+                    SideGestureTargetStore.Target target = SideGestureTargetStore.find(
+                            SideGestureTargetStore.readRaw(prefs), action);
+                    if (target == null) return SideGestureActions.label(action);
+                    if (!target.customName.isEmpty()) return target.customName;
+                    return target.type == SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP
+                            ? I18n.get(R.string.core_target_type_open_app)
+                            : SideGestureActions.label(target.type);
             }
         }
 

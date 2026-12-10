@@ -1527,7 +1527,8 @@ public final class SettingsStore {
         return String.valueOf(raw);
     }
 
-    public static String normalizeAppLanguage(String value) {
+    public static String readAppLanguage(SharedPreferences prefs) {
+        String value = readString(prefs, KEY_APP_LANGUAGE, DEFAULT_APP_LANGUAGE);
         if (APP_LANGUAGE_ZH_CN.equals(value) || "zh".equalsIgnoreCase(value)) {
             return APP_LANGUAGE_ZH_CN;
         }

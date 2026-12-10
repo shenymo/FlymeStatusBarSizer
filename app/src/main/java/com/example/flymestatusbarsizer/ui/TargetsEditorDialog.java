@@ -405,7 +405,7 @@ public final class TargetsEditorDialog {
         countLp.setMarginStart(dp(8));
         progressHeader.addView(scanProgressCount, countLp);
 
-        cancelScan = text(I18n.get(R.string.nsl_common_cancel), 12, activity.primaryColor());
+        cancelScan = text(I18n.get(R.string.core_action_cancel), 12, activity.primaryColor());
         cancelScan.setTypeface(null, Typeface.BOLD);
         cancelScan.setPadding(dp(10), dp(4), dp(4), dp(4));
         cancelScan.setContentDescription(I18n.get(R.string.nsl_targets_cancel_scan_desc));
@@ -827,7 +827,7 @@ public final class TargetsEditorDialog {
         }
         exitPrompt = new AlertDialog.Builder(activity).setTitle(config.exitTitle)
                 .setMessage(I18n.get(R.string.nsl_targets_exit_msg))
-                .setPositiveButton(I18n.get(R.string.nsl_common_save), (d, which) -> save())
+                .setPositiveButton(I18n.get(R.string.core_action_save), (d, which) -> save())
                 .setNegativeButton(I18n.get(R.string.nsl_targets_discard), (d, which) -> dialog.dismiss())
                 .setNeutralButton(I18n.get(R.string.nsl_targets_keep_editing), null).create();
         exitPrompt.show();
@@ -927,7 +927,7 @@ public final class TargetsEditorDialog {
             new AlertDialog.Builder(activity)
                     .setTitle(I18n.get(R.string.nsl_targets_enable_custom_title))
                     .setMessage(I18n.get(R.string.nsl_targets_enable_custom_msg))
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.nsl_targets_enable_and_manage), (d, which) -> {
                         independent.setChecked(true);
                         showAppManager();
@@ -978,7 +978,7 @@ public final class TargetsEditorDialog {
                     .setMessage(I18n.get(selected.isDefault
                             ? R.string.nsl_targets_reset_default_msg
                             : R.string.nsl_targets_reset_override_msg))
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.nsl_common_reset), (d, which) -> resetSelected()).show();
         });
         sheetAction(body, I18n.get(R.string.nsl_targets_help), true, () -> new AlertDialog.Builder(activity)
@@ -1067,7 +1067,7 @@ public final class TargetsEditorDialog {
     }
 
     private void showSheet(LinearLayout body) {
-        TextView cancel = button(I18n.get(R.string.nsl_common_cancel), false);
+        TextView cancel = button(I18n.get(R.string.core_action_cancel), false);
         cancel.setMinHeight(dp(48));
         activity.setTapClickListener(cancel, v -> dismissSheet());
         body.addView(cancel, activity.matchWrapWithTop(12));

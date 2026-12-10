@@ -118,7 +118,7 @@ public final class RingerIconLibraryEditor {
                     }
                     persist(new RingerIconLibrary(library.entries, id));
                 },
-                builtIn ? null : I18n.get(R.string.ed_edit),
+                builtIn ? null : I18n.get(R.string.core_action_edit),
                 builtIn ? null : () -> edit(entry, true),
                 onMore);
     }
@@ -144,7 +144,7 @@ public final class RingerIconLibraryEditor {
                         if (library.selected.equals(entry.id())) {
                             AlertDialog confirm = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_icon_title))
                                     .setMessage(I18n.get(R.string.ed_ringer_delete_icon_msg))
-                                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                                     .setPositiveButton(I18n.get(R.string.ed_delete), (a, b) -> remove.run()).create();
                             showAlert(confirm);
                         } else remove.run();
@@ -164,8 +164,8 @@ public final class RingerIconLibraryEditor {
         input.setText(entry.name());
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_rename))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, input))
-                .setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String name = input.getText().toString().trim();
@@ -212,7 +212,7 @@ public final class RingerIconLibraryEditor {
             });
         }
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_save_icon_title))
-                .setView(content).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setView(content).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setNeutralButton(I18n.get(R.string.ed_save_to_library), null)
                 .setPositiveButton(I18n.get(R.string.ed_save_and_use), null).create();
         showAlert(dialog);
@@ -247,13 +247,8 @@ public final class RingerIconLibraryEditor {
 
     private boolean validateName(EditText input, String name, String ownId) {
         if (name.isEmpty()) { input.setError(I18n.get(R.string.ed_enter_icon_name)); input.requestFocus(); return false; }
-        if (nameExists(name, ownId)) { input.setError(I18n.get(R.string.ed_icon_name_exists)); input.requestFocus(); return false; }
+        if (library.hasCustomName(name, ownId)) { input.setError(I18n.get(R.string.ed_icon_name_exists)); input.requestFocus(); return false; }
         return true;
-    }
-
-    private boolean nameExists(String name, String ownId) {
-        return name.equals(I18n.get(R.string.ed_builtin_vector_icon))
-                || library.entries.stream().anyMatch(entry -> !entry.id().equals(ownId) && entry.name().equals(name));
     }
 
     private void persist(RingerIconLibrary updated) {
@@ -288,7 +283,7 @@ public final class RingerIconLibraryEditor {
 
     private String uniqueName(String base) {
         String name = base;
-        for (int suffix = 2; nameExists(name, ""); suffix++) name = base + " " + suffix;
+        for (int suffix = 2; library.hasCustomName(name, ""); suffix++) name = base + " " + suffix;
         return name;
     }
 

@@ -210,8 +210,8 @@ public final class LauncherOrganizerPage {
             new MaterialAlertDialogBuilder(activity)
                     .setTitle(I18n.get(R.string.nsl_organizer_reread_btn))
                     .setMessage(I18n.get(R.string.nsl_organizer_reread_confirm_msg))
-                    .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> doReadDesktop())
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialog, which) -> doReadDesktop())
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .show();
         } else {
             doReadDesktop();
@@ -236,14 +236,14 @@ public final class LauncherOrganizerPage {
                 new MaterialAlertDialogBuilder(activity)
                         .setTitle(I18n.get(R.string.nsl_organizer_change_setting_title))
                         .setMessage(I18n.get(R.string.nsl_organizer_reuse_change_msg))
-                        .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
+                        .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialog, which) -> {
                             prefs.edit().putBoolean("reuse_existing_folders", checked).apply();
                             groups = null;
                             try { savePreview(); } catch (Exception error) { status.setText(error.getMessage()); }
                             renderPreview();
                             status.setText(I18n.get(R.string.nsl_organizer_setting_updated_regen));
                         })
-                        .setNegativeButton(I18n.get(R.string.nsl_common_cancel), (dialog, which) -> {
+                        .setNegativeButton(I18n.get(R.string.core_action_cancel), (dialog, which) -> {
                             reuseExistingFolders.setOnCheckedChangeListener(null);
                             reuseExistingFolders.setChecked(!checked);
                             attachReuseFoldersListener();
@@ -331,7 +331,7 @@ public final class LauncherOrganizerPage {
                     .put("scope", scope.toJson()).toString();
             new MaterialAlertDialogBuilder(activity).setTitle(I18n.get(R.string.nsl_organizer_apply_confirm_title))
                     .setMessage(I18n.get(R.string.nsl_organizer_apply_confirm_msg, LauncherOrganizerScopeEditor.summary(desktop, scope)))
-                    .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.nsl_organizer_confirm_apply), (dialog, which) -> run(() -> {
                         JSONObject current = new JSONObject(command("read", null));
                         if (!desktop.getString("hash").equals(current.getString("hash"))) {
@@ -364,9 +364,7 @@ public final class LauncherOrganizerPage {
                     ? I18n.get("read".equals(action) ? R.string.nsl_organizer_phase_reading : R.string.nsl_organizer_phase_saving)
                     : I18n.get(R.string.nsl_organizer_phase_waiting);
             if (id.equals(state == null ? "" : state.getString("id", "")) && "done".equals(current)) {
-                String error = state.getString("error", "");
-                if (!error.isEmpty()) throw new IllegalStateException(error);
-                String result = state.getString("data", "");
+                String result = LauncherOrganizerProvider.completedResult(activity, state);
                 if ("read".equals(action)) LauncherOrganizerScope.requireSnapshot(new JSONObject(result));
                 return result;
             }
@@ -907,7 +905,7 @@ public final class LauncherOrganizerPage {
                             renderPreview();
                             dialog.dismiss();
                         } catch (Exception error) { status.setText(error.getMessage()); }
-                    }).setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
+                    }).setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
         } catch (Exception error) { status.setText(error.getMessage()); }
     }
 
@@ -942,7 +940,7 @@ public final class LauncherOrganizerPage {
                             renderPreview();
                             dialog.dismiss();
                         } catch (Exception error) { status.setText(error.getMessage()); }
-                    }).setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
+                    }).setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
         } catch (Exception error) { status.setText(error.getMessage()); }
     }
 
@@ -991,7 +989,7 @@ public final class LauncherOrganizerPage {
                             savePreview();
                             renderPreview();
                         } catch (Exception error) { status.setText(error.getMessage()); }
-                    }).setNegativeButton(I18n.get(R.string.nsl_common_cancel), null).show();
+                    }).setNegativeButton(I18n.get(R.string.core_action_cancel), null).show();
         } catch (Exception error) { status.setText(error.getMessage()); }
     }
 
@@ -1105,7 +1103,7 @@ public final class LauncherOrganizerPage {
                 new MaterialAlertDialogBuilder(activity)
                         .setTitle(I18n.get(R.string.nsl_organizer_change_scope_title))
                         .setMessage(I18n.get(R.string.nsl_organizer_change_scope_msg))
-                        .setPositiveButton(I18n.get(R.string.nsl_common_ok), (dialog, which) -> {
+                        .setPositiveButton(I18n.get(R.string.core_action_confirm), (dialog, which) -> {
                             scope = next;
                             groups = null;
                             liveText = "";
@@ -1114,7 +1112,7 @@ public final class LauncherOrganizerPage {
                             status.setText(I18n.get(R.string.nsl_organizer_scope_updated_regen));
                             renderPreview();
                         })
-                        .setNegativeButton(I18n.get(R.string.nsl_common_cancel), (dialog, which) -> {
+                        .setNegativeButton(I18n.get(R.string.core_action_cancel), (dialog, which) -> {
                             scopeEditor.render(desktop, scope);
                         })
                         .setOnCancelListener(dialog -> scopeEditor.render(desktop, scope))

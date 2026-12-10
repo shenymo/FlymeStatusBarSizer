@@ -27,10 +27,29 @@ import java.util.UUID;
 public final class LauncherOrganizerProvider extends ContentProvider {
     static final Uri URI = Uri.parse("content://" + BuildConfig.APPLICATION_ID + ".organizer");
     static final String SIGNAL = "launcher_organizer_request";
+    static final String ERROR_CODE = "errorCode";
+    static final int OPERATION_FAILED = 1;
+    private static final int CONNECT_TIMEOUT = 2;
+    private static final int NO_RESPONSE = 3;
     static final String LAUNCHER = "com.meizu.flyme.launcher";
 
     static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences("launcher_organizer_mailbox", Context.MODE_PRIVATE);
+    }
+
+    static String completedResult(Context context, Bundle state) {
+        String detail = state.getString("error", "");
+        int code = state.getInt(ERROR_CODE);
+        if (!detail.isEmpty()) throw new IllegalStateException(detail);
+        if (code != 0) {
+            int message = switch (code) {
+                case CONNECT_TIMEOUT -> R.string.nsl_organizer_err_connect_timeout;
+                case NO_RESPONSE -> R.string.nsl_organizer_err_no_response;
+                default -> R.string.nsl_organizer_err_operation_failed;
+            };
+            throw new IllegalStateException(I18n.get(context, message));
+        }
+        return state.getString("data", "");
     }
 
     static List<String> validateGroups(JSONArray apps, JSONArray groups) throws Exception {
@@ -68,10 +87,10 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 long age = System.currentTimeMillis() - prefs.getLong("time", 0);
                 String state = prefs.getString("state", "");
                 if (("pending".equals(state) || "running".equals(state)) && age < 120_000) {
-                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_prev_op_running));
+                    throw new IllegalStateException(I18n.get(getContext(), R.string.nsl_organizer_err_prev_op_running));
                 }
                 if (!"read".equals(arg) && !"apply".equals(arg) && !"sort_usage".equals(arg)) {
-                    throw new IllegalArgumentException(I18n.get(R.string.nsl_organizer_err_unknown_action));
+                    throw new IllegalArgumentException(I18n.get(getContext(), R.string.nsl_organizer_err_unknown_action));
                 }
                 String id = UUID.randomUUID().toString();
                 JSONObject request = new JSONObject().put("id", id).put("action", arg)
@@ -79,17 +98,17 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 if (!prefs.edit().clear().putString("id", id).putString("state", "pending")
                         .putLong("time", System.currentTimeMillis())
                         .putString("request", request.toString()).commit()) {
-                    throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_save_op));
+                    throw new IllegalStateException(I18n.get(getContext(), R.string.nsl_organizer_err_save_op));
                 }
                 result.putString("id", id);
             } else if ("take".equals(method)) {
                 if ("pending".equals(prefs.getString("state", ""))) {
                     if (System.currentTimeMillis() - prefs.getLong("time", 0) > 45_000) {
-                        prefs.edit().putString("state", "done").putString("error", I18n.get(R.string.nsl_organizer_err_connect_timeout)).commit();
+                        prefs.edit().putString("state", "done").putInt(ERROR_CODE, CONNECT_TIMEOUT).commit();
                     } else {
                         result.putString("request", prefs.getString("request", ""));
                         if (!prefs.edit().putString("state", "running").commit()) {
-                            throw new IllegalStateException(I18n.get(R.string.nsl_organizer_err_claim_op));
+                            throw new IllegalStateException(I18n.get(getContext(), R.string.nsl_organizer_err_claim_op));
                         }
                     }
                 }
@@ -97,6 +116,7 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                 if (arg != null && arg.equals(prefs.getString("id", ""))) {
                     prefs.edit().putString("state", "done")
                             .putString("data", extras.getString("data", ""))
+                            .putInt(ERROR_CODE, extras.getInt(ERROR_CODE))
                             .putString("error", extras.getString("error", "")).commit();
                 }
             } else if ("status".equals(method)) {
@@ -105,13 +125,14 @@ public final class LauncherOrganizerProvider extends ContentProvider {
                     result.putString("id", arg);
                     result.putString("state", prefs.getString("state", ""));
                     result.putString("data", prefs.getString("data", ""));
+                    result.putInt(ERROR_CODE, prefs.getInt(ERROR_CODE, 0));
                     result.putString("error", prefs.getString("error", ""));
                 }
             } else if ("cancel".equals(method)) {
                 if (!owner) throw new SecurityException("Only the module may cancel commands");
                 if (arg != null && arg.equals(prefs.getString("id", ""))
                         && "pending".equals(prefs.getString("state", ""))) {
-                    prefs.edit().putString("state", "done").putString("error", I18n.get(R.string.nsl_organizer_err_no_response)).commit();
+                    prefs.edit().putString("state", "done").putInt(ERROR_CODE, NO_RESPONSE).commit();
                 }
             } else {
                 throw new IllegalArgumentException("Unknown method");

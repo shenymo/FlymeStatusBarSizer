@@ -55,7 +55,7 @@ public final class ImeToolbarSpec {
             return I18n.get(R.string.hk_ime_btn_undo);
         }
         if ("delete".equals(button)) {
-            return I18n.get(R.string.hk_ime_btn_delete);
+            return I18n.get(R.string.ed_delete);
         }
         if ("select_all".equals(button)) {
             return I18n.get(R.string.hk_ime_btn_select_all);

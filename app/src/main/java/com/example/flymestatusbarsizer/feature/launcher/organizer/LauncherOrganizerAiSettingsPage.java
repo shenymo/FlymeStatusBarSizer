@@ -218,7 +218,7 @@ public final class LauncherOrganizerAiSettingsPage {
                     updateCombinedUrlPreview();
                     saveSettings(false);
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .show();
     }
 

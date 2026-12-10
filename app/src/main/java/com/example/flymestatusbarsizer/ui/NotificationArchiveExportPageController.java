@@ -710,8 +710,8 @@ public final class NotificationArchiveExportPageController {
                     updateAppLabel();
                     reload();
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, which) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (d, which) -> {
                     selectedPackages.clear();
                     selectedPackages.addAll(pending);
                     updateAppLabel();
@@ -743,8 +743,8 @@ public final class NotificationArchiveExportPageController {
                         pending.remove(EVENT_TYPES[which]);
                     }
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                .setPositiveButton(I18n.get(R.string.nsl_common_ok), (d, which) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), (d, which) -> {
                     selectedEvents.clear();
                     selectedEvents.addAll(pending);
                     updateStatusLabel();

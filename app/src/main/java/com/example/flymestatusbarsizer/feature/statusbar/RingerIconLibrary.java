@@ -156,6 +156,10 @@ public final class RingerIconLibrary {
         return null;
     }
 
+    public boolean hasCustomName(String name, String ownId) {
+        return entries.stream().anyMatch(entry -> !entry.id().equals(ownId) && entry.name().equals(name));
+    }
+
     public String encode() {
         try {
             JSONArray items = new JSONArray();

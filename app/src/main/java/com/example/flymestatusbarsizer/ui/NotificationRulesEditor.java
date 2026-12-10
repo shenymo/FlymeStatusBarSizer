@@ -543,7 +543,7 @@ public final class NotificationRulesEditor {
         buttonBar.setPadding(activity.dp(16), activity.dp(8), activity.dp(16), activity.dp(14));
 
         if (isEdit) {
-            TextView deleteButton = buildDialogActionButton(I18n.get(R.string.nsl_common_delete), activity.errorColor());
+            TextView deleteButton = buildDialogActionButton(I18n.get(R.string.ed_delete), activity.errorColor());
             activity.setTapClickListener(deleteButton, v -> {
                 hideKeyboard(backdrop);
                 confirmDeleteRule(editingIndex, editorDialog::dismiss, onSaved);
@@ -554,14 +554,14 @@ public final class NotificationRulesEditor {
         View spacer = new View(activity);
         buttonBar.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
-        TextView cancelButton = buildDialogActionButton(I18n.get(R.string.nsl_common_cancel), activity.primaryColor());
+        TextView cancelButton = buildDialogActionButton(I18n.get(R.string.core_action_cancel), activity.primaryColor());
         activity.setTapClickListener(cancelButton, v -> {
             hideKeyboard(backdrop);
             editorDialog.dismiss();
         });
         buttonBar.addView(cancelButton, PageViewUtils.wrapWrap());
 
-        TextView saveButton = buildDialogActionButton(I18n.get(R.string.nsl_common_save), activity.primaryColor());
+        TextView saveButton = buildDialogActionButton(I18n.get(R.string.core_action_save), activity.primaryColor());
         activity.setTapClickListener(saveButton, v -> {
             NotificationRules.Rule built = validateAndBuildRule(
                     selectedAction[0], packageField, channelField, titleField, idField, tagField);
@@ -919,8 +919,8 @@ public final class NotificationRulesEditor {
         AlertDialog confirm = new MaterialAlertDialogBuilder(activity)
                 .setTitle(I18n.get(R.string.nsl_rules_delete_title))
                 .setMessage(I18n.get(R.string.nsl_rules_delete_confirm))
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
-                .setPositiveButton(I18n.get(R.string.nsl_common_delete), (d, w) -> {
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.ed_delete), (d, w) -> {
                     List<NotificationRules.Rule> rules = loadRules();
                     if (index >= 0 && index < rules.size()) {
                         rules.remove(index);
@@ -1082,7 +1082,7 @@ public final class NotificationRulesEditor {
         AlertDialog pickerDialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(I18n.get(R.string.nsl_rules_pick_app))
                 .setView(content)
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .create();
         pickerDialog.show();
         Window window = pickerDialog.getWindow();

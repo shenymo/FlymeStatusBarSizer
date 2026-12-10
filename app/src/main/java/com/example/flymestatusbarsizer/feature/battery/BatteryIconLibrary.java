@@ -9,7 +9,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class BatteryIconLibrary {
     static final int BUILT_IN_TEXT_ALPHA = 224;
@@ -68,6 +70,7 @@ public final class BatteryIconLibrary {
             JSONObject root = new JSONObject(raw);
             if (root.getInt("version") != 1) throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_version));
             ArrayList<Entry> entries = new ArrayList<>(BUILT_INS);
+            Set<String> customNames = new HashSet<>();
             JSONArray items = root.getJSONArray("items");
             for (int i = 0; i < items.length(); i++) {
                 JSONObject item = items.getJSONObject(i);
@@ -77,8 +80,7 @@ public final class BatteryIconLibrary {
                     throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_dup_id));
                 }
                 BatteryIconPack pack = BatteryIconPack.parse(item.getJSONObject("pack").toString());
-                if (entries.stream().anyMatch(entry -> entry.pack().name.equals(pack.name)
-                        || entry.displayName().equals(pack.name))) {
+                if (!customNames.add(pack.name)) {
                     throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_dup_name, pack.name));
                 }
                 entries.add(new Entry(id, pack));
@@ -87,6 +89,11 @@ public final class BatteryIconLibrary {
         } catch (JSONException invalid) {
             throw new IllegalArgumentException(I18n.get(R.string.ed_bat_lib_err_format, invalid.getMessage()), invalid);
         }
+    }
+
+    public boolean hasCustomName(String name, String ownId) {
+        return entries.stream().anyMatch(entry -> !entry.builtIn()
+                && !entry.id().equals(ownId) && entry.pack().name.equals(name));
     }
 
     public Entry selectedEntry() {

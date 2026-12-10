@@ -116,13 +116,13 @@ public final class ColorPreferenceEditor {
         scroll.addView(content);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_color_dialog_title, title))
                 .setMessage(I18n.get(R.string.ed_color_dialog_msg))
-                .setView(scroll).setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                .setView(scroll).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setNeutralButton(I18n.get(R.string.ed_reset_default), (d, w) -> {
                     palette.recordApplied(defaultColor);
                     putColor(key, defaultColor);
                     updateSwatch(swatch, defaultColor);
                 })
-                .setPositiveButton(I18n.get(R.string.ed_apply), null).create();
+                .setPositiveButton(I18n.get(R.string.core_action_apply), null).create();
         dialog.show();
         activity.styleDialog(dialog);
         activity.attachDialogButtonHaptics(dialog);

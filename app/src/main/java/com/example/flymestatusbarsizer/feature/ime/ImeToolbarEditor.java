@@ -314,7 +314,7 @@ public final class ImeToolbarEditor {
         actionRow.addView(applyStateView, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        applyButton = activity.filledButton(I18n.get(activity, R.string.hk_common_apply), activity.primaryColor(), android.graphics.Color.WHITE);
+        applyButton = activity.filledButton(I18n.get(activity, R.string.core_action_apply), activity.primaryColor(), android.graphics.Color.WHITE);
         activity.setTapClickListener(applyButton, v -> applyConfig());
         actionRow.addView(applyButton, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,

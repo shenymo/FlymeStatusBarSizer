@@ -167,8 +167,8 @@ public final class VectorIconLibraryController {
         mode.setOnCheckedChangeListener((group, checkedId) -> refreshOptions.run());
         refreshOptions.run();
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_save_to_icon_library))
-                .setView(content).setNegativeButton(I18n.get(R.string.ed_cancel), null)
-                .setPositiveButton(I18n.get(R.string.ed_save), null).create();
+                .setView(content).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setPositiveButton(I18n.get(R.string.core_action_save), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> saveDocument(
                 dialog, target, mode, name, entrySpinner, layerSpinner, ringerEntries,
@@ -191,7 +191,7 @@ public final class VectorIconLibraryController {
                                     bluetoothPacks.get(entrySpinner.getSelectedItemPosition()).displayName(),
                                     BluetoothIconState.values()[bluetoothState.getSelectedItemPosition()].title())
                             : I18n.get(R.string.ed_overwrite_icon_msg))
-                    .setNegativeButton(I18n.get(R.string.ed_cancel), null)
+                    .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                     .setPositiveButton(I18n.get(R.string.ed_overwrite), (d, which) -> saveDocument(dialog, target, mode, name,
                             entrySpinner, layerSpinner, ringerEntries, batteryEntries,
                             bluetoothPacks, bluetoothState, true)).create();
@@ -255,15 +255,13 @@ public final class VectorIconLibraryController {
     }
 
     private void ensureRingerName(RingerIconLibrary library, String name, String ownId) {
-        if (name.equals(I18n.get(R.string.ed_builtin_vector_icon)) || library.entries.stream()
-                .anyMatch(item -> !item.id().equals(ownId) && item.name().equals(name))) {
+        if (library.hasCustomName(name, ownId)) {
             throw new IllegalArgumentException(I18n.get(R.string.ed_icon_name_exists));
         }
     }
 
     private void ensureBatteryName(BatteryIconLibrary library, String name, String ownId) {
-        if (library.entries.stream().anyMatch(item -> !item.id().equals(ownId)
-                && (item.pack().name.equals(name) || item.displayName().equals(name)))) {
+        if (library.hasCustomName(name, ownId)) {
             throw new IllegalArgumentException(I18n.get(R.string.ed_pack_name_exists_choose_another));
         }
     }

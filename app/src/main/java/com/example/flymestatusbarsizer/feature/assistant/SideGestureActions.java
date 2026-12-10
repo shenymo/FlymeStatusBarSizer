@@ -152,9 +152,9 @@ public final class SideGestureActions {
             case SettingsStore.SIDE_GESTURE_ACTION_WINDOWMODE_PANEL: return I18n.get(R.string.hk_gesture_action_window_panel);
             case SettingsStore.SIDE_GESTURE_ACTION_WELT_WINDOW: return I18n.get(R.string.hk_gesture_action_welt);
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_APP: return I18n.get(R.string.hk_gesture_action_open_app);
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.hk_gesture_action_open_activity);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_ACTIVITY: return I18n.get(R.string.core_target_type_open_activity);
             case SettingsStore.SIDE_GESTURE_ACTION_OPEN_INTENT_URI: return I18n.get(R.string.hk_gesture_action_open_intent_uri);
-            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return I18n.get(R.string.hk_gesture_action_open_scheme_url);
+            case SettingsStore.SIDE_GESTURE_ACTION_OPEN_SCHEME_URL: return I18n.get(R.string.core_target_type_open_scheme_url);
             default: return I18n.get(R.string.hk_gesture_action_none);
         }
     }

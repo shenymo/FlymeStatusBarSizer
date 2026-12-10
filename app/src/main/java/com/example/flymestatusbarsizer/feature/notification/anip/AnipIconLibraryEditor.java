@@ -309,14 +309,14 @@ public final class AnipIconLibraryEditor {
         new AlertDialog.Builder(activity)
                 .setTitle(I18n.get(R.string.nsl_anip_delete_dialog_title))
                 .setMessage(I18n.get(R.string.nsl_anip_delete_dialog_msg))
-                .setPositiveButton(I18n.get(R.string.nsl_common_delete), (dialog, which) -> {
+                .setPositiveButton(I18n.get(R.string.ed_delete), (dialog, which) -> {
                     AnipIconUpdater.removeDownloadedBundle(activity);
                     rules = new ArrayList<>(AnipIconLibrary.get().getRules());
                     refreshUpdateStatus();
                     applyQuery(query);
                     activity.showToast(I18n.get(R.string.nsl_anip_deleted_toast));
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .show();
     }
 
@@ -340,7 +340,7 @@ public final class AnipIconLibraryEditor {
                     }
                     dialog.dismiss();
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .show();
     }
 
@@ -355,12 +355,12 @@ public final class AnipIconLibraryEditor {
                 .setTitle(I18n.get(R.string.nsl_anip_source_custom))
                 .setMessage(I18n.get(R.string.nsl_anip_custom_url_msg))
                 .setView(input)
-                .setPositiveButton(I18n.get(R.string.nsl_common_save), (dialog, which) -> {
+                .setPositiveButton(I18n.get(R.string.core_action_save), (dialog, which) -> {
                     String value = input.getText() == null ? "" : input.getText().toString().trim();
                     activity.putStringSetting(SettingsStore.KEY_ANIP_BASE_URL, value);
                     refreshUpdateStatus();
                 })
-                .setNegativeButton(I18n.get(R.string.nsl_common_cancel), null)
+                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .show();
     }
 

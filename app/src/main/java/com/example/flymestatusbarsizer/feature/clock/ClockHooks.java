@@ -10,6 +10,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.NativeStatusBarTextWeig
 import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -454,17 +455,16 @@ public final class ClockHooks {
         if (format == null || format.trim().isEmpty()) {
             return null;
         }
-        Locale locale = resolveClockLocale(clock);
-        return renderClockExpression(format, calendar, locale);
+        return renderClockExpression(clock.getContext(), format, calendar);
     }
 
     private static CharSequence renderClockExpression(
-            String format, Calendar calendar, Locale locale) {
+            Context context, String format, Calendar calendar) {
         if (format == null || format.isEmpty()) {
             return "";
         }
         Calendar safeCalendar = calendar != null ? calendar : Calendar.getInstance();
-        Locale safeLocale = locale != null ? locale : Locale.getDefault();
+        Locale locale = I18n.getEffectiveLocale(context);
         String result = format;
         result = result.replace("{HH}", pad2(safeCalendar.get(Calendar.HOUR_OF_DAY)));
         result = result.replace("{H}", Integer.toString(safeCalendar.get(Calendar.HOUR_OF_DAY)));
@@ -472,11 +472,11 @@ public final class ClockHooks {
         result = result.replace("{h}", Integer.toString(resolveHour12(safeCalendar)));
         result = result.replace("{mm}", pad2(safeCalendar.get(Calendar.MINUTE)));
         result = result.replace("{ss}", pad2(safeCalendar.get(Calendar.SECOND)));
-        result = result.replace("{week}", resolveWeekdayLabel(safeCalendar, safeLocale, true));
-        result = result.replace("{week_short}", resolveWeekdayLabel(safeCalendar, safeLocale, false));
-        result = result.replace("{week_1}", resolveWeekdaySingleLabel(safeCalendar, safeLocale));
+        result = result.replace("{week}", resolveWeekdayLabel(safeCalendar, locale, true));
+        result = result.replace("{week_short}", resolveWeekdayLabel(safeCalendar, locale, false));
+        result = result.replace("{week_1}", resolveWeekdaySingleLabel(safeCalendar, locale));
         result = result.replace("{ampm}", resolveAmPmLabel(safeCalendar));
-        result = result.replace("{period}", resolveTraditionalPeriod(safeCalendar));
+        result = result.replace("{period}", resolveTraditionalPeriod(context, safeCalendar));
         result = result.replace("{branch}", resolveEarthlyBranch(safeCalendar));
         result = result.replace("{branch_alias}", resolveEarthlyBranchAlias(safeCalendar));
         return result;
@@ -591,27 +591,27 @@ public final class ClockHooks {
         return index == Calendar.AM ? "AM" : "PM";
     }
 
-    private static String resolveTraditionalPeriod(Calendar calendar) {
+    private static String resolveTraditionalPeriod(Context context, Calendar calendar) {
         int hour = calendar == null ? 0 : calendar.get(Calendar.HOUR_OF_DAY);
         if (hour <= 4) {
-            return I18n.get(R.string.hk_clock_period_dawn);
+            return I18n.get(context, R.string.hk_clock_period_dawn);
         }
         if (hour <= 7) {
-            return I18n.get(R.string.hk_clock_period_morning);
+            return I18n.get(context, R.string.hk_clock_period_morning);
         }
         if (hour <= 11) {
-            return I18n.get(R.string.hk_clock_period_forenoon);
+            return I18n.get(context, R.string.hk_clock_period_forenoon);
         }
         if (hour == 12) {
-            return I18n.get(R.string.hk_clock_period_noon);
+            return I18n.get(context, R.string.hk_clock_period_noon);
         }
         if (hour <= 17) {
-            return I18n.get(R.string.hk_clock_period_afternoon);
+            return I18n.get(context, R.string.hk_clock_period_afternoon);
         }
         if (hour == 18) {
-            return I18n.get(R.string.hk_clock_period_evening);
+            return I18n.get(context, R.string.hk_clock_period_evening);
         }
-        return I18n.get(R.string.hk_clock_period_night);
+        return I18n.get(context, R.string.hk_clock_period_night);
     }
 
     private static String resolveEarthlyBranch(Calendar calendar) {
