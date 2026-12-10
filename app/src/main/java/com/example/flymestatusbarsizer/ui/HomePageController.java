@@ -3,21 +3,37 @@ package com.example.flymestatusbarsizer.ui;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.status.ModuleStatusReader;
 import com.example.flymestatusbarsizer.util.I18n;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.widget.NestedScrollView;
+import androidx.core.widget.TextViewCompat;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.divider.MaterialDivider;
 import com.google.android.material.materialswitch.MaterialSwitch;
-import android.widget.TextView;
 
+import java.util.HashSet;
 import java.util.Set;
 
 public final class HomePageController {
@@ -32,48 +48,51 @@ public final class HomePageController {
 
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(activity, "FlymeBarSizer", 28, activity.textColor());
+        TextView title = text(activity, "FlymeBarSizer", 24, activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setMaxLines(1);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                title, 18, 24, 1, TypedValue.COMPLEX_UNIT_SP);
         titleCol.addView(title, PageViewUtils.matchWrap());
 
         TextView subtitle = text(activity, I18n.get(R.string.core_home_subtitle), 13, activity.subtextColor());
+        subtitle.setMaxLines(1);
+        subtitle.setEllipsize(TextUtils.TruncateAt.END);
         titleCol.addView(subtitle, PageViewUtils.matchWrapWithTop(activity, 2));
 
-        header.addView(titleCol, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMarginEnd(activity.dp(8));
+        header.addView(titleCol, titleLp);
 
         ImageButton searchButton = new ImageButton(activity);
         searchButton.setImageResource(R.drawable.ic_feature_search);
-        searchButton.setScaleType(ImageView.ScaleType.CENTER);
-        searchButton.setPadding(0, 0, 0, 0);
+        searchButton.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        searchButton.setPadding(activity.dp(9), activity.dp(9), activity.dp(9), activity.dp(9));
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
-                activity.dp(48), activity.dp(48));
-        searchLp.setMarginEnd(activity.dp(8));
+                activity.dp(40), activity.dp(40));
+        searchLp.setMarginEnd(activity.dp(6));
         header.addView(searchButton, searchLp);
 
-        MaterialCardView donateCard = new MaterialCardView(activity);
-        donateCard.setCardElevation(0);
-        donateCard.setStrokeWidth(0);
-        donateCard.setRadius(activity.dp(20));
-        donateCard.setCardBackgroundColor(activity.surfaceStrongColor());
-        ImageView donate = new ImageView(activity);
-        donate.setImageResource(R.drawable.ic_donate_copy);
-        donate.setColorFilter(activity.primaryColor());
-        donate.setContentDescription(I18n.get(R.string.core_home_donate_cd));
-        donate.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        donate.setPadding(activity.dp(10), activity.dp(10), activity.dp(10), activity.dp(10));
-        donateCard.addView(donate, new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
-        activity.setTapClickListener(donateCard, v -> activity.openPage(MainActivity.Page.DONATION));
+        MaterialCardView restartButton = buildHeaderActionButton(activity, R.drawable.ic_refresh_24px,
+                I18n.get(R.string.core_home_quick_restart_title), 9, activity::showQuickRestartSheet);
+        LinearLayout.LayoutParams restartLp = new LinearLayout.LayoutParams(
+                activity.dp(40), activity.dp(40));
+        restartLp.setMarginEnd(activity.dp(6));
+        header.addView(restartButton, restartLp);
+
+        MaterialCardView donateCard = buildHeaderActionButton(activity, R.drawable.ic_donate_copy,
+                I18n.get(R.string.core_home_donate_cd), 10,
+                () -> activity.openPage(MainActivity.Page.DONATION));
         header.addView(donateCard, new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
 
         root.addView(header, PageViewUtils.matchWrap());
 
         LinearLayout content = activity.addFeatureSearch(root, searchButton);
-        content.addView(buildModuleToggleCard(activity), PageViewUtils.matchWrapWithTop(activity, 12));
-        content.addView(buildRestartCard(activity),
-                PageViewUtils.matchWrapWithTop(activity, 10));
+        View moduleCard = buildModuleToggleCard(activity);
+        activity.bindHomeModuleCard(moduleCard);
+        content.addView(moduleCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
         LinearLayout personal = addGroup(activity, content, I18n.get(R.string.core_home_group_features));
         addEntry(activity, personal, I18n.get(R.string.core_page_icons_battery_title),
@@ -101,18 +120,110 @@ public final class HomePageController {
                 R.drawable.ic_settings_info, MainActivity.Page.ABOUT);
     }
 
-    private static View buildRestartCard(MainActivity activity) {
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        activity.bindRestartCardContent(content);
-        View card = activity.buildSectionCard(I18n.get(R.string.core_home_quick_restart_title),
-                I18n.get(R.string.core_home_quick_restart_summary), content);
-        if (card instanceof MaterialCardView) {
-            ((MaterialCardView) card).setCardBackgroundColor(activity.surfaceSoftColor());
-            ((MaterialCardView) card).setStrokeWidth(0);
-            ((MaterialCardView) card).setRadius(activity.dp(24));
-        }
+    private static MaterialCardView buildHeaderActionButton(MainActivity activity, int iconRes,
+            String contentDescription, int iconPaddingDp, Runnable onClick) {
+        MaterialCardView card = new MaterialCardView(activity);
+        card.setCardElevation(0);
+        card.setStrokeWidth(0);
+        card.setRadius(activity.dp(20));
+        card.setCardBackgroundColor(activity.surfaceStrongColor());
+        ImageView icon = new ImageView(activity);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(activity.primaryColor());
+        icon.setContentDescription(contentDescription);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        int pad = activity.dp(iconPaddingDp);
+        icon.setPadding(pad, pad, pad, pad);
+        card.addView(icon, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        activity.setTapClickListener(card, v -> onClick.run());
         return card;
+    }
+
+    public static BottomSheetDialog createQuickRestartSheet(MainActivity activity, LinearLayout content) {
+        BottomSheetDialog dialog = new BottomSheetDialog(activity);
+
+        LinearLayout sheet = new LinearLayout(activity);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable sheetBg = new GradientDrawable();
+        sheetBg.setColor(activity.backgroundColor());
+        float topRadius = activity.dp(28);
+        sheetBg.setCornerRadii(new float[]{
+                topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f
+        });
+        sheet.setBackground(sheetBg);
+        int sheetHorizontalPad = activity.dp(16);
+        int sheetTopPad = activity.dp(10);
+        int sheetBottomPad = activity.dp(24);
+        sheet.setPadding(sheetHorizontalPad, sheetTopPad, sheetHorizontalPad, sheetBottomPad);
+        ViewCompat.setOnApplyWindowInsetsListener(sheet, (v, insets) -> {
+            Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            v.setPadding(sheetHorizontalPad, sheetTopPad, sheetHorizontalPad, sheetBottomPad + nav.bottom);
+            return insets;
+        });
+
+        View handle = new View(activity);
+        handle.setBackground(activity.roundRect(
+                ColorUtils.setAlphaComponent(activity.subtextColor(), 90), 2));
+        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(
+                activity.dp(36), activity.dp(4));
+        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+        handleLp.bottomMargin = activity.dp(14);
+        sheet.addView(handle, handleLp);
+
+        LinearLayout headerRow = new LinearLayout(activity);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.setPadding(activity.dp(4), 0, activity.dp(4), activity.dp(12));
+
+        LinearLayout titleCol = new LinearLayout(activity);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(activity, I18n.get(R.string.core_home_quick_restart_title),
+                18, activity.textColor());
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        titleCol.addView(title, PageViewUtils.matchWrap());
+
+        TextView subtitle = text(activity, I18n.get(R.string.core_home_quick_restart_summary),
+                12, activity.subtextColor());
+        titleCol.addView(subtitle, PageViewUtils.matchWrapWithTop(activity, 2));
+
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMarginEnd(activity.dp(8));
+        headerRow.addView(titleCol, titleLp);
+
+        MaterialCardView refreshBtn = buildHeaderActionButton(activity, R.drawable.ic_refresh_24px,
+                I18n.get(R.string.core_home_scope_reload_title), 8, activity::refreshRestartScope);
+        refreshBtn.setRadius(activity.dp(18));
+        headerRow.addView(refreshBtn, new LinearLayout.LayoutParams(activity.dp(36), activity.dp(36)));
+        sheet.addView(headerRow, PageViewUtils.matchWrap());
+
+        NestedScrollView scroll = new NestedScrollView(activity);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        MaterialCardView listCard = new MaterialCardView(activity);
+        listCard.setCardElevation(0);
+        listCard.setStrokeWidth(0);
+        listCard.setRadius(activity.dp(24));
+        listCard.setCardBackgroundColor(activity.surfaceSoftColor());
+        listCard.setContentPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(12));
+        listCard.addView(content, PageViewUtils.matchWrap());
+        scroll.addView(listCard, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        sheet.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        dialog.setContentView(sheet);
+        dialog.setOnShowListener(d -> {
+            FrameLayout bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) {
+                bottomSheet.setBackgroundColor(Color.TRANSPARENT);
+                BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(bottomSheet);
+                behavior.setSkipCollapsed(true);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+        });
+        return dialog;
     }
 
     private static View buildModuleToggleCard(MainActivity activity) {
@@ -120,83 +231,194 @@ public final class HomePageController {
         card.setCardElevation(0);
         card.setStrokeWidth(0);
         card.setRadius(activity.dp(24));
-        card.setContentPadding(activity.dp(16), activity.dp(12), activity.dp(16), activity.dp(12));
+        card.setContentPadding(activity.dp(16), activity.dp(14), activity.dp(16), activity.dp(14));
+        card.setContentDescription(I18n.get(R.string.core_home_quick_restart_title));
+        activity.setTapClickListener(card, v -> activity.showQuickRestartSheet());
 
         boolean enabled = SettingsStore.readBoolean(activity.prefs(),
                 SettingsStore.KEY_ENABLED, SettingsStore.DEFAULT_ENABLED);
 
-        LinearLayout container = new LinearLayout(activity);
-        container.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = text(activity, I18n.get(R.string.core_home_module_switch_title), 15,
+        LinearLayout statusArea = new LinearLayout(activity);
+        statusArea.setOrientation(LinearLayout.HORIZONTAL);
+        statusArea.setGravity(Gravity.CENTER_VERTICAL);
+
+        ImageView icon = new ImageView(activity);
+        icon.setImageResource(R.drawable.ic_module_power);
+        icon.setPadding(activity.dp(10), activity.dp(10), activity.dp(10), activity.dp(10));
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        statusArea.addView(icon, new LinearLayout.LayoutParams(activity.dp(44), activity.dp(44)));
+
+        LinearLayout texts = new LinearLayout(activity);
+        texts.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout titleRow = new LinearLayout(activity);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = text(activity, I18n.get(R.string.core_home_module_switch_title), 16,
                 enabled ? activity.primaryDeepColor() : activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        container.addView(title, PageViewUtils.matchWrap());
+        titleRow.addView(title, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout controlRow = new LinearLayout(activity);
-        controlRow.setGravity(Gravity.CENTER_VERTICAL);
-        controlRow.setOrientation(LinearLayout.HORIZONTAL);
+        ImageView chevron = new ImageView(activity);
+        chevron.setImageResource(R.drawable.ic_settings_chevron);
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(
+                activity.dp(16), activity.dp(16));
+        chevronLp.setMarginStart(activity.dp(2));
+        titleRow.addView(chevron, chevronLp);
+
+        texts.addView(titleRow, PageViewUtils.matchWrap());
 
         TextView status = text(activity,
-                I18n.get(enabled ? R.string.core_state_enabled : R.string.core_state_disabled), 13,
-                enabled ? activity.primaryDeepColor() : activity.subtextColor());
-        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                I18n.get(enabled ? R.string.core_home_module_status_checking
+                        : R.string.core_home_module_status_disabled),
+                12, enabled ? activity.primaryDeepColor() : activity.subtextColor());
+        status.setMaxLines(2);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        texts.addView(status, PageViewUtils.matchWrapWithTop(activity, 3));
+
+        LinearLayout.LayoutParams textsLp = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        statusLp.setMarginEnd(activity.dp(6));
-        controlRow.addView(status, statusLp);
+        textsLp.setMarginStart(activity.dp(14));
+        textsLp.setMarginEnd(activity.dp(8));
+        statusArea.addView(texts, textsLp);
+
+        LinearLayout.LayoutParams statusAreaLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        statusAreaLp.setMarginEnd(activity.dp(8));
+        row.addView(statusArea, statusAreaLp);
 
         MaterialSwitch toggle = new MaterialSwitch(activity);
         activity.styleSwitch(toggle);
         toggle.setChecked(enabled);
         toggle.setContentDescription(I18n.get(R.string.core_home_module_switch_title));
-        controlRow.addView(toggle, new LinearLayout.LayoutParams(
+        row.addView(toggle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        container.addView(controlRow, PageViewUtils.matchWrapWithTop(activity, 4));
-        TextView restartHint = text(activity, I18n.get(R.string.core_home_module_switch_hint),
-                12, activity.subtextColor());
-        container.addView(restartHint, PageViewUtils.matchWrapWithTop(activity, 4));
-        card.addView(container, PageViewUtils.matchWrap());
+        card.addView(row, PageViewUtils.matchWrap());
 
-        applyModuleToggleVisuals(activity, card, title, status, enabled, false);
+        HomeModuleCardViews views = new HomeModuleCardViews(card, icon, title, chevron, status, toggle);
+        card.setTag(views);
+        applyModuleToggleVisuals(activity, views, enabled, false);
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (buttonView.isPressed()) {
                 activity.performTapHaptic(buttonView);
             }
             activity.putBooleanSetting(SettingsStore.KEY_ENABLED, isChecked);
-            applyModuleToggleVisuals(activity, card, title, status, isChecked, true);
+            applyModuleToggleVisuals(activity, views, isChecked, true);
+            activity.updateHomeModuleStatusView();
             activity.refreshModuleStatus();
             activity.showToast(I18n.get(R.string.core_home_module_switch_saved_toast));
         });
-        activity.setTapClickListener(card, v -> toggle.setChecked(!toggle.isChecked()));
         return card;
     }
 
-    private static void applyModuleToggleVisuals(MainActivity activity, MaterialCardView card,
-            TextView title, TextView status, boolean enabled, boolean animate) {
+    public static void renderHomeModuleStatus(MainActivity activity, View card,
+            Set<String> enabledScope, ModuleStatusReader.Snapshot snapshot, boolean scopeLoaded) {
+        if (card == null || !(card.getTag() instanceof HomeModuleCardViews views)) {
+            return;
+        }
+        boolean enabled = views.toggle.isChecked();
+        if (!enabled) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_disabled));
+            return;
+        }
+        if (!scopeLoaded) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_checking));
+            return;
+        }
+        if (enabledScope == null) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_scope_unavailable));
+            return;
+        }
+        if (enabledScope.isEmpty()) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_scope_empty));
+            return;
+        }
+        if (snapshot == null) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_checking));
+            return;
+        }
+        Set<String> normalizedScope = new HashSet<>();
+        for (String pkg : enabledScope) {
+            if (pkg == null || pkg.isEmpty()) continue;
+            normalizedScope.add("system".equals(pkg) ? "android" : pkg);
+        }
+        Set<String> activeScopes = new HashSet<>();
+        for (ModuleStatusReader.RunningProcess process : snapshot.runningProcesses()) {
+            if (process.isAlive() && normalizedScope.contains(process.packageName())) {
+                activeScopes.add(process.packageName());
+            }
+        }
+        int total = normalizedScope.size();
+        int active = activeScopes.size();
+        int pending = snapshot.pendingPoints();
+        if (pending > 0) {
+            views.status.setText(I18n.get(R.string.core_home_module_status_scope_pending_fmt,
+                    active, total, pending));
+        } else {
+            views.status.setText(I18n.get(R.string.core_home_module_status_scope_active_fmt,
+                    active, total));
+        }
+    }
+
+    private static void applyModuleToggleVisuals(MainActivity activity, HomeModuleCardViews views,
+            boolean enabled, boolean animate) {
         int targetBg = enabled ? activity.primaryContainerColor() : activity.surfaceSoftColor();
-        card.setCardBackgroundColor(targetBg);
-        card.setStrokeWidth(0);
+        views.card.setCardBackgroundColor(targetBg);
+        views.card.setStrokeWidth(0);
 
         if (enabled) {
-            title.setTextColor(activity.primaryDeepColor());
-            status.setText(I18n.get(R.string.core_state_enabled));
-            status.setTextColor(activity.primaryDeepColor());
-            status.setAlpha(0.8f);
+            views.icon.setColorFilter(activity.primaryDeepColor());
+            views.icon.setBackground(activity.roundRect(
+                    ColorUtils.setAlphaComponent(activity.primaryDeepColor(), 24), 14));
+            views.title.setTextColor(activity.primaryDeepColor());
+            views.chevron.setColorFilter(activity.primaryDeepColor());
+            views.chevron.setAlpha(0.55f);
+            views.status.setTextColor(activity.primaryDeepColor());
+            views.status.setAlpha(0.8f);
         } else {
-            title.setTextColor(activity.textColor());
-            status.setText(I18n.get(R.string.core_state_disabled));
-            status.setTextColor(activity.subtextColor());
-            status.setAlpha(1.0f);
+            views.icon.setColorFilter(activity.subtextColor());
+            views.icon.setBackground(activity.roundRect(activity.surfaceStrongColor(), 14));
+            views.title.setTextColor(activity.textColor());
+            views.chevron.setColorFilter(activity.subtextColor());
+            views.chevron.setAlpha(0.5f);
+            views.status.setTextColor(activity.subtextColor());
+            views.status.setAlpha(1.0f);
         }
 
         if (animate) {
             int prevBg = enabled ? activity.surfaceSoftColor() : activity.primaryContainerColor();
             ValueAnimator animator = ValueAnimator.ofObject(new ArgbEvaluator(), prevBg, targetBg);
             animator.setDuration(220L);
-            animator.addUpdateListener(value -> card.setCardBackgroundColor((Integer) value.getAnimatedValue()));
+            animator.addUpdateListener(value -> views.card.setCardBackgroundColor((Integer) value.getAnimatedValue()));
             animator.start();
+        }
+    }
+
+    private static final class HomeModuleCardViews {
+        final MaterialCardView card;
+        final ImageView icon;
+        final TextView title;
+        final ImageView chevron;
+        final TextView status;
+        final MaterialSwitch toggle;
+
+        HomeModuleCardViews(MaterialCardView card, ImageView icon, TextView title,
+                ImageView chevron, TextView status, MaterialSwitch toggle) {
+            this.card = card;
+            this.icon = icon;
+            this.title = title;
+            this.chevron = chevron;
+            this.status = status;
+            this.toggle = toggle;
         }
     }
 

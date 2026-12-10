@@ -37,6 +37,7 @@ import com.example.flymestatusbarsizer.util.ReleaseUpdateChecker;
 
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -206,12 +207,15 @@ public class MainActivity extends AppCompatActivity {
     private EditText homeSearchInput;
     private Runnable closeHomeSearch;
     private LinearLayout restartCardContent;
+    private BottomSheetDialog quickRestartSheet;
+    private View homeModuleCard;
     private View moduleStatusCard;
     private Consumer<ModuleStatusReader.Snapshot> moduleStatusDetailsRenderer;
     private ModuleStatusReader.Snapshot latestModuleStatus;
     private final Handler scopeHandler = new Handler(Looper.getMainLooper());
     private final Runnable scopeServiceListener = () -> scopeHandler.post(this::refreshRestartScope);
     private boolean scopeRefreshActive;
+    private boolean scopeLoaded;
     private int scopeRefreshGeneration;
     private Set<String> latestEnabledScope;
     private int moduleStatusGeneration;
@@ -423,6 +427,11 @@ public class MainActivity extends AppCompatActivity {
         RemoteSettingsSync.removeServiceListener(scopeServiceListener);
         clearSearchHighlight();
         unregisterSystemBackCallback();
+        if (quickRestartSheet != null) {
+            quickRestartSheet.dismiss();
+            quickRestartSheet = null;
+        }
+        restartCardContent = null;
         if (sideGestureZoneOverlay != null) sideGestureZoneOverlay.close(false);
         super.onDestroy();
     }
@@ -621,7 +630,7 @@ public class MainActivity extends AppCompatActivity {
         Consumer<Boolean> setSearchExpanded = expanded -> {
             homeSearchExpanded = expanded;
             card.setVisibility(expanded ? View.VISIBLE : View.GONE);
-            searchButton.setBackground(roundRect(expanded ? colorPrimaryContainer : colorSurfaceStrong, 24));
+            searchButton.setBackground(roundRect(expanded ? colorPrimaryContainer : colorSurfaceStrong, 20));
             searchButton.setColorFilter(expanded ? colorPrimaryDeep : colorPrimary);
             searchButton.setContentDescription(I18n.get(
                     expanded ? R.string.core_search_collapse_cd : R.string.core_search_settings_cd));
@@ -3637,6 +3646,43 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    public void bindHomeModuleCard(View card) {
+        homeModuleCard = card;
+        updateHomeModuleStatusView();
+    }
+
+    public void updateHomeModuleStatusView() {
+        HomePageController.renderHomeModuleStatus(this, homeModuleCard,
+                latestEnabledScope, latestModuleStatus, scopeLoaded);
+    }
+
+    public void showQuickRestartSheet() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (quickRestartSheet != null && quickRestartSheet.isShowing()) {
+            return;
+        }
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        restartCardContent = content;
+        BottomSheetDialog dialog = HomePageController.createQuickRestartSheet(this, content);
+        quickRestartSheet = dialog;
+        dialog.setOnDismissListener(d -> {
+            if (quickRestartSheet == dialog) {
+                quickRestartSheet = null;
+                restartCardContent = null;
+            }
+        });
+        if (scopeLoaded && latestEnabledScope != null) {
+            HomePageController.renderRestartTargets(this, content, latestEnabledScope, false);
+        } else {
+            HomePageController.renderRestartTargets(this, content, null, true);
+            refreshRestartScope();
+        }
+        dialog.show();
+    }
+
     public void bindModuleStatusCard(View card) {
         moduleStatusCard = card;
     }
@@ -3651,11 +3697,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void refreshRestartScope() {
-        if (!scopeRefreshActive || restartCardContent == null) {
+        if (!scopeRefreshActive) {
             return;
         }
         int generation = ++scopeRefreshGeneration;
-        HomePageController.renderRestartTargets(this, restartCardContent, null, true);
+        if (restartCardContent != null) {
+            HomePageController.renderRestartTargets(this, restartCardContent, null, true);
+        }
         new Thread(() -> {
             Set<String> scope = RemoteSettingsSync.readEnabledScope();
             scopeHandler.post(() -> {
@@ -3663,7 +3711,11 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 latestEnabledScope = scope;
-                HomePageController.renderRestartTargets(this, restartCardContent, scope, false);
+                scopeLoaded = true;
+                if (restartCardContent != null) {
+                    HomePageController.renderRestartTargets(this, restartCardContent, scope, false);
+                }
+                updateHomeModuleStatusView();
                 requestModuleStatus(scope);
                 if (refreshSearchResults != null) refreshSearchResults.run();
             });
@@ -3679,7 +3731,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestModuleStatus(Set<String> scope) {
-        if (!scopeRefreshActive || !displaysModuleStatus(currentPage) || moduleStatusCard == null) {
+        if (!scopeRefreshActive || !displaysModuleStatus(currentPage)
+                || (moduleStatusCard == null && homeModuleCard == null)) {
             return;
         }
         cancelModuleStatusRefresh();
@@ -3687,8 +3740,11 @@ public class MainActivity extends AppCompatActivity {
         ModuleStatusReader.request(this, scope, snapshot -> {
             if (generation != moduleStatusGeneration) return;
             latestModuleStatus = snapshot;
-            AdvancedDebugPageController.renderModuleStatus(this, moduleStatusCard,
-                    snapshot.installed(), snapshot.pendingPoints());
+            if (moduleStatusCard != null) {
+                AdvancedDebugPageController.renderModuleStatus(this, moduleStatusCard,
+                        snapshot.installed(), snapshot.pendingPoints());
+            }
+            updateHomeModuleStatusView();
             if (currentPage == Page.MODULE_STATUS) {
                 moduleStatusDetailsRenderer.accept(snapshot);
             }
@@ -3699,7 +3755,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static boolean displaysModuleStatus(Page page) {
-        return page == Page.ADVANCED_DEBUG || page == Page.MODULE_STATUS;
+        return page == Page.HOME || page == Page.ADVANCED_DEBUG || page == Page.MODULE_STATUS;
     }
 
     private void cancelModuleStatusRefresh() {

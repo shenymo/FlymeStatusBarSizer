@@ -13,7 +13,6 @@ import android.os.Process;
 import android.os.ResultReceiver;
 import android.util.Log;
 
-import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
@@ -122,9 +121,6 @@ public final class HookStatusReporter {
             IntentFilter filter = new IntentFilter(ModuleStatusReader.ACTION);
             BroadcastReceiver receiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context context, Intent intent) {
-                    if (!BuildConfig.BUILD_DATE.equals(intent.getStringExtra(ModuleStatusReader.VERSION))) {
-                        return;
-                    }
                     ResultReceiver reply = intent.getParcelableExtra(ModuleStatusReader.REPLY);
                     if (reply == null) return;
                     reply.send(0, snapshot(context.getPackageName()));

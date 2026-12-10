@@ -32,6 +32,7 @@ public final class ModuleStatusReader {
     static final String PERMISSION = BuildConfig.APPLICATION_ID + ".permission.QUERY_HOOK_STATUS";
     static final String REPLY = "reply";
     static final String VERSION = "version";
+    private static final String LEGACY_VERSION = "legacy_version";
     static final String POINTS = "points";
     static final String PROCESS = "process";
     static final String OWNER = "owner";
@@ -67,24 +68,42 @@ public final class ModuleStatusReader {
         }
 
         Reports reports = new Reports(main);
+        String storedVersion = history.getString(VERSION, null);
+        String legacyVersion = history.getString(LEGACY_VERSION, null);
+        if (storedVersion != null && !BuildConfig.BUILD_DATE.equals(storedVersion)) {
+            legacyVersion = storedVersion;
+        }
         Intent request = new Intent(ACTION)
                 .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY | Intent.FLAG_RECEIVER_FOREGROUND)
                 .putExtra(VERSION, BuildConfig.BUILD_DATE)
                 .putExtra(REPLY, reports);
+        Intent legacyRequest = (legacyVersion != null && !BuildConfig.BUILD_DATE.equals(legacyVersion))
+                ? new Intent(ACTION)
+                        .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY | Intent.FLAG_RECEIVER_FOREGROUND)
+                        .putExtra(VERSION, legacyVersion)
+                        .putExtra(REPLY, reports)
+                : null;
         Bundle options = Build.VERSION.SDK_INT >= 34
                 ? BroadcastOptions.makeBasic().setDeferralPolicy(BroadcastOptions.DEFERRAL_POLICY_NONE).toBundle()
                 : null;
         Set<String> targets = new HashSet<>(scope);
         if (targets.remove("system")) targets.add("android");
         for (String target : targets) {
-            request.setPackage(target);
-            if (options != null) {
-                context.sendBroadcast(request, null, options);
-            } else {
-                context.sendBroadcast(request);
+            sendQueryBroadcast(context, request, target, options);
+            if (legacyRequest != null) {
+                sendQueryBroadcast(context, legacyRequest, target, options);
             }
         }
         main.postDelayed(() -> callback.accept(collect(history, reports.finish())), 1500);
+    }
+
+    private static void sendQueryBroadcast(Context context, Intent request, String target, Bundle options) {
+        request.setPackage(target);
+        if (options != null) {
+            context.sendBroadcast(request, null, options);
+        } else {
+            context.sendBroadcast(request);
+        }
     }
 
     private static Snapshot collect(SharedPreferences history, Map<IBinder, Report> reports) {
@@ -115,7 +134,16 @@ public final class ModuleStatusReader {
             installedGroups.computeIfAbsent(HookCategory.OTHER, k -> new TreeSet<>()).addAll(ungrouped);
         }
         SharedPreferences.Editor editor = history.edit();
-        if (!sameVersion) editor.clear().putString(VERSION, BuildConfig.BUILD_DATE);
+        if (!sameVersion) {
+            String previousVersion = history.getString(VERSION, null);
+            String existingLegacy = history.getString(LEGACY_VERSION, null);
+            editor.clear().putString(VERSION, BuildConfig.BUILD_DATE);
+            String keepLegacy = (previousVersion != null && !BuildConfig.BUILD_DATE.equals(previousVersion))
+                    ? previousVersion : existingLegacy;
+            if (keepLegacy != null && !BuildConfig.BUILD_DATE.equals(keepLegacy)) {
+                editor.putString(LEGACY_VERSION, keepLegacy);
+            }
+        }
         groupHistory.forEach((key, points) -> {
             if (points.size() != historyPoints(history, sameVersion, key).size()) {
                 editor.putStringSet(key, points);

@@ -141,6 +141,13 @@
     <string name="core_home_module_switch_hint">Takes effect after rebooting device</string>
     <string name="core_home_module_switch_saved_toast">Saved. Reboot device to apply changes</string>
     <string name="core_home_module_switch_title">Master Module Switch</string>
+    <string name="core_home_module_status_checking">Enabled · Checking module status…</string>
+    <string name="core_home_module_status_disabled">Disabled · Takes effect after rebooting</string>
+    <string name="core_home_module_status_open_cd">View module status</string>
+    <string name="core_home_module_status_scope_active_fmt">Enabled · %1$d/%2$d scopes active</string>
+    <string name="core_home_module_status_scope_empty">Enabled · No scope selected</string>
+    <string name="core_home_module_status_scope_pending_fmt">Enabled · %1$d/%2$d scopes active · %3$d pending</string>
+    <string name="core_home_module_status_scope_unavailable">Enabled · Takes effect after rebooting</string>
     <string name="core_home_quick_restart_summary">Restart target apps after changing settings to apply updates</string>
     <string name="core_home_quick_restart_title">Quick Restart</string>
     <string name="core_home_restart_all_summary">Restart all apps listed below in order, ending with Home Launcher and SystemUI. Shows results when done.</string>
