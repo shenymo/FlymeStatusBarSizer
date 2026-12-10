@@ -36,8 +36,12 @@ public final class OneStepRecentTasks {
         runningTasks = manager.getMethod("getTasks", int.class, boolean.class);
     }
 
+    public int currentUserId() throws ReflectiveOperationException {
+        return ((Number) currentUser.invoke(wrapper)).intValue();
+    }
+
     public List<RecentTaskCard> currentUserRecentTasks() throws ReflectiveOperationException {
-        int userId = ((Number) currentUser.invoke(wrapper)).intValue();
+        int userId = currentUserId();
         List<RecentTaskCard> cards = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
         addRecentTasks(cards, seen, userId, false);
@@ -45,7 +49,7 @@ public final class OneStepRecentTasks {
     }
 
     public List<RecentTaskCard> secondaryTasks(List<RecentTaskCard> existing) throws ReflectiveOperationException {
-        int userId = ((Number) currentUser.invoke(wrapper)).intValue();
+        int userId = currentUserId();
         List<RecentTaskCard> cards = new ArrayList<>();
         HashSet<Long> seen = new HashSet<>();
         for (RecentTaskCard card : existing) {
@@ -83,7 +87,7 @@ public final class OneStepRecentTasks {
         Object result = runningTasks.invoke(taskManager, RUNNING_TASK_LIMIT, false);
         if (!(result instanceof List)) return;
         for (Object info : (List<?>) result) {
-            addCandidate(cards, seen, candidate(info, -1, true));
+            addCandidate(cards, seen, runningCandidate(info));
         }
     }
 
@@ -106,6 +110,10 @@ public final class OneStepRecentTasks {
 
     public static RecentTaskCard candidate(Object info, int userId) {
         return candidate(info, userId, false);
+    }
+
+    public static RecentTaskCard runningCandidate(Object info) {
+        return candidate(info, -1, true);
     }
 
     private static RecentTaskCard candidate(Object info, int userId, boolean running) {

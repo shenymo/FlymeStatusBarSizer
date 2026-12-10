@@ -167,6 +167,7 @@ public final class OneStepTaskAccess {
     public List<RecentTaskCard> secondaryTasks(List<RecentTaskCard> existing) throws ReflectiveOperationException {
         return recent.secondaryTasks(existing);
     }
+    public int currentUserId() throws ReflectiveOperationException { return recent.currentUserId(); }
     List<RecentTaskCard> candidates() throws ReflectiveOperationException { return recent.recentTasks(); }
 
     Object recentTaskInfo(RecentTaskCard card) throws ReflectiveOperationException { return recent.taskInfo(card); }
@@ -184,17 +185,22 @@ public final class OneStepTaskAccess {
         // Resume dormant recents behind the opaque host. Shell moves the task above
         // the host only after setting up its TaskView and translucent multiwindow state.
         OneStepReflection.call(options, "setAvoidMoveToFront");
+        startFromRecents(requested, options);
+    }
+
+    public void switchToTask(RecentTaskCard task) throws ReflectiveOperationException {
+        startFromRecents(task, ActivityOptions.makeCustomAnimation(context, 0, 0));
+    }
+
+    private void startFromRecents(RecentTaskCard requested, ActivityOptions options)
+            throws ReflectiveOperationException {
         Object result = launch.invoke(service, requested.taskId, options.toBundle());
         if (!(result instanceof Number) || ((Number) result).intValue() < 0) {
             throw new IllegalStateException("Cannot resume recent task");
         }
     }
 
-    public void openMiniWindow(RecentTaskCard requested) throws ReflectiveOperationException {
-        RecentTaskCard current = findCandidate(requested);
-        if (current == null || !(current.token instanceof IBinder)) {
-            throw new IllegalStateException("Selected task no longer exists");
-        }
+    public void openMiniWindow(RecentTaskCard current) throws ReflectiveOperationException {
         int previousFocusedTaskId = defaultFocusedTaskId();
         FlymeMiniWindowLauncher.startTaskInMiniWindow(
                 context, service, launch, current.taskId, current.component.getPackageName());

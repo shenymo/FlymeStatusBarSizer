@@ -130,10 +130,11 @@ public final class RecentTaskSwitcher {
 
     public static SideGestureActions.Action action(Context context) {
         return new SideGestureActions.Action() {
+            private final MiniWindowTaskHistory miniWindows = new MiniWindowTaskHistory(context, WORKER);
             private Popup popup;
 
             @Override public void prepare() {
-                if (popup == null) popup = new Popup(context);
+                if (popup == null) popup = new Popup(context, miniWindows);
                 popup.prepare();
             }
 
@@ -152,7 +153,7 @@ public final class RecentTaskSwitcher {
 
             @Override public void execute(boolean fromLeft, float anchorY, Runnable onSuccess) {
                 if (isReady()) {
-                    if (popup == null) popup = new Popup(context);
+                    if (popup == null) popup = new Popup(context, miniWindows);
                     popup.show(fromLeft, anchorY);
                     if (onSuccess != null) onSuccess.run();
                 }
@@ -166,6 +167,7 @@ public final class RecentTaskSwitcher {
         private static final int TASK_CONTENT_HEIGHT_DP = 29;
         private static final int TASK_ICON_DP = 16;
         private final Context context;
+        private final MiniWindowTaskHistory miniWindows;
         private boolean fromLeft;
         private float anchorY;
         private boolean darkMode;
@@ -201,8 +203,9 @@ public final class RecentTaskSwitcher {
         private final Map<Integer, Drawable.ConstantState> moduleIconStates = new HashMap<>();
         private final TaskAdapter adapter = new TaskAdapter();
 
-        Popup(Context context) {
+        Popup(Context context, MiniWindowTaskHistory miniWindows) {
             this.context = context;
+            this.miniWindows = miniWindows;
             FlymeRecentLockState.migrateLegacy(context);
             lockedApps = FlymeRecentLockState.read(context);
             lockObserver = new ContentObserver(MAIN) {
@@ -355,6 +358,7 @@ public final class RecentTaskSwitcher {
                             Settings.System.getUriFor(FlymeRecentLockState.SETTING), false, lockObserver);
                     context.registerReceiver(configurationReceiver,
                             new IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED));
+                    WORKER.execute(miniWindows::start);
                     return true;
                 } catch (Throwable error) {
                     lastError = error;
@@ -485,9 +489,7 @@ public final class RecentTaskSwitcher {
                 List<RecentTaskCard> cards;
                 List<AppMetadata> metadataList;
                 try {
-                    OneStepTaskAccess access = getTaskAccess(context);
-                    cards = access.currentUserRecentTasks();
-                    cards.addAll(access.secondaryTasks(cards));
+                    cards = switcherTasks(getTaskAccess(context));
                     metadataList = new ArrayList<>(cards.size());
                     for (int i = 0; i < cards.size(); i++) {
                         AppMetadata metadata = null;
@@ -522,6 +524,13 @@ public final class RecentTaskSwitcher {
                     }
                 });
             });
+        }
+
+        private List<RecentTaskCard> switcherTasks(OneStepTaskAccess access) throws ReflectiveOperationException {
+            List<RecentTaskCard> cards = access.currentUserRecentTasks();
+            cards.addAll(access.secondaryTasks(cards));
+            miniWindows.appendTo(cards, access.currentUserId());
+            return cards;
         }
 
         private void applyPendingUpdatesOnIdle() {
@@ -1034,7 +1043,7 @@ public final class RecentTaskSwitcher {
             button.setEnabled(false);
             WORKER.execute(() -> {
                 try {
-                    getTaskAccess(context).openMiniWindow(card);
+                    launchTask(card, true);
                     MAIN.post(() -> { if (isCurrent()) close(); });
                 } catch (Exception ignored) {
                     MAIN.post(() -> {
@@ -1050,9 +1059,33 @@ public final class RecentTaskSwitcher {
             if (closingAll || pendingTaskRemoval != null) return;
             close();
             WORKER.execute(() -> {
-                try { getTaskAccess(context).activate(card); }
-                catch (Exception ignored) { }
+                try {
+                    launchTask(card, false);
+                } catch (Exception error) {
+                    Log.w(TAG, "Cannot open task=" + card.taskId, error);
+                    MAIN.post(() -> Toast.makeText(context, I18n.get(context, R.string.hk_ws_cannot_open_app),
+                            Toast.LENGTH_SHORT).show());
+                }
             });
+        }
+
+        private void launchTask(RecentTaskCard requested, boolean miniWindow) throws ReflectiveOperationException {
+            OneStepTaskAccess access = getTaskAccess(context);
+            RecentTaskCard target = null;
+            for (RecentTaskCard card : switcherTasks(access)) {
+                if (card.sameTask(requested)) {
+                    target = card;
+                    break;
+                }
+                if ((requested.taskId < 0 || card.taskId < 0)
+                        && FlymeRecentLockState.key(card).equals(FlymeRecentLockState.key(requested))) {
+                    target = card;
+                }
+            }
+            if (target == null) throw new IllegalStateException("Selected task no longer exists");
+            if (target.taskId < 0) miniWindows.reopen(target, miniWindow);
+            else if (miniWindow) access.openMiniWindow(target);
+            else access.switchToTask(target);
         }
 
         private void removeTask(RecentTaskCard card, View row) {
@@ -1090,7 +1123,8 @@ public final class RecentTaskSwitcher {
                 boolean failed;
                 boolean needsReload = false;
                 try {
-                    getTaskAccess(context).remove(card);
+                    if (card.taskId >= 0) getTaskAccess(context).remove(card);
+                    miniWindows.forget(card);
                     failed = false;
                 } catch (Exception error) {
                     Log.w(TAG, "Cannot close task=" + card.taskId + " package=" + card.lockPackageName, error);
@@ -1153,12 +1187,7 @@ public final class RecentTaskSwitcher {
 
 
         private boolean taskStillPresent(RecentTaskCard removed) throws ReflectiveOperationException {
-            OneStepTaskAccess access = getTaskAccess(context);
-            List<RecentTaskCard> recent = access.currentUserRecentTasks();
-            for (RecentTaskCard card : recent) {
-                if (card.sameTask(removed)) return true;
-            }
-            for (RecentTaskCard card : access.secondaryTasks(recent)) {
+            for (RecentTaskCard card : switcherTasks(getTaskAccess(context))) {
                 if (card.sameTask(removed)) return true;
             }
             return false;
@@ -1176,6 +1205,8 @@ public final class RecentTaskSwitcher {
                 boolean failed;
                 try {
                     TaskProcessStopper.clearAll(context);
+                    miniWindows.clearUnlocked(getTaskAccess(context).currentUserId(),
+                            FlymeRecentLockState.read(context));
                     failed = false;
                 } catch (Exception error) {
                     Log.w(TAG, "Cannot clear tasks through Launcher", error);
@@ -1253,6 +1284,7 @@ public final class RecentTaskSwitcher {
 
         private void release() {
             closeImmediately();
+            WORKER.execute(miniWindows::stop);
             taskLoadId++;
             loading = false;
             panelBlur.stop();
