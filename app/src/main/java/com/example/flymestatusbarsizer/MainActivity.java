@@ -11,14 +11,12 @@ import com.example.flymestatusbarsizer.feature.ime.ImeToolbarEditor;
 import com.example.flymestatusbarsizer.feature.launcher.organizer.LauncherOrganizerPage;
 import com.example.flymestatusbarsizer.feature.launcher.organizer.LauncherUsageSortPage;
 import com.example.flymestatusbarsizer.feature.onemind.OneMindHookPointDetector;
-import com.example.flymestatusbarsizer.status.ModuleStatusReader;
 import com.example.flymestatusbarsizer.ui.AboutPageController;
 import com.example.flymestatusbarsizer.ui.AdvancedDebugPageController;
 import com.example.flymestatusbarsizer.ui.ConfigFeatureSelectionDialog;
 import com.example.flymestatusbarsizer.ui.HomePageController;
 import com.example.flymestatusbarsizer.ui.IconsBatteryPageController;
 import com.example.flymestatusbarsizer.ui.LauncherStackParamsPageController;
-import com.example.flymestatusbarsizer.ui.ModuleStatusPageController;
 import com.example.flymestatusbarsizer.ui.NotificationArchivePageController;
 import com.example.flymestatusbarsizer.ui.NotificationArchiveExportPageController;
 import com.example.flymestatusbarsizer.ui.PageViewUtils;
@@ -143,8 +141,6 @@ public class MainActivity extends AppCompatActivity {
     private static final String CARLINK_APP_MANAGER =
             "com.upuphone.carlink.settings.activity.AppManaActivity";
     private static final long SYSTEM_UI_RESTART_DELAY_MS = 600L;
-    private static final long MODULE_STATUS_REFRESH_INTERVAL_MS = 10_000L;
-    private static final long MODULE_STATUS_POST_RESTART_DELAY_MS = 2_000L;
     private static final String GITHUB_URL = "https://github.com/shenymo/FlymeStatusBarSizer";
     private static final String QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1&authKey=WuaHYIEHdI6Y%2Fvn7SvcFMtyuUX%2Bwp%2FMedY0eMgPLq9Bbrz%2FPMRsiIgDttNOMbPWW&busi_data=eyJncm91cENvZGUiOiIxMTAyMTM4MzgxIiwidG9rZW4iOiJIb1hmV2xvaVUxWFk2YjAyOXl5MmIwelljU3A5bFRYejQrb3JtUlJwOXRMK1BLU3pnWWRaSG9VdHZ4M3Fld2xqIiwidWluIjoiMjI4OTU3MTk5MCJ9&data=O3ClX619ry0x93elARpxRoHiwSavPU_N00zhT1jj5d_rR0feICi-g7gudqIpU6sbrKtr1_CCPBpNQ-APojGliw&svctype=4&tempid=h5_group_info";
     private static final String QQ_GROUP_NUMBER = "1102138381";
@@ -208,20 +204,13 @@ public class MainActivity extends AppCompatActivity {
     private Runnable closeHomeSearch;
     private LinearLayout restartCardContent;
     private BottomSheetDialog quickRestartSheet;
-    private View homeModuleCard;
-    private View moduleStatusCard;
-    private Consumer<ModuleStatusReader.Snapshot> moduleStatusDetailsRenderer;
-    private ModuleStatusReader.Snapshot latestModuleStatus;
     private final Handler scopeHandler = new Handler(Looper.getMainLooper());
     private final Runnable scopeServiceListener = () -> scopeHandler.post(this::refreshRestartScope);
     private boolean scopeRefreshActive;
     private boolean scopeLoaded;
     private int scopeRefreshGeneration;
     private Set<String> latestEnabledScope;
-    private int moduleStatusGeneration;
-    private final Runnable moduleStatusRefreshRunnable = () -> requestModuleStatus(latestEnabledScope);
     private boolean batchRestartRunning;
-    private boolean moduleProcessRestartRunning;
     private final ClockExpressionEditor clockExpressionEditor = new ClockExpressionEditor(this);
     private final ClockDetailActionGridEditor clockDetailActionGridEditor =
             new ClockDetailActionGridEditor(this);
@@ -239,7 +228,6 @@ public class MainActivity extends AppCompatActivity {
 
     public enum Page {
         HOME(0, 0, 0, false),
-        MODULE_STATUS(R.string.core_page_module_status_title, 0, 0, false),
         ICONS_BATTERY(R.string.core_page_icons_battery_title, R.string.core_page_icons_battery_subtitle, 0, true),
         TIME_NETWORK(R.string.core_page_time_network_title, R.string.core_page_time_network_subtitle, 0, true),
         SYSTEM_APPEARANCE(R.string.core_page_system_appearance_title, R.string.core_page_system_appearance_subtitle, 0, true),
@@ -406,7 +394,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         scopeRefreshActive = false;
         scopeRefreshGeneration++;
-        cancelModuleStatusRefresh();
         RemoteSettingsSync.removeServiceListener(scopeServiceListener);
         super.onPause();
     }
@@ -423,7 +410,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         scopeRefreshActive = false;
         scopeRefreshGeneration++;
-        cancelModuleStatusRefresh();
         RemoteSettingsSync.removeServiceListener(scopeServiceListener);
         clearSearchHighlight();
         unregisterSystemBackCallback();
@@ -493,12 +479,6 @@ public class MainActivity extends AppCompatActivity {
         clearSearchHighlight();
         pageViews.clear();
         registerPage(Page.HOME, R.layout.page_home, HomePageController::bind);
-        registerPage(Page.MODULE_STATUS, R.layout.page_module_status, ModuleStatusPageController::bind);
-        View moduleStatusPage = pageViews.get(Page.MODULE_STATUS);
-        if (moduleStatusPage != null) {
-            addSearchItem(moduleStatusPage, Page.MODULE_STATUS.title(),
-                    I18n.get(R.string.core_search_module_status_keywords));
-        }
         registerPage(Page.ICONS_BATTERY, R.layout.page_icons_battery, IconsBatteryPageController::bind);
         registerPage(Page.TIME_NETWORK, R.layout.page_time_network, TimeNetworkPageController::bind);
         registerPage(Page.SYSTEM_APPEARANCE, R.layout.page_system_appearance,
@@ -931,9 +911,6 @@ public class MainActivity extends AppCompatActivity {
                 entry.getValue().setVisibility(entry.getKey() == page ? View.VISIBLE : View.GONE);
             }
         }
-        if (displaysModuleStatus(previousPage) && !displaysModuleStatus(page)) {
-            cancelModuleStatusRefresh();
-        }
         if (previousPage == Page.HOME && page != Page.HOME) {
             if (homeSearchInput != null) {
                 homeSearchInput.clearFocus();
@@ -943,11 +920,6 @@ public class MainActivity extends AppCompatActivity {
         if (page == Page.HOME) {
             if (refreshSearchResults != null) refreshSearchResults.run();
             refreshRestartScope();
-        } else if (page == Page.ADVANCED_DEBUG) {
-            refreshModuleStatus();
-        } else if (page == Page.MODULE_STATUS) {
-            if (latestModuleStatus != null) moduleStatusDetailsRenderer.accept(latestModuleStatus);
-            refreshModuleStatus();
         } else if (page == Page.NOTIFICATION_ARCHIVE) {
             if (previousPage == Page.HOME) {
                 NotificationArchivePageController.enterFromHome(incomingView);
@@ -3646,16 +3618,6 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    public void bindHomeModuleCard(View card) {
-        homeModuleCard = card;
-        updateHomeModuleStatusView();
-    }
-
-    public void updateHomeModuleStatusView() {
-        HomePageController.renderHomeModuleStatus(this, homeModuleCard,
-                latestEnabledScope, latestModuleStatus, scopeLoaded);
-    }
-
     public void showQuickRestartSheet() {
         if (isFinishing() || isDestroyed()) {
             return;
@@ -3674,26 +3636,16 @@ public class MainActivity extends AppCompatActivity {
                 restartCardContent = null;
             }
         });
-        if (scopeLoaded && latestEnabledScope != null) {
+        if (scopeLoaded) {
             HomePageController.renderRestartTargets(this, content, latestEnabledScope, false);
+            if (latestEnabledScope == null) {
+                refreshRestartScope();
+            }
         } else {
             HomePageController.renderRestartTargets(this, content, null, true);
             refreshRestartScope();
         }
         dialog.show();
-    }
-
-    public void bindModuleStatusCard(View card) {
-        moduleStatusCard = card;
-    }
-
-    public void bindModuleStatusDetails(Consumer<ModuleStatusReader.Snapshot> renderer) {
-        moduleStatusDetailsRenderer = renderer;
-    }
-
-    public void bindRestartCardContent(LinearLayout content) {
-        restartCardContent = content;
-        HomePageController.renderRestartTargets(this, content, null, true);
     }
 
     public void refreshRestartScope() {
@@ -3715,52 +3667,9 @@ public class MainActivity extends AppCompatActivity {
                 if (restartCardContent != null) {
                     HomePageController.renderRestartTargets(this, restartCardContent, scope, false);
                 }
-                updateHomeModuleStatusView();
-                requestModuleStatus(scope);
                 if (refreshSearchResults != null) refreshSearchResults.run();
             });
         }, "module-scope-reader").start();
-    }
-
-    public void refreshModuleStatus() {
-        if (latestEnabledScope != null) {
-            requestModuleStatus(latestEnabledScope);
-        } else {
-            refreshRestartScope();
-        }
-    }
-
-    private void requestModuleStatus(Set<String> scope) {
-        if (!scopeRefreshActive || !displaysModuleStatus(currentPage)
-                || (moduleStatusCard == null && homeModuleCard == null)) {
-            return;
-        }
-        cancelModuleStatusRefresh();
-        int generation = moduleStatusGeneration;
-        ModuleStatusReader.request(this, scope, snapshot -> {
-            if (generation != moduleStatusGeneration) return;
-            latestModuleStatus = snapshot;
-            if (moduleStatusCard != null) {
-                AdvancedDebugPageController.renderModuleStatus(this, moduleStatusCard,
-                        snapshot.installed(), snapshot.pendingPoints());
-            }
-            updateHomeModuleStatusView();
-            if (currentPage == Page.MODULE_STATUS) {
-                moduleStatusDetailsRenderer.accept(snapshot);
-            }
-            if (scope != null && !scope.isEmpty()) {
-                scopeHandler.postDelayed(moduleStatusRefreshRunnable, MODULE_STATUS_REFRESH_INTERVAL_MS);
-            }
-        });
-    }
-
-    private static boolean displaysModuleStatus(Page page) {
-        return page == Page.HOME || page == Page.ADVANCED_DEBUG || page == Page.MODULE_STATUS;
-    }
-
-    private void cancelModuleStatusRefresh() {
-        moduleStatusGeneration++;
-        scopeHandler.removeCallbacks(moduleStatusRefreshRunnable);
     }
 
     public boolean isRestartTargetInstalled(RestartTarget target) {
@@ -3773,76 +3682,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (PackageManager.NameNotFoundException e) {
             return false;
         }
-    }
-
-    public void restartModuleProcess(ModuleStatusReader.RunningProcess process, String label) {
-        if (batchRestartRunning || moduleProcessRestartRunning) {
-            showToast(I18n.get(R.string.core_restart_busy_toast));
-            return;
-        }
-        if (process.pid() <= 1 || process.pid() == android.os.Process.myPid() || !process.isAlive()) {
-            showToast(I18n.get(R.string.core_restart_process_exited_or_unrestartable_toast));
-            refreshModuleStatus();
-            return;
-        }
-        if (process.framework()) {
-            confirmDeviceRestart();
-            return;
-        }
-
-        PackageManager packages = getPackageManager();
-        Intent launch = packages.getLaunchIntentForPackage(process.packageName());
-        ActivityInfo entry = launch == null ? null : launch.resolveActivityInfo(packages, 0);
-        Intent relaunch = entry != null && process.name().equals(entry.processName) ? launch : null;
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(I18n.get(R.string.core_restart_target_title_fmt, label))
-                .setMessage(process.name() + " · PID " + process.pid() + "\n\n"
-                        + I18n.get(relaunch != null
-                                ? R.string.core_restart_process_relaunch_msg
-                                : R.string.core_restart_process_kill_msg))
-                .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
-                .setPositiveButton(I18n.get(R.string.core_action_restart),
-                        (d, which) -> restartReportedProcess(process, label, relaunch))
-                .create();
-        dialog.show();
-        styleDialog(dialog);
-        attachDialogButtonHaptics(dialog);
-    }
-
-    private void restartReportedProcess(ModuleStatusReader.RunningProcess process, String label, Intent relaunch) {
-        if (batchRestartRunning || moduleProcessRestartRunning) {
-            showToast(I18n.get(R.string.core_restart_busy_toast));
-            return;
-        }
-        moduleProcessRestartRunning = true;
-        showToast(I18n.get(R.string.core_restart_in_progress_fmt, label));
-        int pid = process.pid();
-        String proc = "/proc/" + pid;
-        String name = "'" + process.name().replace("'", "'\\''") + "'";
-        String changedMsg = "'" + I18n.get(R.string.core_restart_process_changed).replace("'", "'\\''") + "'";
-        String command = "grep -Eq '^Uid:[[:space:]]+" + process.uid() + "[[:space:]]' " + proc + "/status 2>/dev/null"
-                + " && [ \"$(tr '\\000' '\\n' 2>/dev/null < " + proc + "/cmdline | head -n 1)\" = " + name + " ]"
-                + " || { echo " + changedMsg + "; exit 1; }; kill -KILL " + pid;
-        new Thread(() -> {
-            RootRestartResult result = process.isAlive()
-                    ? executeRootCommands(new String[]{command}, true)
-                    : new RootRestartResult(false, I18n.get(R.string.core_restart_process_exited));
-            scopeHandler.post(() -> {
-                moduleProcessRestartRunning = false;
-                refreshModuleStatusAfterRestart();
-                if (!result.success()) {
-                    showRootRestartFailure(result.error());
-                } else if (relaunch == null || isFinishing() || isDestroyed()) {
-                    showToast(I18n.get(R.string.core_restart_process_killed_waiting_fmt, label));
-                } else {
-                    try {
-                        startActivity(relaunch);
-                    } catch (ActivityNotFoundException | SecurityException ignored) {
-                        showToast(I18n.get(R.string.core_restart_process_killed_reopen_fmt, label));
-                    }
-                }
-            });
-        }, "module-process-restart").start();
     }
 
     public void restartScopeApp(RestartTarget target) {
@@ -3924,10 +3763,6 @@ public class MainActivity extends AppCompatActivity {
 
     void startRestartBatch(List<RestartTarget> targets, Set<String> enabledScope) {
         if (batchRestartRunning) return;
-        if (moduleProcessRestartRunning) {
-            showToast(I18n.get(R.string.core_restart_busy_toast));
-            return;
-        }
         batchRestartRunning = true;
         if (restartCardContent != null) {
             HomePageController.renderRestartTargets(this, restartCardContent, enabledScope, false);
@@ -4041,7 +3876,6 @@ public class MainActivity extends AppCompatActivity {
             scopeHandler.post(() -> {
                 if (finalSuccess) {
                     showToast(I18n.get(R.string.core_restart_done_fmt, label));
-                    refreshModuleStatusAfterRestart();
                 } else {
                     showRootRestartFailure(finalError);
                 }
@@ -4053,13 +3887,6 @@ public class MainActivity extends AppCompatActivity {
         showToast(TextUtils.isEmpty(error)
                 ? I18n.get(R.string.core_restart_failed_no_root_toast)
                 : I18n.get(R.string.core_restart_failed_fmt, error));
-    }
-
-    private void refreshModuleStatusAfterRestart() {
-        if (scopeRefreshActive && displaysModuleStatus(currentPage) && latestEnabledScope != null) {
-            cancelModuleStatusRefresh();
-            scopeHandler.postDelayed(moduleStatusRefreshRunnable, MODULE_STATUS_POST_RESTART_DELAY_MS);
-        }
     }
 
     record RootRestartResult(boolean success, String error) {}

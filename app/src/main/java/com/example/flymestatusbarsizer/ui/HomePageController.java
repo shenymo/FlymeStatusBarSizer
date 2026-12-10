@@ -3,7 +3,6 @@ package com.example.flymestatusbarsizer.ui;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
-import com.example.flymestatusbarsizer.status.ModuleStatusReader;
 import com.example.flymestatusbarsizer.util.I18n;
 
 import android.animation.ArgbEvaluator;
@@ -33,7 +32,8 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.divider.MaterialDivider;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
-import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 public final class HomePageController {
@@ -48,12 +48,12 @@ public final class HomePageController {
 
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(activity, "FlymeBarSizer", 24, activity.textColor());
+        TextView title = text(activity, "FlymeBarSizer", 26, activity.textColor());
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                title, 18, 24, 1, TypedValue.COMPLEX_UNIT_SP);
+                title, 18, 26, 1, TypedValue.COMPLEX_UNIT_SP);
         titleCol.addView(title, PageViewUtils.matchWrap());
 
         TextView subtitle = text(activity, I18n.get(R.string.core_home_subtitle), 13, activity.subtextColor());
@@ -72,15 +72,8 @@ public final class HomePageController {
         searchButton.setPadding(activity.dp(9), activity.dp(9), activity.dp(9), activity.dp(9));
         LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
                 activity.dp(40), activity.dp(40));
-        searchLp.setMarginEnd(activity.dp(6));
+        searchLp.setMarginEnd(activity.dp(8));
         header.addView(searchButton, searchLp);
-
-        MaterialCardView restartButton = buildHeaderActionButton(activity, R.drawable.ic_refresh_24px,
-                I18n.get(R.string.core_home_quick_restart_title), 9, activity::showQuickRestartSheet);
-        LinearLayout.LayoutParams restartLp = new LinearLayout.LayoutParams(
-                activity.dp(40), activity.dp(40));
-        restartLp.setMarginEnd(activity.dp(6));
-        header.addView(restartButton, restartLp);
 
         MaterialCardView donateCard = buildHeaderActionButton(activity, R.drawable.ic_donate_copy,
                 I18n.get(R.string.core_home_donate_cd), 10,
@@ -91,7 +84,6 @@ public final class HomePageController {
 
         LinearLayout content = activity.addFeatureSearch(root, searchButton);
         View moduleCard = buildModuleToggleCard(activity);
-        activity.bindHomeModuleCard(moduleCard);
         content.addView(moduleCard, PageViewUtils.matchWrapWithTop(activity, 12));
 
         LinearLayout personal = addGroup(activity, content, I18n.get(R.string.core_home_group_features));
@@ -276,8 +268,8 @@ public final class HomePageController {
         texts.addView(titleRow, PageViewUtils.matchWrap());
 
         TextView status = text(activity,
-                I18n.get(enabled ? R.string.core_home_module_status_checking
-                        : R.string.core_home_module_status_disabled),
+                I18n.get(enabled ? R.string.core_home_module_switch_enabled_summary
+                        : R.string.core_home_module_switch_disabled_summary),
                 12, enabled ? activity.primaryDeepColor() : activity.subtextColor());
         status.setMaxLines(2);
         status.setEllipsize(TextUtils.TruncateAt.END);
@@ -304,7 +296,6 @@ public final class HomePageController {
         card.addView(row, PageViewUtils.matchWrap());
 
         HomeModuleCardViews views = new HomeModuleCardViews(card, icon, title, chevron, status, toggle);
-        card.setTag(views);
         applyModuleToggleVisuals(activity, views, enabled, false);
 
         toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -313,60 +304,9 @@ public final class HomePageController {
             }
             activity.putBooleanSetting(SettingsStore.KEY_ENABLED, isChecked);
             applyModuleToggleVisuals(activity, views, isChecked, true);
-            activity.updateHomeModuleStatusView();
-            activity.refreshModuleStatus();
             activity.showToast(I18n.get(R.string.core_home_module_switch_saved_toast));
         });
         return card;
-    }
-
-    public static void renderHomeModuleStatus(MainActivity activity, View card,
-            Set<String> enabledScope, ModuleStatusReader.Snapshot snapshot, boolean scopeLoaded) {
-        if (card == null || !(card.getTag() instanceof HomeModuleCardViews views)) {
-            return;
-        }
-        boolean enabled = views.toggle.isChecked();
-        if (!enabled) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_disabled));
-            return;
-        }
-        if (!scopeLoaded) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_checking));
-            return;
-        }
-        if (enabledScope == null) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_scope_unavailable));
-            return;
-        }
-        if (enabledScope.isEmpty()) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_scope_empty));
-            return;
-        }
-        if (snapshot == null) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_checking));
-            return;
-        }
-        Set<String> normalizedScope = new HashSet<>();
-        for (String pkg : enabledScope) {
-            if (pkg == null || pkg.isEmpty()) continue;
-            normalizedScope.add("system".equals(pkg) ? "android" : pkg);
-        }
-        Set<String> activeScopes = new HashSet<>();
-        for (ModuleStatusReader.RunningProcess process : snapshot.runningProcesses()) {
-            if (process.isAlive() && normalizedScope.contains(process.packageName())) {
-                activeScopes.add(process.packageName());
-            }
-        }
-        int total = normalizedScope.size();
-        int active = activeScopes.size();
-        int pending = snapshot.pendingPoints();
-        if (pending > 0) {
-            views.status.setText(I18n.get(R.string.core_home_module_status_scope_pending_fmt,
-                    active, total, pending));
-        } else {
-            views.status.setText(I18n.get(R.string.core_home_module_status_scope_active_fmt,
-                    active, total));
-        }
     }
 
     private static void applyModuleToggleVisuals(MainActivity activity, HomeModuleCardViews views,
@@ -382,6 +322,7 @@ public final class HomePageController {
             views.title.setTextColor(activity.primaryDeepColor());
             views.chevron.setColorFilter(activity.primaryDeepColor());
             views.chevron.setAlpha(0.55f);
+            views.status.setText(I18n.get(R.string.core_home_module_switch_enabled_summary));
             views.status.setTextColor(activity.primaryDeepColor());
             views.status.setAlpha(0.8f);
         } else {
@@ -390,6 +331,7 @@ public final class HomePageController {
             views.title.setTextColor(activity.textColor());
             views.chevron.setColorFilter(activity.subtextColor());
             views.chevron.setAlpha(0.5f);
+            views.status.setText(I18n.get(R.string.core_home_module_switch_disabled_summary));
             views.status.setTextColor(activity.subtextColor());
             views.status.setAlpha(1.0f);
         }
@@ -429,31 +371,76 @@ public final class HomePageController {
             content.addView(text(activity, I18n.get(R.string.core_home_scope_loading), 14, activity.subtextColor()));
             return;
         }
+        boolean restarting = activity.isBatchRestartRunning();
         if (enabledScope == null) {
             content.addView(text(activity, I18n.get(R.string.core_home_scope_load_failed),
-                    14, activity.subtextColor()));
+                    13, activity.subtextColor()));
             activity.addActionButtonRow(content, I18n.get(R.string.core_home_scope_reload_title),
                     I18n.get(R.string.core_home_scope_reload_summary),
                     I18n.get(R.string.core_action_retry), activity::refreshRestartScope);
-            return;
+        } else {
+            int batchCount = activity.getBatchRestartTargets(enabledScope).size();
+            if (batchCount > 0) {
+                TextView button = activity.addActionButtonRow(content, I18n.get(R.string.core_restart_all_title),
+                        I18n.get(R.string.core_home_restart_all_summary),
+                        I18n.get(restarting ? R.string.core_home_restarting : R.string.core_restart_all_action),
+                        () -> activity.restartAllScopeApps(enabledScope));
+                button.setEnabled(!restarting);
+                button.setAlpha(restarting ? 0.4f : 1f);
+                content.addView(text(activity, I18n.get(R.string.core_home_restart_batch_count_fmt, batchCount),
+                        12, activity.subtextColor()));
+            }
         }
-        int batchCount = activity.getBatchRestartTargets(enabledScope).size();
-        boolean restarting = activity.isBatchRestartRunning();
-        if (batchCount > 0) {
-            TextView button = activity.addActionButtonRow(content, I18n.get(R.string.core_restart_all_title),
-                    I18n.get(R.string.core_home_restart_all_summary),
-                    I18n.get(restarting ? R.string.core_home_restarting : R.string.core_restart_all_action),
-                    () -> activity.restartAllScopeApps(enabledScope));
-            button.setEnabled(!restarting);
-            button.setAlpha(restarting ? 0.4f : 1f);
-            content.addView(text(activity, I18n.get(R.string.core_home_restart_batch_count_fmt, batchCount),
-                    12, activity.subtextColor()));
-        }
+
+        List<RestartTarget> enabledTargets = new ArrayList<>();
+        List<RestartTarget> otherTargets = new ArrayList<>();
         for (RestartTarget target : RestartTarget.values()) {
-            if (!enabledScope.contains(target.packageName) || !activity.isRestartTargetInstalled(target)) {
+            if (!activity.isRestartTargetInstalled(target)) {
                 continue;
             }
-            if (content.getChildCount() > 0) {
+            if (target.isInScope(enabledScope)) {
+                enabledTargets.add(target);
+            } else {
+                otherTargets.add(target);
+            }
+        }
+
+        if (!enabledTargets.isEmpty()) {
+            addRestartGroupLabel(activity, content, I18n.get(R.string.core_home_restart_group_enabled),
+                    activity.primaryColor());
+            appendRestartTargetRows(activity, content, enabledTargets, restarting);
+        }
+        if (!otherTargets.isEmpty()) {
+            if (enabledScope != null) {
+                addRestartGroupLabel(activity, content, I18n.get(R.string.core_home_restart_group_other),
+                        activity.subtextColor());
+            } else if (content.getChildCount() > 0) {
+                activity.addDivider(content);
+            }
+            appendRestartTargetRows(activity, content, otherTargets, restarting);
+        }
+        if (enabledTargets.isEmpty() && otherTargets.isEmpty()) {
+            content.addView(text(activity, I18n.get(R.string.core_home_scope_no_restartable),
+                    14, activity.subtextColor()));
+        }
+    }
+
+    private static void addRestartGroupLabel(MainActivity activity, LinearLayout content,
+            String title, int color) {
+        if (content.getChildCount() > 0) {
+            activity.addDivider(content);
+        }
+        TextView label = text(activity, title, 12, color);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setPadding(0, activity.dp(8), 0, activity.dp(2));
+        content.addView(label, PageViewUtils.matchWrap());
+    }
+
+    private static void appendRestartTargetRows(MainActivity activity, LinearLayout content,
+            List<RestartTarget> targets, boolean restarting) {
+        for (int i = 0; i < targets.size(); i++) {
+            RestartTarget target = targets.get(i);
+            if (i > 0) {
                 activity.addDivider(content);
             }
             String buttonText = I18n.get(target == RestartTarget.FRAMEWORK
@@ -464,12 +451,6 @@ public final class HomePageController {
             button.setContentDescription(I18n.get(R.string.core_action_target_cd_fmt, targetLabel, buttonText));
             button.setEnabled(!restarting);
             button.setAlpha(restarting ? 0.4f : 1f);
-        }
-        if (content.getChildCount() == 0) {
-            String message = I18n.get(enabledScope.isEmpty()
-                    ? R.string.core_home_scope_empty
-                    : R.string.core_home_scope_no_restartable);
-            content.addView(text(activity, message, 14, activity.subtextColor()));
         }
     }
 

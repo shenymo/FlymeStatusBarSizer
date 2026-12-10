@@ -5,6 +5,8 @@ import androidx.annotation.StringRes;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.util.I18n;
 
+import java.util.Set;
+
 /** Restart entries for the packages declared in META-INF/xposed/scope.list. */
 public enum RestartTarget {
     SYSTEM_UI("com.android.systemui", R.string.core_restart_target_system_ui,
@@ -27,6 +29,8 @@ public enum RestartTarget {
             R.string.core_restart_target_package_installer_summary),
     PHONE_SERVICE("com.android.phone", R.string.core_restart_target_phone_service,
             R.string.core_restart_target_phone_service_summary),
+    CONNECTIVITY_SETTINGS("com.meizu.connectivitysettings", R.string.core_restart_target_connectivity_settings,
+            R.string.core_restart_target_connectivity_settings_summary),
     CARLINK("com.upuphone.carlink", R.string.core_restart_target_carlink,
             R.string.core_restart_target_carlink_summary),
     AOSP_IME("com.android.inputmethod.latin", R.string.core_restart_target_aosp_ime,
@@ -60,11 +64,21 @@ public enum RestartTarget {
         return I18n.get(summaryRes);
     }
 
+    public boolean isInScope(Set<String> enabledScope) {
+        if (enabledScope == null) {
+            return false;
+        }
+        if (this == FRAMEWORK) {
+            return enabledScope.contains("android") || enabledScope.contains("system");
+        }
+        return enabledScope.contains(packageName);
+    }
+
     public String[] restartCommands() {
         return switch (this) {
             case SYSTEM_UI -> new String[]{
                     "killall " + packageName, "pkill -f " + packageName, "am crash " + packageName};
-            case SHARE_RESOLVER, GALLERY, LAUNCHER, PACKAGE_INSTALLER -> new String[]{
+            case SHARE_RESOLVER, GALLERY, LAUNCHER, PACKAGE_INSTALLER, CONNECTIVITY_SETTINGS -> new String[]{
                     "am force-stop " + packageName, "pkill -f " + packageName, "killall " + packageName};
             // Keep bound services eligible for reconnection; force-stop removes their bindings.
             case ASSISTANT -> new String[]{"killall " + packageName, "pkill -f " + packageName};

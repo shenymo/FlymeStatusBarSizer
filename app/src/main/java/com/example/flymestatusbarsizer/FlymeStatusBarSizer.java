@@ -2,7 +2,6 @@ package com.example.flymestatusbarsizer;
 
 import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
 import static com.example.flymestatusbarsizer.status.HookStatusReporter.installTracked;
-import static com.example.flymestatusbarsizer.status.HookStatusReporter.registerPendingGroup;
 
 import com.example.flymestatusbarsizer.feature.share.GalleryShareTargetsHooks;
 import com.example.flymestatusbarsizer.feature.share.ResolverTargetsHooks;
@@ -43,7 +42,6 @@ import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.feature.windowmode.WindowModeSideGestureHooks;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepFlowLog;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantHooks;
-import com.example.flymestatusbarsizer.status.HookStatusReporter;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.content.ComponentCallbacks;
@@ -257,7 +255,6 @@ public class FlymeStatusBarSizer extends XposedModule {
     @Override
     public void onSystemServerStarting(XposedModuleInterface.SystemServerStartingParam param) {
         ModuleConfig config = ModuleConfig.attachToModule(this, true);
-        HookStatusReporter.observeProcess(processName, systemServer, config);
         if (!config.enabled) {
             return;
         }
@@ -293,12 +290,6 @@ public class FlymeStatusBarSizer extends XposedModule {
             return;
         }
         ModuleConfig config = ModuleConfig.attachToModule(this, SYSTEM_UI.equals(packageName));
-        switch (packageName) {
-            case ResolverTargetsHooks.PACKAGE, ResolverTargetsHooks.SYSTEM_PACKAGE, GalleryShareTargetsHooks.PACKAGE,
-                    SYSTEM_UI, FLYME_LAUNCHER, "com.meizu.assistant", FLYME_SYSTEMUI_TOOLS, MEIZU_PPS,
-                    CARLINK, "com.meizu.safe", PACKAGE_INSTALLER, CONNECTIVITY_SETTINGS, PHONE_PACKAGE ->
-                    HookStatusReporter.observeProcess(processName, systemServer, config);
-        }
         if (!config.enabled) {
             return;
         }
@@ -359,7 +350,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         if (!ImeHooks.isInputMethodProcess(packageName, processName)) {
             return;
         }
-        HookStatusReporter.observeProcess(processName, systemServer, config);
         if (!config.enabled) return;
         ClassLoader loader = param.getClassLoader();
         installIf("imeToolbar", config, c -> c.imeToolbarEnabled, () -> {
@@ -377,8 +367,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         installIf("imeWindowMode", config, c -> c.imeToolbarEnabled || c.weltWindowLinkEnabled,
                 () -> com.example.flymestatusbarsizer.feature.ime.ImeWindowModeBridge.install(this, loader,
                         config.imeToolbarEnabled, config.weltWindowLinkEnabled));
-        registerPendingGroup("bottomSwipeWorkspace", config, c -> c.oneHandedModeEnabled
-                && c.oneHandedModeAction == SettingsStore.ONE_HANDED_MODE_ACTION_TASK_SCALE);
         installIf("workspaceSystemUi", config, ModuleConfig::needsWorkspace,
                 () -> com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader, config));
         installIf("cameraCutout", config, c -> c.hideIdleCameraCutout,
@@ -1066,7 +1054,6 @@ public class FlymeStatusBarSizer extends XposedModule {
 
     private void installHook(Executable target, XposedInterface.Hooker hooker) {
         hook(target).intercept(hooker);
-        HookStatusReporter.installed(target);
     }
 
     @SuppressWarnings("rawtypes")

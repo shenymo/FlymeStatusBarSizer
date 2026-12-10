@@ -1,7 +1,6 @@
 package com.example.flymestatusbarsizer.feature.assistant;
 
 import static com.example.flymestatusbarsizer.status.HookStatusReporter.installIf;
-import static com.example.flymestatusbarsizer.status.HookStatusReporter.registerPendingGroup;
 
 import android.content.Context;
 import android.content.Intent;
@@ -29,7 +28,6 @@ public final class AssistantHooks {
 
     public static void installSystemUi(FlymeStatusBarSizer module, ClassLoader loader, ModuleConfig config) {
         try {
-            registerPendingGroup("sideBackAnimation", config, c -> c.assistantGestureEnabled);
             installIf("assistantGestures", config, c -> c.assistantGestureEnabled,
                     () -> AssistantGestureHooks.install(module, loader, config, true));
             installIf("workspaceEdgeTracking", config, c -> c.needsWorkspace() && !c.assistantGestureEnabled,
