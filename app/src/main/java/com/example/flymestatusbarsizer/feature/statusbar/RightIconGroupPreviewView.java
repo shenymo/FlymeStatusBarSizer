@@ -199,7 +199,7 @@ public final class RightIconGroupPreviewView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        batteryPack = ModuleConfig.load(getContext()).batteryIconPack;
+        batteryPack = ModuleConfig.load(getContext()).batteryIconPack();
         if (getWidth() <= 0 || getHeight() <= 0) {
             return;
         }

@@ -3657,7 +3657,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static BatteryIconPack resolveBatteryPack(ModuleConfig config) {
-        return config == null ? BatteryIconLibrary.defaultPack() : config.batteryIconPack;
+        return config == null ? BatteryIconLibrary.defaultPack() : config.batteryIconPack();
     }
 
     private static void applyIosBatteryStyleIfNeeded(Object drawable) {

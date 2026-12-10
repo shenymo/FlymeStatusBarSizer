@@ -37,6 +37,10 @@ final class OneStepNavigation {
         }
     }
 
+    void collapsePanels() throws ReflectiveOperationException {
+        OneStepReflection.call(service, "collapsePanels");
+    }
+
     void hideIme() throws Exception {
         // SystemUI has no application window token. Use the same system request as
         // Shell bubbles, which dismisses the IME belonging to the focused app.

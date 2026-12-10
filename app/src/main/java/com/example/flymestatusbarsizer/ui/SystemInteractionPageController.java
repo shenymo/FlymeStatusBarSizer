@@ -24,6 +24,12 @@ public final class SystemInteractionPageController {
                 PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createOneHandedModeSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWorkspaceLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        LinearLayout workspaceTile = activity.card(activity.surfaceSoftColor(), 20);
+        workspaceTile.setPadding(activity.dp(16), 0, activity.dp(16), 0);
+        activity.addSwitchRow(workspaceTile, I18n.get(R.string.card_workspace_tile_title),
+                I18n.get(R.string.card_workspace_tile_desc),
+                SettingsStore.KEY_WORKSPACE_TILE_ENABLED, SettingsStore.DEFAULT_WORKSPACE_TILE_ENABLED);
+        root.addView(workspaceTile, PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWeltWindowLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWindowModeSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createCarLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));

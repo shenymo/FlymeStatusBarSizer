@@ -143,6 +143,10 @@ public final class BluetoothIconLibrary {
         String raw = SettingsStore.readString(prefs, SettingsStore.KEY_STATUS_BAR_BLUETOOTH_ICON_PACKS, "");
         boolean legacy = raw.isEmpty();
         if (legacy) raw = SettingsStore.readString(prefs, SettingsStore.KEY_STATUS_BAR_BLUETOOTH_ICON_LIBRARY, "");
+        return load(raw, legacy, context);
+    }
+
+    public static BluetoothIconLibrary load(String raw, boolean legacy, Context context) {
         if (raw.isEmpty()) return DEFAULTS;
         String cacheKey = (context == null ? "" : context.getPackageName()) + "\n" + legacy + "\n" + raw;
         BluetoothIconLibrary cached = CACHE.get(cacheKey);

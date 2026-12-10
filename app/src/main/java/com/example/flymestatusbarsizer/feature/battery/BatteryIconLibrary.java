@@ -51,8 +51,11 @@ public final class BatteryIconLibrary {
 
     public static BatteryIconLibrary load(SharedPreferences prefs) {
         String raw = SettingsStore.readString(prefs, SettingsStore.KEY_BATTERY_ICON_LIBRARY, "");
-        String cacheKey = raw.isEmpty()
-                ? legacyId(SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_ICON_STYLE, 0)) : raw;
+        return load(raw, raw.isEmpty() ? SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_ICON_STYLE, 0) : 0);
+    }
+
+    public static BatteryIconLibrary load(String raw, int legacyStyle) {
+        String cacheKey = raw.isEmpty() ? legacyId(legacyStyle) : raw;
         BatteryIconLibrary cached = CACHE.get(cacheKey);
         if (cached != null) return cached;
         BatteryIconLibrary library;

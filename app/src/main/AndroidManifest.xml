@@ -4,6 +4,10 @@
         android:name="${applicationId}.permission.QUERY_HOOK_STATUS"
         android:protectionLevel="signature" />
     <uses-permission android:name="${applicationId}.permission.QUERY_HOOK_STATUS" />
+    <permission
+        android:name="${applicationId}.permission.CONTROL_WORKSPACE_TILE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.CONTROL_WORKSPACE_TILE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
@@ -126,6 +130,18 @@
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
+        </service>
+
+        <service
+            android:name=".feature.onehanded.WorkspaceTileService"
+            android:label="@string/card_workspace_card_title"
+            android:icon="@drawable/ic_workspace_side_windows"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
 
         <provider

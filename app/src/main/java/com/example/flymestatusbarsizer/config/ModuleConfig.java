@@ -69,7 +69,9 @@ public final class ModuleConfig {
     public RingerVectorXml alarmIconVector;
     public boolean statusBarBluetoothVectorIconsEnabled =
             SettingsStore.DEFAULT_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED;
-    public BluetoothIconLibrary bluetoothIcons = BluetoothIconLibrary.defaults();
+    private String bluetoothIconLibrary = "";
+    private boolean legacyBluetoothIconLibrary;
+    private volatile BluetoothIconLibrary bluetoothIcons;
     public boolean hideIdleCameraCutout = SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT;
     public final int[] statusBarTintModes = new int[SettingsStore.STATUS_BAR_TINT_KEYS.length];
     public boolean batteryCodeDrawEnabled = SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED;
@@ -118,7 +120,9 @@ public final class ModuleConfig {
     public int signalBar3HeightPercent = SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT;
     public int signalBarCornerRadiusPercent = SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT;
     public int signalDotCornerRadiusPercent = SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT;
-    public BatteryIconPack batteryIconPack = BatteryIconLibrary.defaultPack();
+    private String batteryIconLibrary = "";
+    private int legacyBatteryIconStyle;
+    private volatile BatteryIconPack batteryIconPack;
     public boolean batteryLevelTextEnabled = SettingsStore.DEFAULT_BATTERY_LEVEL_TEXT_ENABLED;
     public boolean batteryHollowEnabled = SettingsStore.DEFAULT_BATTERY_HOLLOW_ENABLED;
     public boolean batteryHollowFillFollowsLevel = SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL;
@@ -246,6 +250,7 @@ public final class ModuleConfig {
     public int assistantGestureFarDistanceDp = SettingsStore.DEFAULT_ASSISTANT_GESTURE_FAR_DISTANCE_DP;
     public int assistantGestureLongDistanceDp = SettingsStore.DEFAULT_ASSISTANT_GESTURE_LONG_DISTANCE_DP;
     public boolean workspaceLinkEnabled = SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED;
+    public boolean workspaceTileEnabled = SettingsStore.DEFAULT_WORKSPACE_TILE_ENABLED;
     public boolean weltWindowLinkEnabled = SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED;
     public int workspaceToolbarHeightDp = SettingsStore.DEFAULT_WORKSPACE_TOOLBAR_HEIGHT_DP;
     public int workspaceToolbarPositionDp = SettingsStore.DEFAULT_WORKSPACE_TOOLBAR_POSITION_DP;
@@ -478,6 +483,25 @@ public final class ModuleConfig {
         };
     }
 
+    // Flyme can construct this config before system_server initializes the default typeface.
+    public BluetoothIconLibrary bluetoothIcons() {
+        BluetoothIconLibrary icons = bluetoothIcons;
+        if (icons == null) {
+            icons = BluetoothIconLibrary.load(bluetoothIconLibrary, legacyBluetoothIconLibrary, null);
+            bluetoothIcons = icons;
+        }
+        return icons;
+    }
+
+    public BatteryIconPack batteryIconPack() {
+        BatteryIconPack pack = batteryIconPack;
+        if (pack == null) {
+            pack = BatteryIconLibrary.load(batteryIconLibrary, legacyBatteryIconStyle).selectedEntry().pack();
+            batteryIconPack = pack;
+        }
+        return pack;
+    }
+
     public static ModuleConfig load(Context context) {
         if (context != null) {
             rememberSystemUiContext(context);
@@ -536,7 +560,7 @@ public final class ModuleConfig {
     }
 
     public boolean needsWorkspace() {
-        return workspaceLinkEnabled || usesOneHandedWorkspace()
+        return workspaceLinkEnabled || workspaceTileEnabled || usesOneHandedWorkspace()
                 || hasGestureAction(SettingsStore.SIDE_GESTURE_ACTION_TASK_SCALE);
     }
 
@@ -556,6 +580,8 @@ public final class ModuleConfig {
     private void readGestureRegistrationSettings(SharedPreferences prefs, ModuleConfig startup) {
         workspaceLinkEnabled = SettingsStore.readBoolean(prefs,
                 SettingsStore.KEY_WORKSPACE_LINK_ENABLED, SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED);
+        workspaceTileEnabled = SettingsStore.readBoolean(prefs,
+                SettingsStore.KEY_WORKSPACE_TILE_ENABLED, SettingsStore.DEFAULT_WORKSPACE_TILE_ENABLED);
         oneHandedModeEnabled = SettingsStore.readBoolean(prefs,
                 SettingsStore.KEY_ONE_HANDED_MODE_ENABLED, SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
         oneHandedModeAction = SettingsStore.normalizeOneHandedModeAction(SettingsStore.readInt(prefs,
@@ -707,7 +733,11 @@ public final class ModuleConfig {
             config.statusBarBluetoothVectorIconsEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED,
                     SettingsStore.DEFAULT_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED);
-            config.bluetoothIcons = BluetoothIconLibrary.load(prefs, null);
+            config.bluetoothIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_STATUS_BAR_BLUETOOTH_ICON_PACKS, "");
+            if (config.bluetoothIconLibrary.isEmpty()) {
+                config.legacyBluetoothIconLibrary = true;
+                config.bluetoothIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_STATUS_BAR_BLUETOOTH_ICON_LIBRARY, "");
+            }
             config.hideIdleCameraCutout = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_HIDE_IDLE_CAMERA_CUTOUT, SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT);
             for (int i = 0; i < config.statusBarTintModes.length; i++) {
@@ -832,7 +862,8 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL,
                     SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL);
-            config.batteryIconPack = BatteryIconLibrary.load(prefs).selectedEntry().pack();
+            config.batteryIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_BATTERY_ICON_LIBRARY, "");
+            config.legacyBatteryIconStyle = SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_ICON_STYLE, 0);
             config.statusBarIconScalePercent = SettingsStore.normalizeScalePercent(
                     SettingsStore.readInt(
                             prefs,

@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.SystemClock;
+import android.service.quicksettings.Tile;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -166,6 +167,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
     private boolean rebinding;
     private OneStepPerf perf;
     private volatile boolean oneHandedProfile;
+    private boolean tileTogglePending;
 
     private void onCloseWatchdog() {
         if (state != State.CLOSING) return;
@@ -216,6 +218,58 @@ final class OneStepWorkspace implements OneStepShell.Listener {
 
     private boolean active() { return state == State.OPENING || state == State.RUNNING; }
     private boolean running() { return state == State.RUNNING; }
+
+    private void setState(State next) {
+        state = next;
+        OneHandedTaskHooks.notifyWorkspaceTileChanged(context);
+    }
+
+    int tileState(int userId) {
+        return switch (state) {
+            case CLOSED -> Tile.STATE_INACTIVE;
+            case RUNNING -> userId == workspaceOwnerUserId ? Tile.STATE_ACTIVE : Tile.STATE_UNAVAILABLE;
+            case OPENING, CLOSING -> Tile.STATE_UNAVAILABLE;
+        };
+    }
+
+    void toggleFromTile(int userId) {
+        if (tileTogglePending || !OneHandedTaskHooks.workspaceAllowed(context, userId)) return;
+        try {
+            navigation.collapsePanels();
+        } catch (ReflectiveOperationException error) {
+            OneStepFlowLog.w(TAG, "Cannot collapse control center for workspace", error);
+            return;
+        }
+        tileTogglePending = true;
+        State expectedState = state;
+        int request = generation;
+        long deadline = SystemClock.uptimeMillis() + 1500;
+        handler.postDelayed(() -> awaitTilePanelCollapse(userId, expectedState, request, deadline), 32);
+    }
+
+    private void awaitTilePanelCollapse(int userId, State expectedState, int request, long deadline) {
+        ModuleConfig config = ModuleConfig.load(context);
+        if (!config.enabled || !config.workspaceTileEnabled || state != expectedState || generation != request
+                || !OneHandedTaskHooks.workspaceAllowed(context, userId)) {
+            tileTogglePending = false;
+            return;
+        }
+        if (OneHandedTaskHooks.shadeOpen() || (!running() && !OneHandedTaskHooks.environmentAllowed(context))) {
+            if (SystemClock.uptimeMillis() < deadline) {
+                handler.postDelayed(() -> awaitTilePanelCollapse(userId, expectedState, request, deadline), 32);
+            } else {
+                tileTogglePending = false;
+            }
+            return;
+        }
+        tileTogglePending = false;
+        if (running()) {
+            close(true);
+        } else {
+            useSideGestureProfile();
+            toggle(false, null);
+        }
+    }
 
     private boolean profileAllowed() {
         return !oneHandedProfile || OneHandedTaskHooks.oneHandedWorkspaceEnabled(context);
@@ -323,7 +377,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             }
             try { workspaceOwnerUserId = OneHandedTaskHooks.currentUserId(); }
             catch (Exception error) { OneStepFlowLog.w(TAG, "Cannot resolve workspace user", error); return; }
-            state = State.OPENING;
+            setState(State.OPENING);
             int request = ++generation;
             OneStepFlowLog.hookEffective("workspace.toggle", true, "open_requested");
             OneStepFlowLog.info("workspace_open_requested", request,
@@ -545,7 +599,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
             shell.finishWorkspaceEntry(panes[mainSlot].host, () -> {
                 if (state != State.OPENING || generation != request) return;
                 transitionHandoff = false;
-                state = State.RUNNING;
+                setState(State.RUNNING);
                 OneStepFlowLog.hookEffective("workspace.toggle", true, "workspace_ready");
                 OneStepFlowLog.info("workspace_ready", request,
                         "task=" + (panes[mainSlot] == null || panes[mainSlot].card == null
@@ -2777,7 +2831,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         boolean animated = focusMain && backdrop != null && hostVisible && !suspended && !covered
                 && main != null && main.slot == mainSlot && main.host != null && main.host.ready && !rebinding && !panesBusy() && !movingTask;
         int closing = ++closeGeneration;
-        state = State.CLOSING;
+        setState(State.CLOSING);
         handler.removeCallbacks(closeWatchdog);
         handler.postDelayed(closeWatchdog, CLOSE_WATCHDOG_MS);
         releaseNavigation();
@@ -2847,7 +2901,7 @@ final class OneStepWorkspace implements OneStepShell.Listener {
         for (int i = 0; i < COUNT; i++) panes[i] = null;
         generation++;
         desktopBusy = false;
-        state = State.CLOSED;
+        setState(State.CLOSED);
         OneStepFlowLog.info("workspace_closed", closedSession,
                 "returnHome=" + returnHomeAfterClose);
         suspended = false;

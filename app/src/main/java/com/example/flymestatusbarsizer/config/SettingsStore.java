@@ -358,6 +358,7 @@ public final class SettingsStore {
     public static final String KEY_ASSISTANT_GESTURE_MIN_VERTICAL_DP =
             "assistant_gesture_min_vertical_dp";
     public static final String KEY_WORKSPACE_LINK_ENABLED = "workspace_link_enabled";
+    public static final String KEY_WORKSPACE_TILE_ENABLED = "workspace_tile_enabled";
     public static final String KEY_WELT_WINDOW_LINK_ENABLED = "welt_window_link_enabled";
     public static final String KEY_WORKSPACE_TOOLBAR_HEIGHT_DP = "workspace_toolbar_height_dp";
     public static final String KEY_WORKSPACE_TOOLBAR_POSITION_DP = "workspace_toolbar_position_dp";
@@ -404,6 +405,7 @@ public final class SettingsStore {
     public static final int ASSISTANT_GESTURE_TRIGGER_ON_RELEASE = 1;
     public static final int DEFAULT_ASSISTANT_GESTURE_TRIGGER_MODE = ASSISTANT_GESTURE_TRIGGER_AT_DISTANCE;
     public static final boolean DEFAULT_WORKSPACE_LINK_ENABLED = false;
+    public static final boolean DEFAULT_WORKSPACE_TILE_ENABLED = false;
     public static final boolean DEFAULT_WELT_WINDOW_LINK_ENABLED = false;
     public static final int DEFAULT_WORKSPACE_TOOLBAR_HEIGHT_DP = 40;
     public static final int MIN_WORKSPACE_TOOLBAR_HEIGHT_DP = 32;
@@ -1143,6 +1145,7 @@ public final class SettingsStore {
             KEY_ASSISTANT_GESTURE_FAR_ENABLED,
             KEY_ONE_HANDED_MODE_ENABLED,
             KEY_WORKSPACE_LINK_ENABLED,
+            KEY_WORKSPACE_TILE_ENABLED,
             KEY_WELT_WINDOW_LINK_ENABLED,
             KEY_WORKSPACE_DEFAULT_SIDEBAR_ENABLED,
             KEY_ONE_HANDED_WORKSPACE_DEFAULT_SIDEBAR_ENABLED,

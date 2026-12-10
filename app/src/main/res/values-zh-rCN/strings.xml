@@ -712,6 +712,8 @@
     <string name="card_one_handed_card_title">底部下滑模式</string>
     <string name="card_one_handed_card_desc">从屏幕底部下滑触发所选功能；此处设置与侧边手势分别保存。</string>
     <string name="card_workspace_link_title">工作台链接</string>
+    <string name="card_workspace_tile_title">工作台控制中心磁贴</string>
+    <string name="card_workspace_tile_desc">开启后，在控制中心编辑页添加「多应用工作台」。</string>
     <string name="card_welt_link_title">贴边链接</string>
     <string name="card_welt_link_desc">切换后需重启 SystemUI。</string>
     <string name="card_deep_link_copy_btn">复制链接</string>

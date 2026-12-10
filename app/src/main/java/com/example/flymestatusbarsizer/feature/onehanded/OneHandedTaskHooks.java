@@ -14,8 +14,11 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.UserHandle;
 import android.provider.Settings;
+import android.service.quicksettings.Tile;
 
+import com.example.flymestatusbarsizer.BuildConfig;
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
@@ -395,6 +398,7 @@ public final class OneHandedTaskHooks {
                 if (ModuleConfig.load(context).workspaceLinkEnabled) {
                     registerWorkspaceTriggerReceiver(context, handler);
                 }
+                registerWorkspaceTileReceiver(context, handler, current);
                 OneStepFlowLog.i(TAG, "OneStep Shell workspace ready in SystemUI");
             } catch (Throwable e) { OneStepFlowLog.w(TAG, "Cannot initialize OneStep workspace", e); }
         });
@@ -421,6 +425,53 @@ public final class OneHandedTaskHooks {
                 new IntentFilter(OneStepWorkspaceProtocol.ACTION_OPEN),
                 Context.RECEIVER_EXPORTED);
         workspaceTriggerReceiverInstalled = true;
+    }
+
+    private static void registerWorkspaceTileReceiver(Context context, Handler handler, OneStepWorkspace workspace) {
+        IntentFilter filter = new IntentFilter(OneStepWorkspaceProtocol.ACTION_TILE_QUERY);
+        filter.addAction(OneStepWorkspaceProtocol.ACTION_TILE_TOGGLE);
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context receiverContext, Intent intent) {
+                ModuleConfig config = ModuleConfig.load(context);
+                if (!config.enabled || !config.workspaceTileEnabled) return;
+                try {
+                    int userId = currentUserId();
+                    UserHandle user = intent.getParcelableExtra(OneStepWorkspaceProtocol.EXTRA_TILE_USER, UserHandle.class);
+                    if (!UserHandle.getUserHandleForUid(userId * 100000).equals(user)) return;
+                    int state = workspace.tileState(userId);
+                    if (OneStepWorkspaceProtocol.ACTION_TILE_QUERY.equals(intent.getAction())) {
+                        setResultCode(state);
+                    } else if (state != Tile.STATE_UNAVAILABLE) {
+                        workspace.toggleFromTile(userId);
+                    }
+                } catch (ReflectiveOperationException error) {
+                    OneStepFlowLog.w(TAG, "Cannot resolve workspace tile user", error);
+                }
+            }
+        };
+        try {
+            OneStepReflection.call(context, "registerReceiverAsUser", new Class<?>[]{BroadcastReceiver.class,
+                            UserHandle.class, IntentFilter.class, String.class, Handler.class, int.class},
+                    receiver, UserHandle.class.getField("ALL").get(null), filter,
+                    OneStepWorkspaceProtocol.TILE_PERMISSION, handler, Context.RECEIVER_EXPORTED);
+            notifyWorkspaceTileChanged(context);
+        } catch (Exception error) {
+            OneStepFlowLog.w(TAG, "Cannot register workspace tile receiver", error);
+        }
+    }
+
+    static void notifyWorkspaceTileChanged(Context context) {
+        ModuleConfig config = ModuleConfig.load(context);
+        if (!config.enabled || !config.workspaceTileEnabled) return;
+        Intent intent = new Intent(OneStepWorkspaceProtocol.ACTION_TILE_CHANGED)
+                .setPackage(BuildConfig.APPLICATION_ID)
+                .addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY);
+        try {
+            context.sendBroadcastAsUser(intent, UserHandle.getUserHandleForUid(currentUserId() * 100000),
+                    OneStepWorkspaceProtocol.TILE_PERMISSION);
+        } catch (Exception error) {
+            OneStepFlowLog.w(TAG, "Cannot refresh workspace tile", error);
+        }
     }
 
     private static void registerEnvironment(Context context, Handler handler) {

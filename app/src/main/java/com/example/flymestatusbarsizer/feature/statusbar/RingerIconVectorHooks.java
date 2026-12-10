@@ -85,8 +85,9 @@ public final class RingerIconVectorHooks {
                     }
                     if (state == null) return chain.proceed();
                     int boxHeight = IconMetrics.resolveSignalBoxHeight(context, 1f);
-                    int width = paddedIconWidth(context, boxHeight * config.bluetoothIcons.iconWidthRatio());
-                    return resizeDrawable(config.bluetoothIcons.newDrawable(context, state), width);
+                    BluetoothIconLibrary icons = config.bluetoothIcons();
+                    int width = paddedIconWidth(context, boxHeight * icons.iconWidthRatio());
+                    return resizeDrawable(icons.newDrawable(context, state), width);
                 }
                 if (!config.isRingerVectorIconEnabled(target)) {
                     return chain.proceed();

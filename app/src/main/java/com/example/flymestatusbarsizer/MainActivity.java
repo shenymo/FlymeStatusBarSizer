@@ -2669,6 +2669,7 @@ public class MainActivity extends AppCompatActivity {
         invalidatePreview();
         switch (key) {
             case SettingsStore.KEY_WORKSPACE_LINK_ENABLED,
+                 SettingsStore.KEY_WORKSPACE_TILE_ENABLED,
                  SettingsStore.KEY_ONE_HANDED_MODE_ENABLED,
                  SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED,
                  SettingsStore.KEY_ASSISTANT_GESTURE_DISTANCE_SPLIT_ENABLED,

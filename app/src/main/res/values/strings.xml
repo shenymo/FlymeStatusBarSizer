@@ -712,6 +712,8 @@
     <string name="card_one_handed_card_title">Bottom Swipe-Down Mode</string>
     <string name="card_one_handed_card_desc">Swipe down at the bottom edge to trigger the selected feature. Saved separately from side gestures.</string>
     <string name="card_workspace_link_title">Workspace Intent URL</string>
+    <string name="card_workspace_tile_title">Workspace Quick Settings Tile</string>
+    <string name="card_workspace_tile_desc">Add Multi-App Workspace from the Quick Settings editor.</string>
     <string name="card_welt_link_title">Docked Floating Window Intent URL</string>
     <string name="card_welt_link_desc">Restart SystemUI after toggling.</string>
     <string name="card_deep_link_copy_btn">Copy Link</string>
