@@ -114,6 +114,7 @@ public final class SettingsStore {
     public static final String KEY_SIGNAL_BAR3_HEIGHT_PERCENT = "signal_bar3_height_percent";
     public static final String KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT = "signal_bar_corner_radius_percent";
     public static final String KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT = "signal_dot_corner_radius_percent";
+    public static final String KEY_SIGNAL_ICON_LIBRARY = "signal_icon_library";
     public static final String KEY_BATTERY_ICON_STYLE = "battery_icon_style";
     public static final String KEY_BATTERY_ICON_LIBRARY = "battery_icon_library";
     public static final String KEY_BATTERY_LEVEL_TEXT_ENABLED = "battery_level_text_enabled";
@@ -1239,6 +1240,7 @@ public final class SettingsStore {
             KEY_APP_LANGUAGE,
             com.example.flymestatusbarsizer.feature.notification.NotificationRules.KEY,
             KEY_BATTERY_ICON_LIBRARY,
+            KEY_SIGNAL_ICON_LIBRARY,
             KEY_STATUS_BAR_SILENT_ICON_LIBRARY,
             KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY,
             KEY_STATUS_BAR_ALARM_ICON_LIBRARY,

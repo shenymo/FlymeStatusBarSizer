@@ -30,6 +30,8 @@ import com.example.flymestatusbarsizer.feature.notification.NotificationHooks;
 import com.example.flymestatusbarsizer.feature.notification.NotificationRuleHooks;
 import com.example.flymestatusbarsizer.feature.onemind.OneMindPerfHooks;
 import com.example.flymestatusbarsizer.feature.signal.SignalIconDrawable;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconLibrary;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
 import com.example.flymestatusbarsizer.feature.signal.SignalPreviewPainter;
 import com.example.flymestatusbarsizer.feature.statusbar.IconMetrics;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTintHooks;
@@ -4817,17 +4819,20 @@ public class FlymeStatusBarSizer extends XposedModule {
         int secondarySignalLevel = mergedDual
                 ? mergedSignalLevels.secondaryLevel
                 : signalLevel;
+        SignalIconLibrary.Entry signalEntry = config.signalIconEntry();
+        SignalIconPack signalPack = signalEntry.pack();
+        String packSignature = signalEntry.signature();
         int targetHeight = resolveTargetSignalIconBoxSize(view);
-        resizeSignalIconView(view, mobileTypeBadge, mobileTypeBadgeText);
+        resizeSignalIconView(view, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
         int intrinsicHeight = SignalPreviewPainter.resolveIntrinsicHeight(targetHeight);
         int intrinsicWidth = SignalPreviewPainter.resolveIntrinsicWidth(
-                intrinsicHeight, mobileTypeBadge, mobileTypeBadgeText);
+                intrinsicHeight, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
         Drawable current = view.getDrawable();
         if (current instanceof SignalIconDrawable) {
             SignalIconDrawable signalDrawable = (SignalIconDrawable) current;
             if (signalDrawable.matchesGeometry(
                     mergedDual, intrinsicWidth, intrinsicHeight, mobileTypeBadge,
-                    mobileTypeBadgeText)) {
+                    mobileTypeBadgeText, packSignature)) {
                 signalDrawable.setTintList(view.getImageTintList());
                 signalDrawable.setSignalLevels(signalLevel, secondarySignalLevel);
                 return;
@@ -4835,7 +4840,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         SignalIconDrawable drawable = new SignalIconDrawable(
                 view, mergedDual, intrinsicWidth, intrinsicHeight, mobileTypeBadge,
-                signalLevel, secondarySignalLevel, mobileTypeBadgeText);
+                signalLevel, secondarySignalLevel, mobileTypeBadgeText, packSignature);
         drawable.setAlpha(view.getImageAlpha());
         drawable.setState(view.getDrawableState());
         drawable.setTintList(view.getImageTintList());
@@ -5807,7 +5812,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
     }
 
-    private static void resizeSignalIconView(ImageView view, int mobileTypeBadge,
+    private static void resizeSignalIconView(ImageView view, boolean mergedDual,
+                                             SignalIconPack signalPack, int mobileTypeBadge,
                                              String mobileTypeBadgeText) {
         if (view == null) {
             return;
@@ -5818,7 +5824,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         int targetHeight = resolveTargetSignalIconBoxSize(view);
         int targetWidth = SignalPreviewPainter.resolveIntrinsicWidth(
-                targetHeight, mobileTypeBadge, mobileTypeBadgeText);
+                targetHeight, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
         boolean changed = false;
         if (lp.width != targetWidth) {
             lp.width = targetWidth;

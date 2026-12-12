@@ -24,7 +24,7 @@ MAX_TRACKED_DEVICES = 10000
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 AAPT_ATTR = "{http://schemas.android.com/aapt}attr"
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
-ALLOWED_TYPES = {"ringer_silent", "ringer_vibrate", "ringer_alarm", "battery", "bluetooth"}
+ALLOWED_TYPES = {"ringer_silent", "ringer_vibrate", "ringer_alarm", "battery", "bluetooth", "signal"}
 BLUETOOTH_STATES = {"connected", "download", "upload"} | {f"battery_{i}" for i in range(10)}
 VECTOR_ELEMENTS = {"vector", "group", "path", "clip-path"}
 BLUETOOTH_ELEMENTS = VECTOR_ELEMENTS | {
@@ -154,6 +154,9 @@ def validate_payload(kind, payload):
     if kind == "bluetooth":
         validate_bluetooth_pack(payload)
         return
+    if kind == "signal":
+        validate_signal_pack(payload)
+        return
     try:
         pack = json.loads(payload)
     except json.JSONDecodeError as error:
@@ -192,6 +195,57 @@ def validate_bluetooth_pack(payload):
         validate_vector(xml, bluetooth=True)
 
 
+def validate_signal_vector_array(group, key, expected_len, viewport=None):
+    values = group.get(key)
+    if not isinstance(values, list) or len(values) != expected_len:
+        raise HTTPException(422, f"Signal icon package requires {expected_len} vectors for {key}")
+    for xml in values:
+        if not isinstance(xml, str) or not xml.strip():
+            raise HTTPException(422, f"Missing signal vector in {key}")
+        current = validate_vector(xml)
+        if viewport is not None and current != viewport:
+            raise HTTPException(422, "Signal icon viewports in a group must match")
+        viewport = current
+    return viewport
+
+
+def validate_signal_pack(payload):
+    try:
+        pack = json.loads(payload)
+    except json.JSONDecodeError as error:
+        raise HTTPException(422, "Invalid signal icon JSON") from error
+    if not isinstance(pack, dict) or pack.get("version") != 1:
+        raise HTTPException(422, "Unsupported signal icon package")
+    if not isinstance(pack.get("name"), str) or not pack["name"].strip():
+        raise HTTPException(422, "Signal package name is required")
+    mode = pack.get("mode", "bars")
+    if mode not in ("bars", "levels"):
+        raise HTTPException(422, "Unsupported signal icon mode")
+    inactive_alpha = pack.get("inactiveAlpha", 0.3)
+    if not isinstance(inactive_alpha, (int, float)) or isinstance(inactive_alpha, bool) or not (0 <= inactive_alpha <= 1):
+        raise HTTPException(422, "Signal inactiveAlpha must be between 0 and 1")
+    single = pack.get("single")
+    dual = pack.get("dual")
+    if not isinstance(single, dict) or not isinstance(dual, dict):
+        raise HTTPException(422, "Signal icon package must contain single and dual groups")
+    if mode == "bars":
+        s_vp = validate_signal_vector_array(single, "bars", 4)
+        for opt_key in ("backgroundXml", "emptyXml"):
+            if single.get(opt_key):
+                if not isinstance(single[opt_key], str) or validate_vector(single[opt_key]) != s_vp:
+                    raise HTTPException(422, "Signal icon viewports in single group must match")
+        d_vp = validate_signal_vector_array(dual, "primaryBars", 4)
+        validate_signal_vector_array(dual, "secondaryBars", 4, d_vp)
+        for opt_key in ("backgroundXml", "emptyXml"):
+            if dual.get(opt_key):
+                if not isinstance(dual[opt_key], str) or validate_vector(dual[opt_key]) != d_vp:
+                    raise HTTPException(422, "Signal icon viewports in dual group must match")
+    else:
+        validate_signal_vector_array(single, "levels", 5)
+        d_vp = validate_signal_vector_array(dual, "primaryLevels", 5)
+        validate_signal_vector_array(dual, "secondaryLevels", 5, d_vp)
+
+
 def icon_result(connection, row, device_id):
     likes = connection.execute("SELECT COUNT(*) FROM likes WHERE icon_id = ?", (row["id"],)).fetchone()[0]
     liked = connection.execute("SELECT 1 FROM likes WHERE icon_id = ? AND device_id = ?",
@@ -225,7 +279,7 @@ def list_icons(type: str = Query(...), sort: str = Query("popular"),
             ORDER BY {ordering}
             LIMIT ?
         """, (type, limit)).fetchall()
-        if type != "bluetooth":
+        if type not in ("bluetooth", "signal"):
             return {"items": [icon_result(connection, row, device_id) for row in rows]}
         items = []
         remaining = MAX_LIST_RESPONSE_BYTES - len(b'{"items":[]}')

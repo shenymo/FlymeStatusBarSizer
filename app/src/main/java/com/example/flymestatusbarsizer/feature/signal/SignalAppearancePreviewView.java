@@ -16,6 +16,7 @@ import android.view.View;
 public final class SignalAppearancePreviewView extends View {
     private final SharedPreferences prefs;
     private final ModuleConfig style = new ModuleConfig();
+    private SignalIconPack signalPack;
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Rect iconBounds = new Rect();
     private final int color;
@@ -24,7 +25,8 @@ public final class SignalAppearancePreviewView extends View {
                 || SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT.equals(key)
                 || SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT.equals(key)
                 || SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT.equals(key)
-                || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key)) {
+                || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key)
+                || SettingsStore.KEY_SIGNAL_ICON_LIBRARY.equals(key)) {
             updateAppearance();
         }
     };
@@ -69,6 +71,7 @@ public final class SignalAppearancePreviewView extends View {
         style.signalDotCornerRadiusPercent = SettingsStore.readInt(prefs,
                 SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
+        signalPack = SignalIconLibrary.load(prefs).selectedEntry().pack();
         invalidate();
     }
 
@@ -92,9 +95,11 @@ public final class SignalAppearancePreviewView extends View {
         int top = Math.round(8f * getResources().getDisplayMetrics().density);
         iconBounds.set(left, top, left + size, top + size);
         if (mergedDual) {
-            SignalPreviewPainter.drawMergedDualSim(canvas, iconBounds, color, 3, 2);
+            SignalPreviewPainter.drawMergedDualSim(canvas, iconBounds, color, null,
+                    SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, 3, 2, 0f, 0f, null, signalPack);
         } else {
-            SignalPreviewPainter.drawSingleSim(canvas, iconBounds, color);
+            SignalPreviewPainter.drawSingleSim(canvas, iconBounds, color, null,
+                    SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, 4, 0f, 0f, null, signalPack);
         }
     }
 }

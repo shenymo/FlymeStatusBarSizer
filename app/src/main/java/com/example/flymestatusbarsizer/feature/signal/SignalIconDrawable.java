@@ -25,6 +25,7 @@ public final class SignalIconDrawable extends Drawable {
     private final int intrinsicHeight;
     private final int mobileTypeBadge;
     private final String mobileTypeBadgeText;
+    private final String packSignature;
     private int primarySignalLevel;
     private int secondarySignalLevel;
     private ColorStateList tintList;
@@ -34,13 +35,14 @@ public final class SignalIconDrawable extends Drawable {
 
     public SignalIconDrawable(android.view.View ownerView, boolean mergedDual, int intrinsicWidth,
                        int intrinsicHeight, int mobileTypeBadge, int primarySignalLevel,
-                       int secondarySignalLevel, String mobileTypeBadgeText) {
+                       int secondarySignalLevel, String mobileTypeBadgeText, String packSignature) {
         this.ownerViewRef = new WeakReference<>(ownerView);
         this.mergedDual = mergedDual;
         this.intrinsicWidth = Math.max(1, intrinsicWidth);
         this.intrinsicHeight = Math.max(1, intrinsicHeight);
         this.mobileTypeBadge = mobileTypeBadge;
         this.mobileTypeBadgeText = mobileTypeBadgeText;
+        this.packSignature = packSignature == null ? SignalIconLibrary.CLASSIC : packSignature;
         this.primarySignalLevel = sanitizeSignalLevel(primarySignalLevel);
         this.secondarySignalLevel = sanitizeSignalLevel(secondarySignalLevel);
     }
@@ -50,11 +52,13 @@ public final class SignalIconDrawable extends Drawable {
     }
 
     public boolean matchesGeometry(boolean mergedDual, int intrinsicWidth, int intrinsicHeight,
-                            int mobileTypeBadge, String mobileTypeBadgeText) {
+                            int mobileTypeBadge, String mobileTypeBadgeText, String packSignature) {
+        String normalizedSig = packSignature == null ? SignalIconLibrary.CLASSIC : packSignature;
         return this.mergedDual == mergedDual
                 && this.intrinsicWidth == Math.max(1, intrinsicWidth)
                 && this.intrinsicHeight == Math.max(1, intrinsicHeight)
                 && this.mobileTypeBadge == mobileTypeBadge
+                && this.packSignature.equals(normalizedSig)
                 && (this.mobileTypeBadgeText == null
                 ? mobileTypeBadgeText == null
                 : this.mobileTypeBadgeText.equals(mobileTypeBadgeText));
@@ -94,17 +98,18 @@ public final class SignalIconDrawable extends Drawable {
                 ? ModuleConfig.getSystemUiContext()
                 : ownerView.getContext());
         SignalPreviewPainter.configureStyle(config);
+        SignalIconPack pack = config == null ? null : config.signalIconPack();
         float signalYOffsetPx = resolveSignalYOffsetPx(config, ownerView, mergedDual);
         float badgeYOffsetPx = resolveSignalBadgeYOffsetPx(config, ownerView);
         if (mergedDual) {
             SignalPreviewPainter.drawMergedDualSim(
                     canvas, drawBounds, color, colorFilter, mobileTypeBadge,
                     primarySignalLevel, secondarySignalLevel, signalYOffsetPx, badgeYOffsetPx,
-                    mobileTypeBadgeText);
+                    mobileTypeBadgeText, pack);
         } else {
             SignalPreviewPainter.drawSingleSim(
                     canvas, drawBounds, color, colorFilter, mobileTypeBadge, primarySignalLevel,
-                    signalYOffsetPx, badgeYOffsetPx, mobileTypeBadgeText);
+                    signalYOffsetPx, badgeYOffsetPx, mobileTypeBadgeText, pack);
         }
     }
 

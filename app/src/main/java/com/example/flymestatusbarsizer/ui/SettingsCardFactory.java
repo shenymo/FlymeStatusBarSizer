@@ -16,6 +16,7 @@ import com.example.flymestatusbarsizer.feature.notification.anip.AnipIconMode;
 import com.example.flymestatusbarsizer.feature.onehanded.ImeWeltWindowProtocol;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepWorkspaceProtocol;
 import com.example.flymestatusbarsizer.feature.signal.SignalAppearancePreviewView;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconLibrary;
 import com.example.flymestatusbarsizer.feature.wifi.WifiAppearancePreviewView;
 
 import android.content.ClipData;
@@ -212,11 +213,20 @@ public final class SettingsCardFactory {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
 
+        LinearLayout signalOptions = new LinearLayout(activity);
+        signalOptions.setOrientation(LinearLayout.VERTICAL);
+        boolean signalEnabled = SettingsStore.readBoolean(
+                activity.prefs(),
+                SettingsStore.KEY_SIGNAL_CODE_DRAW_ENABLED,
+                SettingsStore.DEFAULT_SIGNAL_CODE_DRAW_ENABLED);
+        signalOptions.setVisibility(signalEnabled ? View.VISIBLE : View.GONE);
         activity.addSwitchRow(content, I18n.get(R.string.card_signal_code_draw_title),
                 I18n.get(R.string.card_signal_code_draw_desc),
                 SettingsStore.KEY_SIGNAL_CODE_DRAW_ENABLED,
-                SettingsStore.DEFAULT_SIGNAL_CODE_DRAW_ENABLED);
-        activity.addDivider(content);
+                SettingsStore.DEFAULT_SIGNAL_CODE_DRAW_ENABLED,
+                (buttonView, isChecked) -> signalOptions.setVisibility(
+                        isChecked ? View.VISIBLE : View.GONE));
+        activity.addDivider(signalOptions);
         LinearLayout signalAppearance = new LinearLayout(activity);
         signalAppearance.setOrientation(LinearLayout.VERTICAL);
         signalAppearance.addView(new SignalAppearancePreviewView(activity, activity.prefs(),
@@ -242,10 +252,16 @@ public final class SettingsCardFactory {
                 I18n.get(R.string.card_signal_dot_corner_desc),
                 SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
                 SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT, 0, 100, "%");
-        content.addView(activity.buildSectionCard(I18n.get(R.string.card_signal_appearance_title),
+        View signalAppearanceCard = activity.buildSectionCard(I18n.get(R.string.card_signal_appearance_title),
                 I18n.get(R.string.card_signal_appearance_desc),
-                signalAppearance),
-                PageViewUtils.matchWrap());
+                signalAppearance);
+        Runnable syncClassicAppearanceVisibility = () -> signalAppearanceCard.setVisibility(
+                SignalIconLibrary.load(activity.prefs()).selectedEntry().isClassic()
+                        ? View.VISIBLE : View.GONE);
+        SignalIconLibraryEditor.addSettingsRow(activity, signalOptions, syncClassicAppearanceVisibility);
+        syncClassicAppearanceVisibility.run();
+        signalOptions.addView(signalAppearanceCard, PageViewUtils.matchWrapWithTop(activity, 8));
+        content.addView(signalOptions, PageViewUtils.matchWrap());
         activity.addDivider(content);
         LinearLayout badgeTextOptions = new LinearLayout(activity);
         badgeTextOptions.setOrientation(LinearLayout.VERTICAL);

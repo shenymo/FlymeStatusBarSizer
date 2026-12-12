@@ -22,6 +22,7 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
@@ -441,6 +442,23 @@ public final class OnlineIconLibraryDialog {
                                 new LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)));
                     }
                 }
+                case OnlineIconLibraryClient.TYPE_SIGNAL -> {
+                    SignalIconPack pack = SignalIconPack.parse(item.payload());
+                    boolean[] darkBackgrounds = {false, true};
+                    int[][] samples = {{4, 3}, {3, 2}, {2, 1}, {1, 0}, {0, 0}};
+                    for (int[] sample : samples) {
+                        LinearLayout row = addPreviewRow(activity, content,
+                                I18n.get(R.string.ed_sig_slot_single_level, sample[0]));
+                        for (boolean dark : darkBackgrounds) {
+                            SignalIconLibraryEditor.PreviewView preview =
+                                    new SignalIconLibraryEditor.PreviewView(activity, pack, dark, false);
+                            preview.setLevels(sample[0], sample[1]);
+                            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, activity.dp(48), 1);
+                            if (!dark) lp.setMarginEnd(activity.dp(6));
+                            row.addView(preview, lp);
+                        }
+                    }
+                }
                 default -> {
                     Drawable drawable = RingerVectorXml.parse(item.payload()).newDrawable(activity);
                     ImageView image = BluetoothIconLibraryEditor.previewImage(activity, drawable);
@@ -480,6 +498,14 @@ public final class OnlineIconLibraryDialog {
                         new BatteryIconLibraryEditor.PreviewView(activity, false, false);
                 view.pack = BatteryIconPack.parse(item.payload());
                 return view;
+            } catch (IllegalArgumentException ignored) {
+                return text(activity, I18n.get(R.string.ed_invalid), 12);
+            }
+        }
+        if (OnlineIconLibraryClient.TYPE_SIGNAL.equals(item.type())) {
+            try {
+                return new SignalIconLibraryEditor.PreviewView(
+                        activity, SignalIconPack.parse(item.payload()), false, true);
             } catch (IllegalArgumentException ignored) {
                 return text(activity, I18n.get(R.string.ed_invalid), 12);
             }

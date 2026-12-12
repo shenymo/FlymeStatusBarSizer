@@ -7,6 +7,7 @@ import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPainter;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
 import com.example.flymestatusbarsizer.feature.signal.SignalPreviewPainter;
 import com.example.flymestatusbarsizer.feature.wifi.ClassicWifiRenderer;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconRenderer;
@@ -42,6 +43,7 @@ public final class RightIconGroupPreviewView extends View {
 
     private int previewTintColor = DEFAULT_TEXT_COLOR;
     private BatteryIconPack batteryPack = BatteryIconLibrary.defaultPack();
+    private SignalIconPack signalPack;
     private boolean batteryLevelTextEnabled = true;
     private boolean batteryHollowEnabled = SettingsStore.DEFAULT_BATTERY_HOLLOW_ENABLED;
     private boolean batteryHollowFillFollowsLevel = SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL;
@@ -199,7 +201,9 @@ public final class RightIconGroupPreviewView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        batteryPack = ModuleConfig.load(getContext()).batteryIconPack();
+        ModuleConfig loaded = ModuleConfig.load(getContext());
+        batteryPack = loaded.batteryIconPack();
+        signalPack = loaded.signalIconPack();
         if (getWidth() <= 0 || getHeight() <= 0) {
             return;
         }
@@ -264,7 +268,8 @@ public final class RightIconGroupPreviewView extends View {
         float currentRight = batteryLeft - dp(10);
         Rect target = mergedDual ? mergedSignalRect : singleSignalRect;
         int mobileTypeBadge = SignalPreviewPainter.MOBILE_TYPE_BADGE_5G;
-        int signalWidth = SignalPreviewPainter.resolveIntrinsicWidth(iconSize, mobileTypeBadge);
+        int signalWidth = SignalPreviewPainter.resolveIntrinsicWidth(
+                iconSize, mergedDual, signalPack, mobileTypeBadge, null);
         int signalLeft = Math.round(currentRight - signalWidth);
         target.set(signalLeft, iconTop, signalLeft + signalWidth, iconTop + iconSize);
         if (mergedDual) {
@@ -277,7 +282,9 @@ public final class RightIconGroupPreviewView extends View {
                     PREVIEW_MERGED_PRIMARY_SIGNAL_LEVEL,
                     PREVIEW_MERGED_SECONDARY_SIGNAL_LEVEL,
                     offsetPx(signalDualYOffsetTenthDp),
-                    offsetPx(signalBadgeYOffsetTenthDp));
+                    offsetPx(signalBadgeYOffsetTenthDp),
+                    null,
+                    signalPack);
         } else {
             SignalPreviewPainter.drawSingleSim(
                     canvas,
@@ -287,7 +294,9 @@ public final class RightIconGroupPreviewView extends View {
                     mobileTypeBadge,
                     PREVIEW_MERGED_PRIMARY_SIGNAL_LEVEL,
                     offsetPx(signalSingleYOffsetTenthDp),
-                    offsetPx(signalBadgeYOffsetTenthDp));
+                    offsetPx(signalBadgeYOffsetTenthDp),
+                    null,
+                    signalPack);
         }
         currentRight = signalLeft - dp(8);
         int wifiWidth = wifiRenderer.measureWidth(iconSize, false);

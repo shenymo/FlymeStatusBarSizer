@@ -7,6 +7,8 @@ import com.example.flymestatusbarsizer.feature.openwith.OpenWithTargetProfiles;
 import com.example.flymestatusbarsizer.feature.battery.CircleBatteryAnimationConfig;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconLibrary;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconLibrary;
+import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibility;
 import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
@@ -120,6 +122,8 @@ public final class ModuleConfig {
     public int signalBar3HeightPercent = SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT;
     public int signalBarCornerRadiusPercent = SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT;
     public int signalDotCornerRadiusPercent = SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT;
+    private String signalIconLibrary = "";
+    private volatile SignalIconLibrary.Entry signalIconEntry;
     private String batteryIconLibrary = "";
     private int legacyBatteryIconStyle;
     private volatile BatteryIconPack batteryIconPack;
@@ -502,6 +506,19 @@ public final class ModuleConfig {
         return pack;
     }
 
+    public SignalIconLibrary.Entry signalIconEntry() {
+        SignalIconLibrary.Entry entry = signalIconEntry;
+        if (entry == null) {
+            entry = SignalIconLibrary.load(signalIconLibrary).selectedEntry();
+            signalIconEntry = entry;
+        }
+        return entry;
+    }
+
+    public SignalIconPack signalIconPack() {
+        return signalIconEntry().pack();
+    }
+
     public static ModuleConfig load(Context context) {
         if (context != null) {
             rememberSystemUiContext(context);
@@ -863,6 +880,7 @@ public final class ModuleConfig {
                     SettingsStore.KEY_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL,
                     SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL);
             config.batteryIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_BATTERY_ICON_LIBRARY, "");
+            config.signalIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_SIGNAL_ICON_LIBRARY, "");
             config.legacyBatteryIconStyle = SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_ICON_STYLE, 0);
             config.statusBarIconScalePercent = SettingsStore.normalizeScalePercent(
                     SettingsStore.readInt(

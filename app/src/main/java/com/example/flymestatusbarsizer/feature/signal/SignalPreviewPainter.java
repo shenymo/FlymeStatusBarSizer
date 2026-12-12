@@ -4,6 +4,7 @@ import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.statusbar.IconMetrics;
+import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -100,9 +101,16 @@ public final class SignalPreviewPainter {
     static void drawSingleSim(Canvas canvas, Rect bounds, int color, ColorFilter colorFilter,
                               int mobileTypeBadge, int signalLevel, float signalYOffsetPx,
                               float badgeYOffsetPx, String mobileTypeBadgeText) {
+        drawSingleSim(canvas, bounds, color, colorFilter, mobileTypeBadge, signalLevel,
+                signalYOffsetPx, badgeYOffsetPx, mobileTypeBadgeText, null);
+    }
+
+    public static void drawSingleSim(Canvas canvas, Rect bounds, int color, ColorFilter colorFilter,
+                              int mobileTypeBadge, int signalLevel, float signalYOffsetPx,
+                              float badgeYOffsetPx, String mobileTypeBadgeText, SignalIconPack pack) {
         drawSignal(canvas, bounds, false, color, colorFilter, mobileTypeBadge,
                 signalLevel, signalLevel, signalYOffsetPx, badgeYOffsetPx,
-                mobileTypeBadgeText);
+                mobileTypeBadgeText, pack);
     }
 
     static void drawMergedDualSim(Canvas canvas, Rect bounds, int color) {
@@ -149,9 +157,29 @@ public final class SignalPreviewPainter {
                                   int mobileTypeBadge, int primarySignalLevel,
                                   int secondarySignalLevel, float signalYOffsetPx,
                                   float badgeYOffsetPx, String mobileTypeBadgeText) {
+        drawMergedDualSim(canvas, bounds, color, colorFilter, mobileTypeBadge,
+                primarySignalLevel, secondarySignalLevel, signalYOffsetPx, badgeYOffsetPx,
+                mobileTypeBadgeText, null);
+    }
+
+    public static void drawMergedDualSim(Canvas canvas, Rect bounds, int color, ColorFilter colorFilter,
+                                  int mobileTypeBadge, int primarySignalLevel,
+                                  int secondarySignalLevel, float signalYOffsetPx,
+                                  float badgeYOffsetPx, String mobileTypeBadgeText,
+                                  SignalIconPack pack) {
         drawSignal(canvas, bounds, true, color, colorFilter, mobileTypeBadge,
                 primarySignalLevel, secondarySignalLevel, signalYOffsetPx, badgeYOffsetPx,
-                mobileTypeBadgeText);
+                mobileTypeBadgeText, pack);
+    }
+
+    public static int resolveSignalGraphicWidth(int heightPx, boolean mergedDual, SignalIconPack pack) {
+        int boxSize = Math.max(1, heightPx);
+        if (pack == null) {
+            return boxSize;
+        }
+        float visualHeight = IconMetrics.resolveVisualBandHeight(boxSize);
+        float visualWidth = visualHeight * pack.aspectRatio(mergedDual);
+        return Math.max(boxSize, (int) Math.ceil(visualWidth));
     }
 
     static int resolveIntrinsicWidth(int heightPx) {
@@ -164,9 +192,15 @@ public final class SignalPreviewPainter {
 
     public static int resolveIntrinsicWidth(int heightPx, int mobileTypeBadge,
                                      String mobileTypeBadgeText) {
+        return resolveIntrinsicWidth(heightPx, false, null, mobileTypeBadge, mobileTypeBadgeText);
+    }
+
+    public static int resolveIntrinsicWidth(int heightPx, boolean mergedDual, SignalIconPack pack,
+                                     int mobileTypeBadge, String mobileTypeBadgeText) {
         int boxSize = Math.max(1, heightPx);
+        int graphicWidth = resolveSignalGraphicWidth(boxSize, mergedDual, pack);
         if (mobileTypeBadge == MOBILE_TYPE_BADGE_NONE) {
-            return boxSize;
+            return graphicWidth;
         }
         MobileTypeTextLayout layout = createMobileTypeTextLayout(
                 boxSize,
@@ -174,7 +208,7 @@ public final class SignalPreviewPainter {
                 0,
                 null,
                 mobileTypeBadgeText);
-        float totalWidth = boxSize + boxSize * MOBILE_TYPE_GAP_RATIO + layout.badgeWidth;
+        float totalWidth = graphicWidth + boxSize * MOBILE_TYPE_GAP_RATIO + layout.badgeWidth;
         return Math.max(1, Math.round(totalWidth));
     }
 
@@ -209,44 +243,143 @@ public final class SignalPreviewPainter {
                                    ColorFilter colorFilter, int mobileTypeBadge,
                                    int primarySignalLevel, int secondarySignalLevel,
                                    float signalYOffsetPx, float badgeYOffsetPx,
-                                   String mobileTypeBadgeText) {
+                                   String mobileTypeBadgeText, SignalIconPack pack) {
         int drawColor = modulateColorAlpha(color, SIGNAL_DRAW_ALPHA);
-        int inactiveColor = scaleAlpha(drawColor, INACTIVE_SIGNAL_ALPHA_RATIO);
+        int inactiveColor = scaleAlpha(drawColor,
+                pack == null ? INACTIVE_SIGNAL_ALPHA_RATIO : pack.inactiveAlpha);
         if (mobileTypeBadge == MOBILE_TYPE_BADGE_NONE) {
-            SignalGeometry geometry = buildGeometry(
-                    resolveShiftedSignalBounds(bounds, signalYOffsetPx),
-                    mergedDual);
-            drawBars(canvas, geometry, drawColor, inactiveColor, colorFilter, primarySignalLevel);
-            if (mergedDual) {
-                drawDots(canvas, geometry, drawColor, inactiveColor, colorFilter, secondarySignalLevel);
-            }
+            RectF targetBounds = resolveShiftedSignalBounds(bounds, signalYOffsetPx);
+            drawSignalGraphic(canvas, targetBounds, mergedDual, drawColor, inactiveColor,
+                    colorFilter, primarySignalLevel, secondarySignalLevel, pack);
             return;
         }
         float boxSize = Math.min(bounds.height(), bounds.width());
         if (boxSize <= 0f) {
             return;
         }
+        float graphicWidth = resolveSignalGraphicWidth(Math.round(boxSize), mergedDual, pack);
         MobileTypeTextLayout layout = createMobileTypeTextLayout(
                 boxSize,
                 mobileTypeBadge,
                 drawColor,
                 colorFilter,
                 mobileTypeBadgeText);
-        float contentWidth = boxSize + boxSize * MOBILE_TYPE_GAP_RATIO + layout.badgeWidth;
+        float contentWidth = graphicWidth + boxSize * MOBILE_TYPE_GAP_RATIO + layout.badgeWidth;
         float left = bounds.left + (bounds.width() - contentWidth) / 2f;
         float signalTop = applyVerticalOffset(bounds.top + (bounds.height() - boxSize) / 2f,
                 signalYOffsetPx);
-        SIGNAL_BOX.set(left, signalTop, left + boxSize, signalTop + boxSize);
-        SignalGeometry geometry = buildGeometry(SIGNAL_BOX, mergedDual);
-        drawBars(canvas, geometry, drawColor, inactiveColor, colorFilter, primarySignalLevel);
-        if (mergedDual) {
-            drawDots(canvas, geometry, drawColor, inactiveColor, colorFilter, secondarySignalLevel);
-        }
-        float badgeLeft = left + boxSize * (1f + MOBILE_TYPE_GAP_RATIO);
+        SIGNAL_BOX.set(left, signalTop, left + graphicWidth, signalTop + boxSize);
+        drawSignalGraphic(canvas, SIGNAL_BOX, mergedDual, drawColor, inactiveColor,
+                colorFilter, primarySignalLevel, secondarySignalLevel, pack);
+        float badgeLeft = left + graphicWidth + boxSize * MOBILE_TYPE_GAP_RATIO;
         float badgeTop = applyVerticalOffset(bounds.top + (bounds.height() - boxSize) / 2f,
                 badgeYOffsetPx);
         MOBILE_TYPE_BOX.set(badgeLeft, badgeTop, badgeLeft + layout.badgeWidth, badgeTop + boxSize);
         drawMobileTypeBadge(canvas, MOBILE_TYPE_BOX, layout);
+    }
+
+    private static void drawSignalGraphic(Canvas canvas, RectF bounds, boolean mergedDual,
+                                          int drawColor, int inactiveColor,
+                                          ColorFilter colorFilter, int primarySignalLevel,
+                                          int secondarySignalLevel, SignalIconPack pack) {
+        if (bounds == null || bounds.isEmpty()) {
+            return;
+        }
+        if (pack != null) {
+            drawVectorSignal(canvas, bounds, mergedDual, drawColor, inactiveColor,
+                    primarySignalLevel, secondarySignalLevel, pack);
+            return;
+        }
+        SignalGeometry geometry = buildGeometry(bounds, mergedDual);
+        drawBars(canvas, geometry, drawColor, inactiveColor, colorFilter, primarySignalLevel);
+        if (mergedDual) {
+            drawDots(canvas, geometry, drawColor, inactiveColor, colorFilter, secondarySignalLevel);
+        }
+    }
+
+    private static void drawVectorSignal(Canvas canvas, RectF bounds, boolean mergedDual,
+                                         int activeColor, int inactiveColor,
+                                         int primarySignalLevel, int secondarySignalLevel,
+                                         SignalIconPack pack) {
+        RectF vb = pack.visualBounds(mergedDual);
+        if (vb == null || vb.isEmpty()) {
+            return;
+        }
+        float visualHeight = IconMetrics.resolveVisualBandHeight(Math.max(1, Math.round(bounds.height())));
+        float scale = Math.min(visualHeight / vb.height(), bounds.width() / vb.width());
+        if (scale <= 0f || !Float.isFinite(scale)) {
+            return;
+        }
+        float drawnW = vb.width() * scale;
+        float drawnH = vb.height() * scale;
+        int primary = clampSignalLevel(primarySignalLevel);
+        int secondary = clampSignalLevel(secondarySignalLevel);
+
+        int saved = canvas.save();
+        canvas.translate(
+                bounds.left + (bounds.width() - drawnW) / 2f,
+                bounds.top + (bounds.height() - drawnH) / 2f);
+        canvas.scale(scale, scale);
+        canvas.translate(-vb.left, -vb.top);
+
+        if (pack.mode == SignalIconPack.Mode.BARS) {
+            if (!mergedDual) {
+                if (pack.singleBackground != null) {
+                    pack.singleBackground.drawRaw(canvas, PAINT, activeColor);
+                }
+                if (primary == 0 && pack.singleEmpty != null) {
+                    pack.singleEmpty.drawRaw(canvas, PAINT, activeColor);
+                } else if (pack.singleBars != null) {
+                    for (int i = 0; i < pack.singleBars.length; i++) {
+                        pack.singleBars[i].drawRaw(canvas, PAINT, i < primary ? activeColor : inactiveColor);
+                    }
+                }
+            } else {
+                if (pack.dualBackground != null) {
+                    pack.dualBackground.drawRaw(canvas, PAINT, activeColor);
+                }
+                if (primary == 0 && secondary == 0 && pack.dualEmpty != null) {
+                    pack.dualEmpty.drawRaw(canvas, PAINT, activeColor);
+                } else {
+                    if (pack.dualPrimaryBars != null) {
+                        for (int i = 0; i < pack.dualPrimaryBars.length; i++) {
+                            pack.dualPrimaryBars[i].drawRaw(canvas, PAINT,
+                                    i < primary ? activeColor : inactiveColor);
+                        }
+                    }
+                    if (pack.dualSecondaryBars != null) {
+                        for (int i = 0; i < pack.dualSecondaryBars.length; i++) {
+                            pack.dualSecondaryBars[i].drawRaw(canvas, PAINT,
+                                    i < secondary ? activeColor : inactiveColor);
+                        }
+                    }
+                }
+            }
+        } else {
+            if (!mergedDual) {
+                if (pack.singleLevels != null) {
+                    RingerVectorXml vector = pack.singleLevels[primary];
+                    if (vector != null) {
+                        vector.drawRaw(canvas, PAINT, activeColor);
+                    }
+                }
+            } else {
+                if (pack.dualPrimaryLevels != null) {
+                    RingerVectorXml primaryVec = pack.dualPrimaryLevels[primary];
+                    if (primaryVec != null) {
+                        primaryVec.drawRaw(canvas, PAINT, activeColor);
+                    }
+                }
+                if (pack.dualSecondaryLevels != null) {
+                    RingerVectorXml secondaryVec = pack.dualSecondaryLevels[secondary];
+                    if (secondaryVec != null) {
+                        secondaryVec.drawRaw(canvas, PAINT, activeColor);
+                    }
+                }
+            }
+        }
+
+        canvas.restoreToCount(saved);
     }
 
     private static RectF resolveShiftedSignalBounds(Rect bounds, float signalYOffsetPx) {
