@@ -2489,6 +2489,8 @@
     <string name="ed_sig_pack_err_slot_missing">缺少必填矢量图层：%s</string>
     <string name="ed_sig_pack_err_viewport_mismatch">%s 的画布 viewport 与同组不一致</string>
     <string name="ed_sig_pack_err_bounds_empty">%s 的绘制区域不能为空</string>
+    <string name="ed_sig_pack_err_unsupported_vector">%s 不支持动画矢量、渐变或外部资源引用</string>
+    <string name="ed_sig_online_preview_row">单卡 %1$d 格 · 双卡 %1$d/%2$d 格</string>
     <string name="ed_sig_lib_err_version">不支持的信号图标库版本</string>
     <string name="ed_sig_lib_err_dup_id">信号图标包 ID 重复或无效</string>
     <string name="ed_sig_lib_err_dup_name">信号图标包名称已存在：%s</string>

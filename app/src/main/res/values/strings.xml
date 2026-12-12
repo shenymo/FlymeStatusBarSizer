@@ -2489,6 +2489,8 @@
     <string name="ed_sig_pack_err_slot_missing">Missing required vector: %s</string>
     <string name="ed_sig_pack_err_viewport_mismatch">%s viewport does not match its group</string>
     <string name="ed_sig_pack_err_bounds_empty">%s drawing bounds cannot be empty</string>
+    <string name="ed_sig_pack_err_unsupported_vector">%s does not support animated vectors, gradients, or resource references</string>
+    <string name="ed_sig_online_preview_row">Single %1$d · Dual %1$d/%2$d</string>
     <string name="ed_sig_lib_err_version">Unsupported signal icon library version</string>
     <string name="ed_sig_lib_err_dup_id">Duplicate or invalid signal icon pack ID</string>
     <string name="ed_sig_lib_err_dup_name">Signal icon pack name already exists: %s</string>

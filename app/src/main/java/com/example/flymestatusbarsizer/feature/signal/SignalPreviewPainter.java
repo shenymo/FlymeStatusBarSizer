@@ -287,7 +287,7 @@ public final class SignalPreviewPainter {
         }
         if (pack != null) {
             drawVectorSignal(canvas, bounds, mergedDual, drawColor, inactiveColor,
-                    primarySignalLevel, secondarySignalLevel, pack);
+                    colorFilter, primarySignalLevel, secondarySignalLevel, pack);
             return;
         }
         SignalGeometry geometry = buildGeometry(bounds, mergedDual);
@@ -299,6 +299,7 @@ public final class SignalPreviewPainter {
 
     private static void drawVectorSignal(Canvas canvas, RectF bounds, boolean mergedDual,
                                          int activeColor, int inactiveColor,
+                                         ColorFilter colorFilter,
                                          int primarySignalLevel, int secondarySignalLevel,
                                          SignalIconPack pack) {
         RectF vb = pack.visualBounds(mergedDual);
@@ -325,32 +326,33 @@ public final class SignalPreviewPainter {
         if (pack.mode == SignalIconPack.Mode.BARS) {
             if (!mergedDual) {
                 if (pack.singleBackground != null) {
-                    pack.singleBackground.drawRaw(canvas, PAINT, activeColor);
+                    pack.singleBackground.drawRaw(canvas, PAINT, activeColor, colorFilter);
                 }
                 if (primary == 0 && pack.singleEmpty != null) {
-                    pack.singleEmpty.drawRaw(canvas, PAINT, activeColor);
+                    pack.singleEmpty.drawRaw(canvas, PAINT, activeColor, colorFilter);
                 } else if (pack.singleBars != null) {
                     for (int i = 0; i < pack.singleBars.length; i++) {
-                        pack.singleBars[i].drawRaw(canvas, PAINT, i < primary ? activeColor : inactiveColor);
+                        pack.singleBars[i].drawRaw(canvas, PAINT,
+                                i < primary ? activeColor : inactiveColor, colorFilter);
                     }
                 }
             } else {
                 if (pack.dualBackground != null) {
-                    pack.dualBackground.drawRaw(canvas, PAINT, activeColor);
+                    pack.dualBackground.drawRaw(canvas, PAINT, activeColor, colorFilter);
                 }
                 if (primary == 0 && secondary == 0 && pack.dualEmpty != null) {
-                    pack.dualEmpty.drawRaw(canvas, PAINT, activeColor);
+                    pack.dualEmpty.drawRaw(canvas, PAINT, activeColor, colorFilter);
                 } else {
                     if (pack.dualPrimaryBars != null) {
                         for (int i = 0; i < pack.dualPrimaryBars.length; i++) {
                             pack.dualPrimaryBars[i].drawRaw(canvas, PAINT,
-                                    i < primary ? activeColor : inactiveColor);
+                                    i < primary ? activeColor : inactiveColor, colorFilter);
                         }
                     }
                     if (pack.dualSecondaryBars != null) {
                         for (int i = 0; i < pack.dualSecondaryBars.length; i++) {
                             pack.dualSecondaryBars[i].drawRaw(canvas, PAINT,
-                                    i < secondary ? activeColor : inactiveColor);
+                                    i < secondary ? activeColor : inactiveColor, colorFilter);
                         }
                     }
                 }
@@ -360,20 +362,20 @@ public final class SignalPreviewPainter {
                 if (pack.singleLevels != null) {
                     RingerVectorXml vector = pack.singleLevels[primary];
                     if (vector != null) {
-                        vector.drawRaw(canvas, PAINT, activeColor);
+                        vector.drawRaw(canvas, PAINT, activeColor, colorFilter);
                     }
                 }
             } else {
                 if (pack.dualPrimaryLevels != null) {
                     RingerVectorXml primaryVec = pack.dualPrimaryLevels[primary];
                     if (primaryVec != null) {
-                        primaryVec.drawRaw(canvas, PAINT, activeColor);
+                        primaryVec.drawRaw(canvas, PAINT, activeColor, colorFilter);
                     }
                 }
                 if (pack.dualSecondaryLevels != null) {
                     RingerVectorXml secondaryVec = pack.dualSecondaryLevels[secondary];
                     if (secondaryVec != null) {
-                        secondaryVec.drawRaw(canvas, PAINT, activeColor);
+                        secondaryVec.drawRaw(canvas, PAINT, activeColor, colorFilter);
                     }
                 }
             }

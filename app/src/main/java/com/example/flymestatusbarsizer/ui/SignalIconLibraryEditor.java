@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -33,6 +34,7 @@ import com.example.flymestatusbarsizer.util.I18n;
 import com.example.flymestatusbarsizer.util.OnlineIconLibraryClient;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -170,14 +172,14 @@ public final class SignalIconLibraryEditor {
                         SignalIconPack classicTemplate = buildClassicTemplate(
                                 uniqueName(I18n.get(R.string.ed_custom_icon_pack)),
                                 SignalIconPack.Mode.BARS);
-                        nameAndSavePack(classicTemplate, null, this::showPack);
+                        nameAndSavePack(classicTemplate, null, false, this::showPack);
                     } else if (entry.builtIn()) {
                         if (index == 0) showPack(entry);
-                        else if (index == 1) nameAndSavePack(entry.pack(), null, this::showPack);
+                        else if (index == 1) nameAndSavePack(entry.pack(), null, true, this::showPack);
                         else if (index == 2) copyJsonToClipboard(entry.pack().json);
                     } else {
-                        if (index == 0) nameAndSavePack(entry.pack(), null, this::showPack);
-                        else if (index == 1) nameAndSavePack(entry.pack(), entry.id(), ignored -> {});
+                        if (index == 0) nameAndSavePack(entry.pack(), null, true, this::showPack);
+                        else if (index == 1) nameAndSavePack(entry.pack(), entry.id(), false, ignored -> {});
                         else if (index == 2) copyJsonToClipboard(entry.pack().json);
                         else if (index == 3) confirmDelete(entry);
                     }
@@ -211,7 +213,7 @@ public final class SignalIconLibraryEditor {
                             ? SignalIconPack.Mode.BARS : SignalIconPack.Mode.LEVELS;
                     SignalIconPack template = buildClassicTemplate(
                             uniqueName(I18n.get(R.string.ed_custom_icon_pack)), mode);
-                    nameAndSavePack(template, null, onCreated);
+                    nameAndSavePack(template, null, false, onCreated);
                 })
                 .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .create();
@@ -240,13 +242,16 @@ public final class SignalIconLibraryEditor {
     }
 
     private void nameAndSavePack(SignalIconPack source, String renameId,
+                                 boolean appendCopySuffix,
                                  Consumer<SignalIconLibrary.Entry> onSaved) {
         boolean isRename = renameId != null;
         EditText input = IconPackLibraryUi.createInput(activity,
                 I18n.get(R.string.ed_pack_name_hint), false);
         String defaultName = isRename
                 ? source.name
-                : uniqueName(I18n.get(R.string.ed_copy_suffix, source.name));
+                : (appendCopySuffix
+                ? uniqueName(I18n.get(R.string.ed_copy_suffix, source.name))
+                : uniqueName(source.name));
         input.setText(defaultName);
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle(isRename
@@ -339,7 +344,7 @@ public final class SignalIconLibraryEditor {
             LinearLayout banner = IconPackLibraryUi.createInfoBanner(
                     activity, I18n.get(R.string.ed_sig_builtin_banner),
                     I18n.get(R.string.ed_copy_and_edit),
-                    () -> nameAndSavePack(entry.pack(), null, created -> {
+                    () -> nameAndSavePack(entry.pack(), null, true, created -> {
                         dialog.dismiss();
                         showPack(created);
                     }));
@@ -455,6 +460,14 @@ public final class SignalIconLibraryEditor {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 label.setText(I18n.get(R.string.ed_sig_inactive_alpha) + " " + progress + "%");
+                if (fromUser && editingPackId != null) {
+                    SignalIconLibrary.Entry current = library.entry(editingPackId);
+                    if (!current.builtIn() && current.pack() != null) {
+                        SignalIconPack previewPack = current.pack().withInactiveAlpha(progress / 100f);
+                        if (editorLightPreview != null) editorLightPreview.setPack(previewPack);
+                        if (editorDarkPreview != null) editorDarkPreview.setPack(previewPack);
+                    }
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override
@@ -564,7 +577,9 @@ public final class SignalIconLibraryEditor {
                 clearBtn.setPadding(activity.dp(10), activity.dp(6), activity.dp(10), activity.dp(6));
                 activity.setTapClickListener(clearBtn, v -> {
                     try {
-                        SignalIconPack updated = library.entry(entry.id()).pack().withUpdatedSlot(slot, "");
+                        SignalIconLibrary.Entry current = library.entry(entry.id());
+                        if (current.builtIn() || current.pack() == null) return;
+                        SignalIconPack updated = current.pack().withUpdatedSlot(slot, "");
                         persist(library.withPack(entry.id(), updated));
                     } catch (IllegalArgumentException err) {
                         activity.showToast(err.getMessage());
@@ -584,7 +599,9 @@ public final class SignalIconLibraryEditor {
                     initialXml, entry.displayName() + " · " + slot.title(),
                     (editedXml, editedVector, onSaved) -> {
                         try {
-                            SignalIconPack updated = library.entry(entry.id()).pack()
+                            SignalIconLibrary.Entry current = library.entry(entry.id());
+                            if (current.builtIn() || current.pack() == null) return;
+                            SignalIconPack updated = current.pack()
                                     .withUpdatedSlot(slot, editedXml);
                             persist(library.withPack(entry.id(), updated));
                             onSaved.run();
@@ -605,11 +622,18 @@ public final class SignalIconLibraryEditor {
     private static String defaultBlankXmlForSlot(SignalIconPack pack, SignalIconPack.Slot slot) {
         float w = slot.dual ? pack.dualWidth : pack.singleWidth;
         float h = slot.dual ? pack.dualHeight : pack.singleHeight;
-        return "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" "
-                + "android:width=\"" + w + "dp\" android:height=\"" + h + "dp\" "
-                + "android:viewportWidth=\"" + w + "\" android:viewportHeight=\"" + h + "\">"
-                + "<path android:fillColor=\"#FFFFFFFF\" android:pathData=\"M2,2L10,10\"/>"
-                + "</vector>";
+        float left = w * 0.25f;
+        float top = h * 0.25f;
+        float right = w * 0.75f;
+        float bottom = h * 0.75f;
+        return String.format(Locale.US,
+                "<vector xmlns:android=\"http://schemas.android.com/apk/res/android\" "
+                        + "android:width=\"%.2fdp\" android:height=\"%.2fdp\" "
+                        + "android:viewportWidth=\"%.2f\" android:viewportHeight=\"%.2f\">"
+                        + "<path android:fillColor=\"#FFFFFFFF\" "
+                        + "android:pathData=\"M%.2f,%.2fH%.2fV%.2fH%.2fZ\"/>"
+                        + "</vector>",
+                w, h, w, h, left, top, right, bottom, left);
     }
 
     private void persist(SignalIconLibrary updated) {
@@ -634,12 +658,64 @@ public final class SignalIconLibraryEditor {
         private int secondaryLevel = 2;
         private boolean singleOnly;
         private boolean dualOnly;
+        private final ModuleConfig classicStyle = new ModuleConfig();
+        private final SharedPreferences prefs;
+        private final SharedPreferences.OnSharedPreferenceChangeListener prefsListener = (sp, key) -> {
+            if (SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT.equals(key)
+                    || SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT.equals(key)
+                    || SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT.equals(key)
+                    || SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT.equals(key)
+                    || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key)) {
+                reloadClassicStyle();
+                if (pack == null) {
+                    invalidate();
+                }
+            }
+        };
 
         public PreviewView(Context context, SignalIconPack pack, boolean darkBackground, boolean compact) {
             super(context);
             this.pack = pack;
             this.darkBackground = darkBackground;
             this.compact = compact;
+            this.prefs = context instanceof MainActivity act ? act.prefs() : null;
+            reloadClassicStyle();
+        }
+
+        private void reloadClassicStyle() {
+            if (prefs == null) return;
+            classicStyle.signalBar1HeightPercent = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
+                    SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT);
+            classicStyle.signalBar2HeightPercent = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
+                    SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT);
+            classicStyle.signalBar3HeightPercent = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
+                    SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT);
+            classicStyle.signalBarCornerRadiusPercent = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
+                    SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT);
+            classicStyle.signalDotCornerRadiusPercent = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
+                    SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (prefs != null) {
+                prefs.registerOnSharedPreferenceChangeListener(prefsListener);
+                reloadClassicStyle();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (prefs != null) {
+                prefs.unregisterOnSharedPreferenceChangeListener(prefsListener);
+            }
+            super.onDetachedFromWindow();
         }
 
         public void setPack(SignalIconPack pack) {
@@ -682,24 +758,8 @@ public final class SignalIconLibraryEditor {
                 canvas.drawRoundRect(0, 0, w, h, r, r, bgPaint);
             }
 
-            if (pack == null && getContext() instanceof MainActivity act) {
-                ModuleConfig style = new ModuleConfig();
-                style.signalBar1HeightPercent = SettingsStore.readInt(act.prefs(),
-                        SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
-                        SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT);
-                style.signalBar2HeightPercent = SettingsStore.readInt(act.prefs(),
-                        SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
-                        SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT);
-                style.signalBar3HeightPercent = SettingsStore.readInt(act.prefs(),
-                        SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
-                        SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT);
-                style.signalBarCornerRadiusPercent = SettingsStore.readInt(act.prefs(),
-                        SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
-                        SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT);
-                style.signalDotCornerRadiusPercent = SettingsStore.readInt(act.prefs(),
-                        SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
-                        SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
-                SignalPreviewPainter.configureStyle(style);
+            if (pack == null && prefs != null) {
+                SignalPreviewPainter.configureStyle(classicStyle);
             }
 
             int tint;
@@ -711,21 +771,18 @@ public final class SignalIconLibraryEditor {
                 tint = Color.rgb(28, 27, 31);
             }
 
+            int padX = compact ? 0 : Math.round(8f * density);
+            int availW = Math.max(1, w - padX * 2);
+
             if (singleOnly) {
-                int box = Math.min(w, h);
-                int left = (w - box) / 2;
-                int top = (h - box) / 2;
-                singleRect.set(left, top, left + box, top + box);
+                singleRect.set(padX, 0, padX + availW, h);
                 SignalPreviewPainter.drawSingleSim(canvas, singleRect, tint, null,
                         SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, primaryLevel,
                         0f, 0f, null, pack);
                 return;
             }
             if (dualOnly) {
-                int box = Math.min(w, h);
-                int left = (w - box) / 2;
-                int top = (h - box) / 2;
-                dualRect.set(left, top, left + box, top + box);
+                dualRect.set(padX, 0, padX + availW, h);
                 SignalPreviewPainter.drawMergedDualSim(canvas, dualRect, tint, null,
                         SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, primaryLevel, secondaryLevel,
                         0f, 0f, null, pack);
@@ -733,14 +790,10 @@ public final class SignalIconLibraryEditor {
             }
 
             int gap = Math.round((compact ? 4f : 12f) * density);
-            int slotW = Math.max(1, (w - gap) / 2);
-            int box = Math.min(slotW, h);
-            int top = (h - box) / 2;
-            int singleLeft = (slotW - box) / 2;
-            int dualLeft = slotW + gap + (slotW - box) / 2;
+            int slotW = Math.max(1, (availW - gap) / 2);
 
-            singleRect.set(singleLeft, top, singleLeft + box, top + box);
-            dualRect.set(dualLeft, top, dualLeft + box, top + box);
+            singleRect.set(padX, 0, padX + slotW, h);
+            dualRect.set(padX + slotW + gap, 0, padX + availW, h);
             SignalPreviewPainter.drawSingleSim(canvas, singleRect, tint, null,
                     SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, primaryLevel,
                     0f, 0f, null, pack);

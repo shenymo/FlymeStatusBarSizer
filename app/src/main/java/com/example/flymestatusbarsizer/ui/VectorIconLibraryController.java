@@ -301,6 +301,9 @@ public final class VectorIconLibraryController {
                 int packPos = Math.max(0, Math.min(entrySpinner.getSelectedItemPosition(), signalPacks.size() - 1));
                 int slotPos = Math.max(0, Math.min(signalSlotSpinner.getSelectedItemPosition(), signalSlots.size() - 1));
                 SignalIconLibrary.Entry targetEntry = library.entry(signalPacks.get(packPos).id());
+                if (targetEntry.builtIn() || targetEntry.pack() == null) {
+                    throw new IllegalArgumentException(I18n.get(R.string.ed_add_pack_first));
+                }
                 SignalIconPack updatedPack = targetEntry.pack().withUpdatedSlot(signalSlots.get(slotPos), xml);
                 activity.prefs().edit().putString(SettingsStore.KEY_SIGNAL_ICON_LIBRARY,
                         library.withPack(targetEntry.id(), updatedPack).encode()).apply();

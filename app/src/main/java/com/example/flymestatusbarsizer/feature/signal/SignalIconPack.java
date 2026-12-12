@@ -429,6 +429,10 @@ public final class SignalIconPack {
         float height = expectedH == null ? -1f : expectedH;
         for (int i = 0; i < xmls.length; i++) {
             RingerVectorXml vector = RingerVectorXml.parse(xmls[i]);
+            if (!vector.supportsRawDrawing()) {
+                throw new IllegalArgumentException(
+                        I18n.get(R.string.ed_sig_pack_err_unsupported_vector, groupLabel));
+            }
             if (width < 0f) {
                 width = vector.getViewportWidth();
                 height = vector.getViewportHeight();
@@ -448,6 +452,10 @@ public final class SignalIconPack {
             return null;
         }
         RingerVectorXml vector = RingerVectorXml.parse(xml);
+        if (!vector.supportsRawDrawing()) {
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_sig_pack_err_unsupported_vector, label));
+        }
         if (vector.getViewportWidth() != expectedW || vector.getViewportHeight() != expectedH) {
             throw new IllegalArgumentException(
                     I18n.get(R.string.ed_sig_pack_err_viewport_mismatch, label));

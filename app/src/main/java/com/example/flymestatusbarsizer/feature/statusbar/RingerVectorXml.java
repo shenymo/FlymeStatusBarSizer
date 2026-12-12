@@ -353,14 +353,21 @@ public final class RingerVectorXml {
         bounds.union(content);
     }
 
+    public boolean supportsRawDrawing() { return root != null; }
+
     public void drawRaw(Canvas canvas, Paint paint, int color) {
+        drawRaw(canvas, paint, color, null);
+    }
+
+    public void drawRaw(Canvas canvas, Paint paint, int color, ColorFilter colorFilter) {
         if (root == null) return;
-        paint.setColorFilter(null);
+        paint.setColorFilter(colorFilter);
         paint.setColor(color);
         int save = canvas.save();
         canvas.clipRect(0, 0, width, height);
         root.draw(canvas, paint, alpha * Color.alpha(color) / 255f);
         canvas.restoreToCount(save);
+        paint.setColorFilter(null);
     }
 
     public Drawable newDrawable(Context context) {

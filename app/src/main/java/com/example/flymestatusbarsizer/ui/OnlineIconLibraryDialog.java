@@ -448,7 +448,7 @@ public final class OnlineIconLibraryDialog {
                     int[][] samples = {{4, 3}, {3, 2}, {2, 1}, {1, 0}, {0, 0}};
                     for (int[] sample : samples) {
                         LinearLayout row = addPreviewRow(activity, content,
-                                I18n.get(R.string.ed_sig_slot_single_level, sample[0]));
+                                I18n.get(R.string.ed_sig_online_preview_row, sample[0], sample[1]));
                         for (boolean dark : darkBackgrounds) {
                             SignalIconLibraryEditor.PreviewView preview =
                                     new SignalIconLibraryEditor.PreviewView(activity, pack, dark, false);
