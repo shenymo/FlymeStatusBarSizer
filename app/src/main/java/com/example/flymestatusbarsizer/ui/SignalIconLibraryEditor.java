@@ -14,7 +14,6 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -577,10 +576,7 @@ public final class SignalIconLibraryEditor {
                 clearBtn.setPadding(activity.dp(10), activity.dp(6), activity.dp(10), activity.dp(6));
                 activity.setTapClickListener(clearBtn, v -> {
                     try {
-                        SignalIconLibrary.Entry current = library.entry(entry.id());
-                        if (current.builtIn() || current.pack() == null) return;
-                        SignalIconPack updated = current.pack().withUpdatedSlot(slot, "");
-                        persist(library.withPack(entry.id(), updated));
+                        persist(library.withUpdatedSlot(entry.id(), slot, ""));
                     } catch (IllegalArgumentException err) {
                         activity.showToast(err.getMessage());
                     }
@@ -599,11 +595,7 @@ public final class SignalIconLibraryEditor {
                     initialXml, entry.displayName() + " · " + slot.title(),
                     (editedXml, editedVector, onSaved) -> {
                         try {
-                            SignalIconLibrary.Entry current = library.entry(entry.id());
-                            if (current.builtIn() || current.pack() == null) return;
-                            SignalIconPack updated = current.pack()
-                                    .withUpdatedSlot(slot, editedXml);
-                            persist(library.withPack(entry.id(), updated));
+                            persist(library.withUpdatedSlot(entry.id(), slot, editedXml));
                             onSaved.run();
                             activity.showToast(I18n.get(R.string.ed_saved));
                         } catch (IllegalArgumentException err) {
@@ -656,16 +648,10 @@ public final class SignalIconLibraryEditor {
         private final Rect dualRect = new Rect();
         private int primaryLevel = 3;
         private int secondaryLevel = 2;
-        private boolean singleOnly;
-        private boolean dualOnly;
         private final ModuleConfig classicStyle = new ModuleConfig();
         private final SharedPreferences prefs;
         private final SharedPreferences.OnSharedPreferenceChangeListener prefsListener = (sp, key) -> {
-            if (SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT.equals(key)
-                    || SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT.equals(key)
-                    || SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT.equals(key)
-                    || SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT.equals(key)
-                    || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key)) {
+            if (SignalPreviewPainter.isClassicStylePreferenceKey(key)) {
                 reloadClassicStyle();
                 if (pack == null) {
                     invalidate();
@@ -683,22 +669,7 @@ public final class SignalIconLibraryEditor {
         }
 
         private void reloadClassicStyle() {
-            if (prefs == null) return;
-            classicStyle.signalBar1HeightPercent = SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
-                    SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT);
-            classicStyle.signalBar2HeightPercent = SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
-                    SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT);
-            classicStyle.signalBar3HeightPercent = SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
-                    SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT);
-            classicStyle.signalBarCornerRadiusPercent = SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
-                    SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT);
-            classicStyle.signalDotCornerRadiusPercent = SettingsStore.readInt(prefs,
-                    SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
-                    SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
+            SignalPreviewPainter.applyClassicStylePreferences(classicStyle, prefs);
         }
 
         @Override
@@ -724,21 +695,6 @@ public final class SignalIconLibraryEditor {
         }
 
         public void setLevels(int primary, int secondary) {
-            this.primaryLevel = primary;
-            this.secondaryLevel = secondary;
-            invalidate();
-        }
-
-        public void setSingleOnly(int level) {
-            this.singleOnly = true;
-            this.dualOnly = false;
-            this.primaryLevel = level;
-            invalidate();
-        }
-
-        public void setDualOnly(int primary, int secondary) {
-            this.singleOnly = false;
-            this.dualOnly = true;
             this.primaryLevel = primary;
             this.secondaryLevel = secondary;
             invalidate();
@@ -773,21 +729,6 @@ public final class SignalIconLibraryEditor {
 
             int padX = compact ? 0 : Math.round(8f * density);
             int availW = Math.max(1, w - padX * 2);
-
-            if (singleOnly) {
-                singleRect.set(padX, 0, padX + availW, h);
-                SignalPreviewPainter.drawSingleSim(canvas, singleRect, tint, null,
-                        SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, primaryLevel,
-                        0f, 0f, null, pack);
-                return;
-            }
-            if (dualOnly) {
-                dualRect.set(padX, 0, padX + availW, h);
-                SignalPreviewPainter.drawMergedDualSim(canvas, dualRect, tint, null,
-                        SignalPreviewPainter.MOBILE_TYPE_BADGE_NONE, primaryLevel, secondaryLevel,
-                        0f, 0f, null, pack);
-                return;
-            }
 
             int gap = Math.round((compact ? 4f : 12f) * density);
             int slotW = Math.max(1, (availW - gap) / 2);

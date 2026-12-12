@@ -6,6 +6,7 @@ import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.feature.statusbar.IconMetrics;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -67,6 +68,34 @@ public final class SignalPreviewPainter {
                 percentToRatio(config.signalBar3HeightPercent), 1f};
         barCornerRatio = percentToRatio(config.signalBarCornerRadiusPercent);
         dotCornerRatio = percentToRatio(config.signalDotCornerRadiusPercent);
+    }
+
+    public static boolean isClassicStylePreferenceKey(String key) {
+        return SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT.equals(key)
+                || SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT.equals(key)
+                || SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT.equals(key)
+                || SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT.equals(key)
+                || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key);
+    }
+
+    public static void applyClassicStylePreferences(ModuleConfig config,
+                                                     SharedPreferences prefs) {
+        if (config == null || prefs == null) return;
+        config.signalBar1HeightPercent = SettingsStore.readInt(prefs,
+                SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
+                SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT);
+        config.signalBar2HeightPercent = SettingsStore.readInt(prefs,
+                SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
+                SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT);
+        config.signalBar3HeightPercent = SettingsStore.readInt(prefs,
+                SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
+                SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT);
+        config.signalBarCornerRadiusPercent = SettingsStore.readInt(prefs,
+                SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
+                SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT);
+        config.signalDotCornerRadiusPercent = SettingsStore.readInt(prefs,
+                SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
+                SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
     }
 
     private static float percentToRatio(int percent) {

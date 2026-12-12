@@ -4823,7 +4823,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         SignalIconPack signalPack = signalEntry.pack();
         String packSignature = signalEntry.signature();
         int targetHeight = resolveTargetSignalIconBoxSize(view);
-        resizeSignalIconView(view, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
+        resizeSignalIconView(view, targetHeight, mergedDual, signalPack,
+                mobileTypeBadge, mobileTypeBadgeText);
         int intrinsicHeight = SignalPreviewPainter.resolveIntrinsicHeight(targetHeight);
         int intrinsicWidth = SignalPreviewPainter.resolveIntrinsicWidth(
                 intrinsicHeight, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
@@ -5812,7 +5813,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
     }
 
-    private static void resizeSignalIconView(ImageView view, boolean mergedDual,
+    private static void resizeSignalIconView(ImageView view, int targetHeight,
+                                             boolean mergedDual,
                                              SignalIconPack signalPack, int mobileTypeBadge,
                                              String mobileTypeBadgeText) {
         if (view == null) {
@@ -5822,7 +5824,6 @@ public class FlymeStatusBarSizer extends XposedModule {
         if (lp == null) {
             return;
         }
-        int targetHeight = resolveTargetSignalIconBoxSize(view);
         int targetWidth = SignalPreviewPainter.resolveIntrinsicWidth(
                 targetHeight, mergedDual, signalPack, mobileTypeBadge, mobileTypeBadgeText);
         boolean changed = false;

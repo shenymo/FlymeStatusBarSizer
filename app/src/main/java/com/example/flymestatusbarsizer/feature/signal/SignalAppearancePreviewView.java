@@ -21,11 +21,7 @@ public final class SignalAppearancePreviewView extends View {
     private final Rect iconBounds = new Rect();
     private final int color;
     private final SharedPreferences.OnSharedPreferenceChangeListener listener = (prefs, key) -> {
-        if (key == null || SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT.equals(key)
-                || SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT.equals(key)
-                || SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT.equals(key)
-                || SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT.equals(key)
-                || SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT.equals(key)
+        if (key == null || SignalPreviewPainter.isClassicStylePreferenceKey(key)
                 || SettingsStore.KEY_SIGNAL_ICON_LIBRARY.equals(key)) {
             updateAppearance();
         }
@@ -56,21 +52,7 @@ public final class SignalAppearancePreviewView extends View {
     }
 
     private void updateAppearance() {
-        style.signalBar1HeightPercent = SettingsStore.readInt(prefs,
-                SettingsStore.KEY_SIGNAL_BAR1_HEIGHT_PERCENT,
-                SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT);
-        style.signalBar2HeightPercent = SettingsStore.readInt(prefs,
-                SettingsStore.KEY_SIGNAL_BAR2_HEIGHT_PERCENT,
-                SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT);
-        style.signalBar3HeightPercent = SettingsStore.readInt(prefs,
-                SettingsStore.KEY_SIGNAL_BAR3_HEIGHT_PERCENT,
-                SettingsStore.DEFAULT_SIGNAL_BAR3_HEIGHT_PERCENT);
-        style.signalBarCornerRadiusPercent = SettingsStore.readInt(prefs,
-                SettingsStore.KEY_SIGNAL_BAR_CORNER_RADIUS_PERCENT,
-                SettingsStore.DEFAULT_SIGNAL_BAR_CORNER_RADIUS_PERCENT);
-        style.signalDotCornerRadiusPercent = SettingsStore.readInt(prefs,
-                SettingsStore.KEY_SIGNAL_DOT_CORNER_RADIUS_PERCENT,
-                SettingsStore.DEFAULT_SIGNAL_DOT_CORNER_RADIUS_PERCENT);
+        SignalPreviewPainter.applyClassicStylePreferences(style, prefs);
         signalPack = SignalIconLibrary.load(prefs).selectedEntry().pack();
         invalidate();
     }

@@ -158,6 +158,14 @@ public final class SignalIconLibrary {
         return new SignalIconLibrary(updated, selected);
     }
 
+    public SignalIconLibrary withUpdatedSlot(String id, SignalIconPack.Slot slot, String xml) {
+        Entry target = entry(id);
+        if (target.builtIn() || target.pack() == null) {
+            throw new IllegalArgumentException(I18n.get(R.string.ed_add_pack_first));
+        }
+        return withPack(id, target.pack().withUpdatedSlot(slot, xml));
+    }
+
     public SignalIconLibrary withoutPack(String id) {
         ArrayList<Entry> updated = new ArrayList<>(entries);
         updated.removeIf(entry -> entry.id().equals(id));
