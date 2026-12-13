@@ -1201,6 +1201,8 @@
     <string name="ed_delete_pack_title">删除图标包？</string>
     <string name="ed_deleted">已删除</string>
     <string name="ed_dir_btt">从下到上</string>
+    <string name="ed_dir_ccw">逆时针</string>
+    <string name="ed_dir_cw">顺时针</string>
     <string name="ed_dir_ltr">从左到右</string>
     <string name="ed_dir_rtl">从右到左</string>
     <string name="ed_dir_ttb">从上到下</string>

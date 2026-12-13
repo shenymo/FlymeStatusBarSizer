@@ -1201,6 +1201,8 @@
     <string name="ed_delete_pack_title">Delete Icon Pack?</string>
     <string name="ed_deleted">Deleted</string>
     <string name="ed_dir_btt">Bottom to Top</string>
+    <string name="ed_dir_ccw">Counterclockwise</string>
+    <string name="ed_dir_cw">Clockwise</string>
     <string name="ed_dir_ltr">Left to Right</string>
     <string name="ed_dir_rtl">Right to Left</string>
     <string name="ed_dir_ttb">Top to Bottom</string>

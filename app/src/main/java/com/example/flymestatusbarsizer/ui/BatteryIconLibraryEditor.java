@@ -53,7 +53,9 @@ import java.util.function.Consumer;
 
 public final class BatteryIconLibraryEditor {
     private static final String[] XML_KEYS = {"shellXml", "fillXml", "backgroundXml", "chargingXml", "quickChargingXml"};
-    private static final String[] DIRECTIONS = {"left_to_right", "right_to_left", "bottom_to_top", "top_to_bottom"};
+    private static final String[] DIRECTIONS = {
+            "left_to_right", "right_to_left", "bottom_to_top", "top_to_bottom", "clockwise", "counterclockwise"
+    };
     private final MainActivity activity;
     private final Runnable onChanged;
     private BatteryIconLibrary library;
@@ -388,7 +390,9 @@ public final class BatteryIconLibraryEditor {
                 I18n.get(R.string.ed_dir_ltr),
                 I18n.get(R.string.ed_dir_rtl),
                 I18n.get(R.string.ed_dir_btt),
-                I18n.get(R.string.ed_dir_ttb)
+                I18n.get(R.string.ed_dir_ttb),
+                I18n.get(R.string.ed_dir_cw),
+                I18n.get(R.string.ed_dir_ccw)
         });
         direction.setContentDescription(I18n.get(R.string.ed_bat_fill_direction));
         for (int i = 0; i < DIRECTIONS.length; i++) if (DIRECTIONS[i].equals(source.optString("fillDirection"))) direction.setSelection(i);

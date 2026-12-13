@@ -9,7 +9,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class BatteryIconPack {
-    public enum Direction { LEFT_TO_RIGHT, RIGHT_TO_LEFT, BOTTOM_TO_TOP, TOP_TO_BOTTOM }
+    public enum Direction { LEFT_TO_RIGHT, RIGHT_TO_LEFT, BOTTOM_TO_TOP, TOP_TO_BOTTOM, CLOCKWISE, COUNTERCLOCKWISE }
 
     public final String name, json;
     public final float width, height, textSize, textOutline, textAlpha, textOffsetX, textOffsetY;
@@ -75,6 +75,8 @@ public final class BatteryIconPack {
             case "right_to_left" -> Direction.RIGHT_TO_LEFT;
             case "bottom_to_top" -> Direction.BOTTOM_TO_TOP;
             case "top_to_bottom" -> Direction.TOP_TO_BOTTOM;
+            case "clockwise" -> Direction.CLOCKWISE;
+            case "counterclockwise" -> Direction.COUNTERCLOCKWISE;
             default -> throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_fill_direction));
         };
         textSize = positive(object, "textSize");
