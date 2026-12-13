@@ -65,7 +65,7 @@ public final class BluetoothIconLibraryEditor {
         LinearLayout actionBar = IconPackLibraryUi.createActionBar(
                 activity, I18n.get(R.string.ed_new_icon_pack_btn),
                 () -> namePack(BluetoothIconLibrary.defaults().selectedPack(), true, this::showPack),
-                null, null);
+                I18n.get(R.string.ed_paste_import), this::pastePack);
         IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
                 activity, I18n.get(R.string.ed_bt_pack_title), this::showOnlineLibrary, actionBar);
         packList = page.list;
@@ -113,17 +113,28 @@ public final class BluetoothIconLibraryEditor {
 
     private void menu(BluetoothIconLibrary.Pack pack) {
         String[] items = pack.builtIn()
-                ? new String[]{I18n.get(R.string.ed_bt_view_states), I18n.get(R.string.ed_copy_and_edit)}
-                : new String[]{I18n.get(R.string.ed_copy_and_edit), I18n.get(R.string.ed_rename), I18n.get(R.string.ed_delete)};
+                ? new String[]{
+                        I18n.get(R.string.ed_bt_view_states),
+                        I18n.get(R.string.ed_copy_and_edit),
+                        I18n.get(R.string.ed_sig_export_json)
+                }
+                : new String[]{
+                        I18n.get(R.string.ed_copy_and_edit),
+                        I18n.get(R.string.ed_rename),
+                        I18n.get(R.string.ed_sig_export_json),
+                        I18n.get(R.string.ed_delete)
+                };
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(pack.displayName())
                 .setItems(items, (d, index) -> {
                     if (pack.builtIn()) {
                         if (index == 0) showPack(pack);
                         else if (index == 1) namePack(pack, true, this::showPack);
+                        else if (index == 2) IconPackLibraryUi.copyJsonToClipboard(activity, "bluetooth_icon_pack", pack.encodeJson());
                     } else {
                         if (index == 0) namePack(pack, true, this::showPack);
                         else if (index == 1) namePack(pack, false, ignored -> {});
-                        else if (index == 2) {
+                        else if (index == 2) IconPackLibraryUi.copyJsonToClipboard(activity, "bluetooth_icon_pack", pack.encodeJson());
+                        else if (index == 3) {
                             if (library.selectedId().equals(pack.id())) {
                                 showAlert(new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_delete_pack_title))
                                         .setMessage(I18n.get(R.string.ed_bt_delete_pack_msg))
@@ -134,6 +145,26 @@ public final class BluetoothIconLibraryEditor {
                     }
                 }).create();
         showAlert(dialog);
+    }
+
+    private void pastePack() {
+        String text = IconPackLibraryUi.readClipboardText(activity);
+        if (text == null) {
+            activity.showToast(I18n.get(R.string.card_clipboard_unavailable));
+            return;
+        }
+        try {
+            String id = UUID.randomUUID().toString();
+            BluetoothIconLibrary.Pack parsed = BluetoothIconLibrary.parseJsonPack(
+                    activity, id, I18n.get(R.string.ed_custom_icon_pack), text);
+            BluetoothIconLibrary.Pack unique = new BluetoothIconLibrary.Pack(
+                    id, uniqueName(parsed.name()), parsed.icons());
+            persist(library.withPack(unique));
+            activity.showToast(I18n.get(R.string.ed_saved));
+            showPack(unique);
+        } catch (IllegalArgumentException invalid) {
+            activity.showToast(invalid.getMessage());
+        }
     }
 
     private void namePack(BluetoothIconLibrary.Pack source, boolean copy,
@@ -175,11 +206,21 @@ public final class BluetoothIconLibraryEditor {
         editingPack = pack.id();
         Dialog dialog = new Dialog(activity);
         LinearLayout root = IconPackLibraryUi.createBasePage(activity, dialog, pack.displayName());
+        LinearLayout header = (LinearLayout) root.getChildAt(0);
+        TextView copyBtn = IconPackLibraryUi.headerPillButton(activity,
+                I18n.get(R.string.ed_sig_export_json), false,
+                () -> {
+                    BluetoothIconLibrary.Pack current = library.pack(editingPack);
+                    IconPackLibraryUi.copyJsonToClipboard(activity, "bluetooth_icon_pack", current.encodeJson());
+                });
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
+        copyLp.setMarginStart(activity.dp(6));
+        header.addView(copyBtn, copyLp);
         enablePack = IconPackLibraryUi.headerPillButton(activity, "", true,
                 () -> persist(library.withSelection(pack.id())));
         LinearLayout.LayoutParams enableLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
-        enableLp.setMarginStart(activity.dp(8));
-        ((LinearLayout) root.getChildAt(0)).addView(enablePack, enableLp);
+        enableLp.setMarginStart(activity.dp(6));
+        header.addView(enablePack, enableLp);
         if (pack.builtIn()) {
             LinearLayout banner = IconPackLibraryUi.createInfoBanner(
                     activity, I18n.get(R.string.ed_bt_builtin_banner),

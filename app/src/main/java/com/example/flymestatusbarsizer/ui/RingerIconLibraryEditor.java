@@ -74,7 +74,8 @@ public final class RingerIconLibraryEditor {
 
     private void show() {
         LinearLayout actionBar = IconPackLibraryUi.createActionBar(
-                activity, I18n.get(R.string.ed_new_icon_btn), () -> edit(null, false), null, null);
+                activity, I18n.get(R.string.ed_new_icon_btn), () -> edit(null, false),
+                I18n.get(R.string.ed_paste_import), this::pasteIcon);
         IconPackLibraryUi.Page page = IconPackLibraryUi.createLibraryPage(
                 activity, I18n.get(R.string.ed_ringer_pack_page_title, target.title()), this::showOnlineLibrary, actionBar);
         list = page.list;
@@ -127,6 +128,7 @@ public final class RingerIconLibraryEditor {
         String[] items = new String[]{
                 I18n.get(R.string.ed_copy_and_edit),
                 I18n.get(R.string.ed_rename),
+                I18n.get(R.string.ed_sig_export_json),
                 I18n.get(R.string.ed_delete)
         };
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.name())
@@ -136,6 +138,9 @@ public final class RingerIconLibraryEditor {
                     } else if (which == 1) {
                         rename(entry);
                     } else if (which == 2) {
+                        IconPackLibraryUi.copyJsonToClipboard(activity, "ringer_icon_pack",
+                                RingerIconLibrary.encodeEntryJson(entry.name(), entry.xml()));
+                    } else if (which == 3) {
                         Runnable remove = () -> {
                             ArrayList<Entry> itemsList = new ArrayList<>(library.entries);
                             itemsList.removeIf(item -> item.id().equals(entry.id()));
@@ -154,9 +159,42 @@ public final class RingerIconLibraryEditor {
     }
 
     private void showBuiltInMenu() {
+        String[] items = new String[]{
+                I18n.get(R.string.ed_copy_and_edit),
+                I18n.get(R.string.ed_sig_export_json)
+        };
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_builtin_vector_icon))
-                .setItems(new String[]{I18n.get(R.string.ed_copy_and_edit)}, (d, which) -> edit(null, false)).create();
+                .setItems(items, (d, which) -> {
+                    if (which == 0) {
+                        edit(null, false);
+                    } else if (which == 1) {
+                        IconPackLibraryUi.copyJsonToClipboard(activity, "ringer_icon_pack",
+                                RingerIconLibrary.encodeEntryJson(
+                                        I18n.get(R.string.ed_builtin_vector_icon),
+                                        RingerIconLibrary.builtInXml(target)));
+                    }
+                }).create();
         showAlert(dialog);
+    }
+
+    private void pasteIcon() {
+        String text = IconPackLibraryUi.readClipboardText(activity);
+        if (text == null) {
+            activity.showToast(I18n.get(R.string.card_clipboard_unavailable));
+            return;
+        }
+        try {
+            String id = UUID.randomUUID().toString();
+            Entry parsed = RingerIconLibrary.parseEntryJson(
+                    id, I18n.get(R.string.ed_custom_vector_icon), text, activity);
+            Entry unique = new Entry(id, uniqueName(parsed.name()), parsed.xml(), parsed.vector(), null);
+            ArrayList<Entry> entries = new ArrayList<>(library.entries);
+            entries.add(0, unique);
+            persist(new RingerIconLibrary(entries, library.selected));
+            activity.showToast(I18n.get(R.string.ed_saved));
+        } catch (IllegalArgumentException invalid) {
+            activity.showToast(invalid.getMessage());
+        }
     }
 
     private void rename(Entry entry) {

@@ -2,6 +2,8 @@ package com.example.flymestatusbarsizer.ui;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -503,5 +505,24 @@ final class IconPackLibraryUi {
         if (builtIn) return I18n.get(R.string.ed_tag_builtin);
         if (id != null && id.startsWith("online:")) return I18n.get(R.string.ed_tag_online);
         return I18n.get(R.string.ed_tag_custom);
+    }
+
+    static void copyJsonToClipboard(MainActivity activity, String clipLabel, String json) {
+        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, json));
+            activity.showToast(I18n.get(R.string.ed_sig_export_copied));
+        }
+    }
+
+    static String readClipboardText(MainActivity activity) {
+        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+        CharSequence text = clipboard != null && clipboard.hasPrimaryClip()
+                && clipboard.getPrimaryClip() != null && clipboard.getPrimaryClip().getItemCount() > 0
+                ? clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity) : null;
+        if (text == null || text.toString().isBlank()) {
+            return null;
+        }
+        return text.toString();
     }
 }

@@ -67,6 +67,18 @@ public final class BluetoothIconLibrary {
             }
         }
 
+        public String encodeJson() {
+            try {
+                return new JSONObject()
+                        .put("version", 1)
+                        .put("name", displayName())
+                        .put("icons", encodeIcons())
+                        .toString();
+            } catch (JSONException error) {
+                throw new IllegalStateException(error);
+            }
+        }
+
         public Pack withIcon(BluetoothIconState state, Icon icon) {
             EnumMap<BluetoothIconState, Icon> updated = new EnumMap<>(BluetoothIconState.class);
             updated.putAll(icons);
@@ -214,11 +226,22 @@ public final class BluetoothIconLibrary {
     }
 
     public static Pack parseOnlinePack(Context context, String id, String name, String payload) {
+        return parseJsonPack(context, id, name, payload, true);
+    }
+
+    public static Pack parseJsonPack(Context context, String id, String fallbackName, String payload) {
+        return parseJsonPack(context, id, fallbackName, payload, false);
+    }
+
+    private static Pack parseJsonPack(Context context, String id, String fallbackName,
+            String payload, boolean forceFallbackName) {
         try {
             JSONObject pack = new JSONObject(payload);
             if (pack.getInt("version") != 1) {
                 throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_version));
             }
+            String parsedName = forceFallbackName ? "" : pack.optString("name", "").trim();
+            String resolvedName = parsedName.isEmpty() ? fallbackName : parsedName;
             JSONObject sources = pack.getJSONObject("icons");
             EnumMap<BluetoothIconState, Icon> icons = new EnumMap<>(BluetoothIconState.class);
             for (BluetoothIconState state : BluetoothIconState.values()) {
@@ -228,7 +251,7 @@ public final class BluetoothIconLibrary {
                     throw new IllegalArgumentException(I18n.get(R.string.ed_bt_state_icon_invalid, state.title()), invalid);
                 }
             }
-            return new Pack(id, name, icons);
+            return new Pack(id, resolvedName, icons);
         } catch (JSONException invalid) {
             throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_format), invalid);
         }

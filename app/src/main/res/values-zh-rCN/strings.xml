@@ -2482,6 +2482,8 @@
     <string name="ed_sig_clear_optional">清空</string>
     <string name="ed_sig_export_json">复制 JSON</string>
     <string name="ed_sig_export_copied">已复制图标包 JSON</string>
+    <string name="ed_ringer_pack_err_format">图标 JSON 格式错误</string>
+    <string name="ed_ringer_pack_err_version">不支持的图标 JSON 版本</string>
     <string name="ed_sig_pack_err_version">不支持的信号图标包版本</string>
     <string name="ed_sig_pack_err_mode">不支持的信号图标包模式</string>
     <string name="ed_sig_pack_err_json">信号图标包 JSON 格式错误：%s</string>

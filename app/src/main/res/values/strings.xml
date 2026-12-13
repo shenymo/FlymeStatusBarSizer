@@ -2482,6 +2482,8 @@
     <string name="ed_sig_clear_optional">Clear</string>
     <string name="ed_sig_export_json">Copy JSON</string>
     <string name="ed_sig_export_copied">Icon pack JSON copied</string>
+    <string name="ed_ringer_pack_err_format">Invalid icon JSON format</string>
+    <string name="ed_ringer_pack_err_version">Unsupported icon JSON version</string>
     <string name="ed_sig_pack_err_version">Unsupported signal icon pack version</string>
     <string name="ed_sig_pack_err_mode">Unsupported signal icon pack mode</string>
     <string name="ed_sig_pack_err_json">Invalid signal icon pack JSON: %s</string>

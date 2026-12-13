@@ -2,7 +2,6 @@ package com.example.flymestatusbarsizer.ui;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -118,15 +117,30 @@ public final class BatteryIconLibraryEditor {
 
     private void menu(Entry entry) {
         String[] items = entry.builtIn()
-                ? new String[]{I18n.get(R.string.ed_copy_and_edit)}
-                : new String[]{I18n.get(R.string.ed_copy_and_edit), I18n.get(R.string.ed_rename), I18n.get(R.string.ed_delete)};
+                ? new String[]{I18n.get(R.string.ed_copy_and_edit), I18n.get(R.string.ed_sig_export_json)}
+                : new String[]{
+                        I18n.get(R.string.ed_copy_and_edit),
+                        I18n.get(R.string.ed_rename),
+                        I18n.get(R.string.ed_sig_export_json),
+                        I18n.get(R.string.ed_delete)
+                };
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(entry.displayName())
                 .setItems(items, (d, index) -> {
+                    if (entry.builtIn()) {
+                        if (index == 0) {
+                            edit(entry, true);
+                        } else if (index == 1) {
+                            IconPackLibraryUi.copyJsonToClipboard(activity, "battery_icon_pack", entry.pack().json);
+                        }
+                        return;
+                    }
                     if (index == 0) {
                         edit(entry, true);
                     } else if (index == 1) {
                         rename(entry);
                     } else if (index == 2) {
+                        IconPackLibraryUi.copyJsonToClipboard(activity, "battery_icon_pack", entry.pack().json);
+                    } else if (index == 3) {
                         Runnable remove = () -> {
                             ArrayList<Entry> entries = new ArrayList<>(library.entries);
                             entries.remove(entry);
@@ -174,8 +188,8 @@ public final class BatteryIconLibraryEditor {
     private void pastePack() {
         EditText json = input(I18n.get(R.string.ed_bat_paste_json_hint), true);
         json.setMinLines(6);
-        ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard.hasPrimaryClip()) json.setText(clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity));
+        String clipText = IconPackLibraryUi.readClipboardText(activity);
+        if (clipText != null) json.setText(clipText);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(I18n.get(R.string.ed_bat_paste_pack_title))
                 .setView(IconPackLibraryUi.wrapDialogInput(activity, json))
                 .setNegativeButton(I18n.get(R.string.core_action_cancel), null)
@@ -503,6 +517,15 @@ public final class BatteryIconLibraryEditor {
         updatePreview.setLayoutParams(new LinearLayout.LayoutParams(-1, activity.dp(28)));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView copyJson = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.ed_sig_export_json), false, () -> {
+            BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
+            if (pack != null) {
+                IconPackLibraryUi.copyJsonToClipboard(activity, "battery_icon_pack", pack.json);
+            }
+        });
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
+        copyLp.setMarginStart(activity.dp(6));
+        header.addView(copyJson, copyLp);
         TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.core_action_save), true, () -> {
             BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
             if (pack == null) return;
@@ -514,7 +537,7 @@ public final class BatteryIconLibraryEditor {
             activity.showToast(I18n.get(R.string.ed_saved));
         });
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(-2, activity.dp(36));
-        saveLp.setMarginStart(activity.dp(8));
+        saveLp.setMarginStart(activity.dp(6));
         header.addView(save, saveLp);
         showPage(dialog, root);
     }

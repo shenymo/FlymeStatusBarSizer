@@ -2,8 +2,6 @@ package com.example.flymestatusbarsizer.ui;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -280,16 +278,13 @@ public final class SignalIconLibraryEditor {
     }
 
     private void pastePack() {
-        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
-        CharSequence text = clipboard != null && clipboard.hasPrimaryClip()
-                && clipboard.getPrimaryClip() != null && clipboard.getPrimaryClip().getItemCount() > 0
-                ? clipboard.getPrimaryClip().getItemAt(0).coerceToText(activity) : null;
-        if (text == null || text.toString().isBlank()) {
+        String text = IconPackLibraryUi.readClipboardText(activity);
+        if (text == null) {
             activity.showToast(I18n.get(R.string.card_clipboard_unavailable));
             return;
         }
         try {
-            SignalIconPack parsed = SignalIconPack.parse(text.toString());
+            SignalIconPack parsed = SignalIconPack.parse(text);
             SignalIconPack unique = parsed.withName(uniqueName(parsed.name));
             String id = UUID.randomUUID().toString();
             persist(library.withPack(id, unique));
@@ -301,11 +296,7 @@ public final class SignalIconLibraryEditor {
     }
 
     private void copyJsonToClipboard(String json) {
-        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
-        if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("signal_icon_pack", json));
-            activity.showToast(I18n.get(R.string.ed_sig_export_copied));
-        }
+        IconPackLibraryUi.copyJsonToClipboard(activity, "signal_icon_pack", json);
     }
 
     private String uniqueName(String base) {

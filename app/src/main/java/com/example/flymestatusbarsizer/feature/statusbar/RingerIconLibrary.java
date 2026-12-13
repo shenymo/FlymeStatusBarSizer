@@ -172,4 +172,33 @@ public final class RingerIconLibrary {
             throw new IllegalStateException(error);
         }
     }
+
+    public static String encodeEntryJson(String name, String xml) {
+        try {
+            return new JSONObject()
+                    .put("version", 1)
+                    .put("name", name == null ? "" : name)
+                    .put("xml", xml == null ? "" : xml)
+                    .toString();
+        } catch (JSONException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    public static Entry parseEntryJson(String id, String fallbackName, String payload, Context context) {
+        try {
+            JSONObject object = new JSONObject(payload);
+            if (object.has("version") && object.getInt("version") != 1) {
+                throw new IllegalArgumentException(I18n.get(R.string.ed_ringer_pack_err_version));
+            }
+            String parsedName = object.optString("name", "").trim();
+            String resolvedName = parsedName.isEmpty() ? fallbackName : parsedName;
+            String xml = object.getString("xml");
+            RingerVectorXml vector = RingerVectorXml.parse(xml, context);
+            if (context != null) vector.newDrawable(context);
+            return new Entry(id, resolvedName, xml, vector, null);
+        } catch (JSONException invalid) {
+            throw new IllegalArgumentException(I18n.get(R.string.ed_ringer_pack_err_format), invalid);
+        }
+    }
 }
