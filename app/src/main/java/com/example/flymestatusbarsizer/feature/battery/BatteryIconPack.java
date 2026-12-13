@@ -11,11 +11,13 @@ import org.json.JSONObject;
 
 public final class BatteryIconPack {
     public enum Direction { LEFT_TO_RIGHT, RIGHT_TO_LEFT, BOTTOM_TO_TOP, TOP_TO_BOTTOM, CLOCKWISE, COUNTERCLOCKWISE }
+    public enum TextColorMode { CONTRAST, TINT }
 
     public final String name, json;
     public final float width, height, textSize, textOutline, textAlpha, textOffsetX, textOffsetY;
     public final RectF visualBounds, bodyBounds, fillBounds;
     public final Direction direction;
+    public final TextColorMode textColorMode;
     public final RingerVectorXml shell, fill, background, charging, quickCharging;
 
     private BatteryIconPack(JSONObject object) throws JSONException {
@@ -90,6 +92,16 @@ public final class BatteryIconPack {
                             + " (fillDirection=\"" + fillDirRaw
                             + "\", allowed: left_to_right | right_to_left | bottom_to_top | top_to_bottom | clockwise | counterclockwise)");
         };
+        String textColorModeRaw = object.optString("textColorMode", "contrast").trim();
+        if (textColorModeRaw.isEmpty()) textColorModeRaw = "contrast";
+        textColorMode = switch (textColorModeRaw) {
+            case "contrast" -> TextColorMode.CONTRAST;
+            case "tint" -> TextColorMode.TINT;
+            default -> throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_text_color_mode)
+                            + " (textColorMode=\"" + textColorModeRaw
+                            + "\", allowed: contrast | tint)");
+        };
         textSize = positive(object, "textSize");
         textOutline = (float) object.optDouble("textOutline", 0);
         textAlpha = (float) object.optDouble("textAlpha", 1);
@@ -105,7 +117,11 @@ public final class BatteryIconPack {
         object.remove("visualBounds");
         object.remove("fillBounds");
         object.remove("textBounds");
-        json = object.put("version", 2).put("textOffsetX", textOffsetX).put("textOffsetY", textOffsetY).toString();
+        json = object.put("version", 2)
+                .put("textColorMode", textColorMode == TextColorMode.TINT ? "tint" : "contrast")
+                .put("textOffsetX", textOffsetX)
+                .put("textOffsetY", textOffsetY)
+                .toString();
     }
 
     public RectF layoutBounds(boolean showBolt) {

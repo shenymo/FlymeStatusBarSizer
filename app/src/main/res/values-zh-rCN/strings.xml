@@ -1054,6 +1054,9 @@
     <string name="ed_bat_field_text_size">基础字号</string>
     <string name="ed_bat_field_text_size_cd">数字基础字号</string>
     <string name="ed_bat_fill_direction">填充方向</string>
+    <string name="ed_bat_text_color_mode">数字颜色</string>
+    <string name="ed_bat_text_color_contrast">与图标反色（适合实心电池）</string>
+    <string name="ed_bat_text_color_tint">与图标同色（适合环形/透明底）</string>
     <string name="ed_bat_layer_background">空电量背景</string>
     <string name="ed_bat_layer_card_cd">%s图层，点击编辑</string>
     <string name="ed_bat_layer_card_cd_clearable">%s图层，点击编辑，长按可清空</string>
@@ -1077,6 +1080,7 @@
     <string name="ed_bat_pack_err_json">图标包 JSON 格式错误：%s</string>
     <string name="ed_bat_pack_err_positive">%s需填写大于 0 的数值。</string>
     <string name="ed_bat_pack_err_text_alpha">数字透明度需填写 0 到 1 之间的数值。</string>
+    <string name="ed_bat_pack_err_text_color_mode">无法识别此数字颜色模式，请重新选择有效的颜色模式。</string>
     <string name="ed_bat_pack_err_text_offset">数字水平和垂直偏移必须填写有效数字。</string>
     <string name="ed_bat_pack_err_text_outline">数字描边宽度不能小于 0。</string>
     <string name="ed_bat_pack_err_v1_bounds_incomplete">旧版图标包的数字区域数据不完整，请重新导出该图标包。</string>
@@ -2504,6 +2508,7 @@
     <string name="ed_json_cmt_common_name">必填，图标包名称（非空字符串）</string>
     <string name="ed_json_cmt_bat_version">必填，格式版本号，固定填 2（导入兼容 1）</string>
     <string name="ed_json_cmt_bat_fill_direction">必填，电量填充方向，可选：left_to_right | right_to_left | bottom_to_top | top_to_bottom | clockwise | counterclockwise</string>
+    <string name="ed_json_cmt_bat_text_color_mode">可选，数字颜色模式，可选：contrast（与图标反色，默认）| tint（与图标同色，适合环形或透明底数字）</string>
     <string name="ed_json_cmt_bat_text_size">必填，电量百分比字号（基于画布 viewport 单位），须为大于 0 的数值</string>
     <string name="ed_json_cmt_bat_text_outline">可选，文字描边宽度，须为大于等于 0 的数值，默认 0</string>
     <string name="ed_json_cmt_bat_text_alpha">可选，文字不透明度，0 到 1 之间的数值，默认 1</string>

@@ -56,6 +56,9 @@ public final class BatteryIconLibraryEditor {
     private static final String[] DIRECTIONS = {
             "left_to_right", "right_to_left", "bottom_to_top", "top_to_bottom", "clockwise", "counterclockwise"
     };
+    private static final String[] TEXT_COLOR_MODES = {
+            "contrast", "tint"
+    };
     private final MainActivity activity;
     private final Runnable onChanged;
     private BatteryIconLibrary library;
@@ -385,6 +388,19 @@ public final class BatteryIconLibraryEditor {
                 row.addView(fieldRow, params);
             }
         }
+        TextView textColorModeLabel = text(I18n.get(R.string.ed_bat_text_color_mode), 13);
+        textColorModeLabel.setPadding(0, activity.dp(8), 0, 0);
+        typography.addView(textColorModeLabel);
+        Spinner textColorMode = spinner(new String[]{
+                I18n.get(R.string.ed_bat_text_color_contrast),
+                I18n.get(R.string.ed_bat_text_color_tint)
+        });
+        textColorMode.setContentDescription(I18n.get(R.string.ed_bat_text_color_mode));
+        String currentTextColorMode = source.optString("textColorMode", "contrast");
+        for (int i = 0; i < TEXT_COLOR_MODES.length; i++) {
+            if (TEXT_COLOR_MODES[i].equals(currentTextColorMode)) textColorMode.setSelection(i);
+        }
+        typography.addView(textColorMode, new LinearLayout.LayoutParams(-1, activity.dp(48)));
         TextView directionLabel = text(I18n.get(R.string.ed_bat_fill_direction), 13);
         directionLabel.setPadding(0, activity.dp(8), 0, 0);
         basic.addView(directionLabel);
@@ -420,7 +436,7 @@ public final class BatteryIconLibraryEditor {
         error.setVisibility(View.GONE);
         content.addView(error);
         Consumer<Boolean> refreshPreview = showErrors -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, showErrors);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, showErrors);
             if (pack == null) return;
             for (Map.Entry<String, SeekBar> control : styleSliders.entrySet()) {
                 float value = switch (control.getKey()) {
@@ -514,6 +530,14 @@ public final class BatteryIconLibraryEditor {
                 public void afterTextChanged(Editable value) { refreshPreview.accept(false); }
             });
         }
+        AdapterView.OnItemSelectedListener previewSelectListener = new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long itemId) {
+                refreshPreview.accept(false);
+            }
+            public void onNothingSelected(AdapterView<?> parent) { }
+        };
+        direction.setOnItemSelectedListener(previewSelectListener);
+        textColorMode.setOnItemSelectedListener(previewSelectListener);
         addButton(previewTools, I18n.get(R.string.ed_update_preview), () -> refreshPreview.accept(true));
         TextView updatePreview = (TextView) previewTools.getChildAt(1);
         updatePreview.setMinHeight(0);
@@ -524,7 +548,7 @@ public final class BatteryIconLibraryEditor {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView copyJson = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.ed_sig_export_json), false, () -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, true);
             if (pack != null) {
                 IconPackLibraryUi.copyJsonToClipboard(activity, "battery_icon_pack", pack.json);
             }
@@ -533,7 +557,7 @@ public final class BatteryIconLibraryEditor {
         copyLp.setMarginStart(activity.dp(6));
         header.addView(copyJson, copyLp);
         TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.core_action_save), true, () -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, id, error, true);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, true);
             if (pack == null) return;
             ArrayList<Entry> entries = new ArrayList<>(library.entries);
             entries.removeIf(entry -> entry.id().equals(id));
@@ -563,9 +587,11 @@ public final class BatteryIconLibraryEditor {
     }
 
     private BatteryIconPack readForm(Map<String, EditText> fields, Map<String, String> layerXml,
-            Spinner direction, String id, TextView error, boolean showErrors) {
+            Spinner direction, Spinner textColorMode, String id, TextView error, boolean showErrors) {
         try {
-            JSONObject object = new JSONObject().put("version", 2).put("fillDirection", DIRECTIONS[direction.getSelectedItemPosition()]);
+            JSONObject object = new JSONObject().put("version", 2)
+                    .put("fillDirection", DIRECTIONS[direction.getSelectedItemPosition()])
+                    .put("textColorMode", TEXT_COLOR_MODES[textColorMode.getSelectedItemPosition()]);
             for (Map.Entry<String, EditText> field : fields.entrySet()) {
                 String key = field.getKey(), value = field.getValue().getText().toString().trim();
                 if (key.equals("name")) object.put(key, value);

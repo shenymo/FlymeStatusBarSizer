@@ -43,7 +43,9 @@ public final class BatteryIconPainter {
         canvas.translate(bounds.left, bounds.top + (bounds.height() - pack.visualBounds.height() * scale) / 2f - bodyOffset);
         canvas.scale(scale, scale);
         canvas.translate(-layout.left, -pack.visualBounds.top);
-        int layer = hollow && showText ? canvas.saveLayer(null, null) : -1;
+        boolean useTintText = pack.textColorMode == BatteryIconPack.TextColorMode.TINT;
+        boolean useHollowText = hollow && !useTintText;
+        int layer = useHollowText && showText ? canvas.saveLayer(null, null) : -1;
         drawRange(pack, pack.background, canvas, tint, progress, 1);
         drawRange(pack, pack.fill, canvas, fillColor, 0, progress);
         pack.shell.drawRaw(canvas, PAINT, tint);
@@ -65,14 +67,14 @@ public final class BatteryIconPainter {
             if (pack.textOutline > 0) {
                 TEXT.setStyle(Paint.Style.STROKE);
                 TEXT.setStrokeWidth(pack.textOutline * textScale);
-                TEXT.setColor(tint);
+                TEXT.setColor(useTintText ? textColor : tint);
                 TEXT.setAlpha(160);
                 canvas.drawText(label, x, y, TEXT);
             }
             TEXT.setStyle(Paint.Style.FILL);
-            TEXT.setColor(textColor);
-            TEXT.setAlpha(hollow ? 255 : Math.round(255 * pack.textAlpha));
-            TEXT.setXfermode(hollow ? CLEAR : null);
+            TEXT.setColor(useTintText ? tint : textColor);
+            TEXT.setAlpha(useHollowText ? 255 : Math.round(255 * pack.textAlpha));
+            TEXT.setXfermode(useHollowText ? CLEAR : null);
             canvas.drawText(label, x, y, TEXT);
             TEXT.setXfermode(null);
         }

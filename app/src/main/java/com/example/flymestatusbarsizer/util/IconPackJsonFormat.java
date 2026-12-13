@@ -188,6 +188,7 @@ public final class IconPackJsonFormat {
         putWithDefault(ordered, src, "version", 2);
         putWithDefault(ordered, src, "name", "");
         putWithDefault(ordered, src, "fillDirection", "left_to_right");
+        putWithDefault(ordered, src, "textColorMode", "contrast");
         putWithDefault(ordered, src, "textSize", 10);
         putWithDefault(ordered, src, "textOutline", 0);
         putWithDefault(ordered, src, "textAlpha", 1);
@@ -204,6 +205,7 @@ public final class IconPackJsonFormat {
         comments.put("version", cmt(R.string.ed_json_cmt_bat_version));
         comments.put("name", cmt(R.string.ed_json_cmt_common_name));
         comments.put("fillDirection", cmt(R.string.ed_json_cmt_bat_fill_direction));
+        comments.put("textColorMode", cmt(R.string.ed_json_cmt_bat_text_color_mode));
         comments.put("textSize", cmt(R.string.ed_json_cmt_bat_text_size));
         comments.put("textOutline", cmt(R.string.ed_json_cmt_bat_text_outline));
         comments.put("textAlpha", cmt(R.string.ed_json_cmt_bat_text_alpha));

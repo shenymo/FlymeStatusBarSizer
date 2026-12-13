@@ -1054,6 +1054,9 @@
     <string name="ed_bat_field_text_size">Base Font Size</string>
     <string name="ed_bat_field_text_size_cd">Number base font size</string>
     <string name="ed_bat_fill_direction">Fill Direction</string>
+    <string name="ed_bat_text_color_mode">Number Color</string>
+    <string name="ed_bat_text_color_contrast">Contrast with icon (for filled battery)</string>
+    <string name="ed_bat_text_color_tint">Match icon tint (for ring / transparent center)</string>
     <string name="ed_bat_layer_background">Empty Background</string>
     <string name="ed_bat_layer_card_cd">%s layer, tap to edit</string>
     <string name="ed_bat_layer_card_cd_clearable">%s layer, tap to edit, long-press to clear</string>
@@ -1077,6 +1080,7 @@
     <string name="ed_bat_pack_err_json">Invalid icon pack JSON: %s</string>
     <string name="ed_bat_pack_err_positive">%s must be a number greater than 0.</string>
     <string name="ed_bat_pack_err_text_alpha">Number opacity must be between 0 and 1.</string>
+    <string name="ed_bat_pack_err_text_color_mode">Unrecognized number color mode. Please select a valid mode.</string>
     <string name="ed_bat_pack_err_text_offset">Horizontal and vertical number offsets must be valid numbers.</string>
     <string name="ed_bat_pack_err_text_outline">Number outline width cannot be less than 0.</string>
     <string name="ed_bat_pack_err_v1_bounds_incomplete">Legacy icon pack text bounds are incomplete. Please re-export this pack.</string>
@@ -2504,6 +2508,7 @@
     <string name="ed_json_cmt_common_name">Required; non-empty display name for this icon pack</string>
     <string name="ed_json_cmt_bat_version">Required; format version, use 2 (import also accepts 1)</string>
     <string name="ed_json_cmt_bat_fill_direction">Required; fill direction: left_to_right | right_to_left | bottom_to_top | top_to_bottom | clockwise | counterclockwise</string>
+    <string name="ed_json_cmt_bat_text_color_mode">Optional; number color mode: contrast (inverse of icon tint, default) | tint (same as icon tint, for ring or transparent center)</string>
     <string name="ed_json_cmt_bat_text_size">Required; battery percentage text size in viewport units, number &gt; 0</string>
     <string name="ed_json_cmt_bat_text_outline">Optional; percentage text outline width, number &gt;= 0, default 0</string>
     <string name="ed_json_cmt_bat_text_alpha">Optional; percentage text opacity, number from 0 to 1, default 1</string>
