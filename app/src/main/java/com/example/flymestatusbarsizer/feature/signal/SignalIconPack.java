@@ -5,6 +5,7 @@ import android.graphics.RectF;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.util.I18n;
+import com.example.flymestatusbarsizer.util.IconPackJsonFormat;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -33,7 +34,8 @@ public final class SignalIconPack {
         public static Mode fromId(String id) {
             if ("bars".equals(id)) return BARS;
             if ("levels".equals(id)) return LEVELS;
-            throw new IllegalArgumentException(I18n.get(R.string.ed_sig_pack_err_mode));
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_sig_pack_err_mode) + " (mode=\"" + id + "\", allowed: bars | levels)");
         }
 
         public String title() {
@@ -159,16 +161,18 @@ public final class SignalIconPack {
     private SignalIconPack(JSONObject object) throws JSONException {
         int version = object.getInt("version");
         if (version != VERSION) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_sig_pack_err_version));
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_sig_pack_err_version) + " (version=" + version + ", expected: " + VERSION + ")");
         }
         name = object.getString("name").trim();
         if (name.isEmpty()) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_enter_pack_name));
+            throw new IllegalArgumentException(I18n.get(R.string.ed_enter_pack_name) + " (name)");
         }
         mode = Mode.fromId(object.optString("mode", Mode.BARS.id));
         inactiveAlpha = (float) object.optDouble("inactiveAlpha", DEFAULT_INACTIVE_ALPHA);
         if (!Float.isFinite(inactiveAlpha) || inactiveAlpha < 0f || inactiveAlpha > 1f) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_sig_pack_err_alpha));
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_sig_pack_err_alpha) + " (inactiveAlpha=" + inactiveAlpha + ")");
         }
 
         JSONObject singleObj = object.getJSONObject("single");
@@ -179,38 +183,41 @@ public final class SignalIconPack {
 
         if (mode == Mode.BARS) {
             singleBarsXml = readXmlArray(singleObj, "bars", 4, I18n.get(R.string.ed_sig_section_single));
-            singleBars = parseGroupVectors(singleBarsXml, null, null, I18n.get(R.string.ed_sig_section_single), sBounds);
+            singleBars = parseGroupVectors(singleBarsXml, null, null,
+                    I18n.get(R.string.ed_sig_section_single), "single.bars", sBounds);
             singleWidth = singleBars[0].getViewportWidth();
             singleHeight = singleBars[0].getViewportHeight();
             singleBackgroundXml = singleObj.optString("backgroundXml", "");
             singleBackground = parseOptionalVector(singleBackgroundXml, singleWidth, singleHeight,
-                    Slot.SINGLE_BG.title(), sBounds);
+                    Slot.SINGLE_BG.title() + " (single.backgroundXml)", sBounds);
             singleEmptyXml = singleObj.optString("emptyXml", "");
             singleEmpty = parseOptionalVector(singleEmptyXml, singleWidth, singleHeight,
-                    Slot.SINGLE_EMPTY.title(), sBounds);
+                    Slot.SINGLE_EMPTY.title() + " (single.emptyXml)", sBounds);
             singleLevels = null;
             singleLevelsXml = null;
 
             dualPrimaryBarsXml = readXmlArray(dualObj, "primaryBars", 4, I18n.get(R.string.ed_sig_section_dual));
-            dualPrimaryBars = parseGroupVectors(dualPrimaryBarsXml, null, null, I18n.get(R.string.ed_sig_section_dual), dBounds);
+            dualPrimaryBars = parseGroupVectors(dualPrimaryBarsXml, null, null,
+                    I18n.get(R.string.ed_sig_section_dual), "dual.primaryBars", dBounds);
             dualWidth = dualPrimaryBars[0].getViewportWidth();
             dualHeight = dualPrimaryBars[0].getViewportHeight();
             dualSecondaryBarsXml = readXmlArray(dualObj, "secondaryBars", 4, I18n.get(R.string.ed_sig_section_dual));
             dualSecondaryBars = parseGroupVectors(dualSecondaryBarsXml, dualWidth, dualHeight,
-                    I18n.get(R.string.ed_sig_section_dual), dBounds);
+                    I18n.get(R.string.ed_sig_section_dual), "dual.secondaryBars", dBounds);
             dualBackgroundXml = dualObj.optString("backgroundXml", "");
             dualBackground = parseOptionalVector(dualBackgroundXml, dualWidth, dualHeight,
-                    Slot.DUAL_BG.title(), dBounds);
+                    Slot.DUAL_BG.title() + " (dual.backgroundXml)", dBounds);
             dualEmptyXml = dualObj.optString("emptyXml", "");
             dualEmpty = parseOptionalVector(dualEmptyXml, dualWidth, dualHeight,
-                    Slot.DUAL_EMPTY.title(), dBounds);
+                    Slot.DUAL_EMPTY.title() + " (dual.emptyXml)", dBounds);
             dualPrimaryLevels = null;
             dualPrimaryLevelsXml = null;
             dualSecondaryLevels = null;
             dualSecondaryLevelsXml = null;
         } else {
             singleLevelsXml = readXmlArray(singleObj, "levels", 5, I18n.get(R.string.ed_sig_section_single));
-            singleLevels = parseGroupVectors(singleLevelsXml, null, null, I18n.get(R.string.ed_sig_section_single), sBounds);
+            singleLevels = parseGroupVectors(singleLevelsXml, null, null,
+                    I18n.get(R.string.ed_sig_section_single), "single.levels", sBounds);
             singleWidth = singleLevels[0].getViewportWidth();
             singleHeight = singleLevels[0].getViewportHeight();
             singleBars = null;
@@ -222,12 +229,12 @@ public final class SignalIconPack {
 
             dualPrimaryLevelsXml = readXmlArray(dualObj, "primaryLevels", 5, I18n.get(R.string.ed_sig_section_dual));
             dualPrimaryLevels = parseGroupVectors(dualPrimaryLevelsXml, null, null,
-                    I18n.get(R.string.ed_sig_section_dual), dBounds);
+                    I18n.get(R.string.ed_sig_section_dual), "dual.primaryLevels", dBounds);
             dualWidth = dualPrimaryLevels[0].getViewportWidth();
             dualHeight = dualPrimaryLevels[0].getViewportHeight();
             dualSecondaryLevelsXml = readXmlArray(dualObj, "secondaryLevels", 5, I18n.get(R.string.ed_sig_section_dual));
             dualSecondaryLevels = parseGroupVectors(dualSecondaryLevelsXml, dualWidth, dualHeight,
-                    I18n.get(R.string.ed_sig_section_dual), dBounds);
+                    I18n.get(R.string.ed_sig_section_dual), "dual.secondaryLevels", dBounds);
             dualPrimaryBars = null;
             dualPrimaryBarsXml = null;
             dualSecondaryBars = null;
@@ -252,11 +259,14 @@ public final class SignalIconPack {
     }
 
     public static SignalIconPack parse(String raw) {
+        String stripped = IconPackJsonFormat.stripComments(raw);
         try {
-            return new SignalIconPack(new JSONObject(raw));
+            return new SignalIconPack(new JSONObject(stripped));
         } catch (JSONException invalid) {
             throw new IllegalArgumentException(
-                    I18n.get(R.string.ed_sig_pack_err_json, invalid.getMessage()), invalid);
+                    I18n.get(R.string.ed_sig_pack_err_json,
+                            IconPackJsonFormat.describeJsonException(stripped, invalid)),
+                    invalid);
         }
     }
 
@@ -423,22 +433,31 @@ public final class SignalIconPack {
     }
 
     private static RingerVectorXml[] parseGroupVectors(String[] xmls, Float expectedW, Float expectedH,
-                                                       String groupLabel, RectF outBounds) {
+                                                       String groupLabel, String fieldPath, RectF outBounds) {
         RingerVectorXml[] vectors = new RingerVectorXml[xmls.length];
         float width = expectedW == null ? -1f : expectedW;
         float height = expectedH == null ? -1f : expectedH;
         for (int i = 0; i < xmls.length; i++) {
-            RingerVectorXml vector = RingerVectorXml.parse(xmls[i]);
+            String itemLabel = groupLabel + " (" + fieldPath + "[" + i + "])";
+            RingerVectorXml vector;
+            try {
+                vector = RingerVectorXml.parse(xmls[i]);
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException(
+                        I18n.get(R.string.ed_json_err_field_detail, itemLabel, invalid.getMessage()), invalid);
+            }
             if (!vector.supportsRawDrawing()) {
                 throw new IllegalArgumentException(
-                        I18n.get(R.string.ed_sig_pack_err_unsupported_vector, groupLabel));
+                        I18n.get(R.string.ed_sig_pack_err_unsupported_vector, itemLabel));
             }
             if (width < 0f) {
                 width = vector.getViewportWidth();
                 height = vector.getViewportHeight();
             } else if (vector.getViewportWidth() != width || vector.getViewportHeight() != height) {
                 throw new IllegalArgumentException(
-                        I18n.get(R.string.ed_sig_pack_err_viewport_mismatch, groupLabel));
+                        I18n.get(R.string.ed_sig_pack_err_viewport_mismatch, itemLabel)
+                                + " (" + IconPackJsonFormat.formatViewport(vector.getViewportWidth(), vector.getViewportHeight())
+                                + " != " + IconPackJsonFormat.formatViewport(width, height) + ")");
             }
             vector.unionDrawingBounds(outBounds);
             vectors[i] = vector;
@@ -451,14 +470,22 @@ public final class SignalIconPack {
         if (xml == null || xml.isBlank()) {
             return null;
         }
-        RingerVectorXml vector = RingerVectorXml.parse(xml);
+        RingerVectorXml vector;
+        try {
+            vector = RingerVectorXml.parse(xml);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_json_err_field_detail, label, invalid.getMessage()), invalid);
+        }
         if (!vector.supportsRawDrawing()) {
             throw new IllegalArgumentException(
                     I18n.get(R.string.ed_sig_pack_err_unsupported_vector, label));
         }
         if (vector.getViewportWidth() != expectedW || vector.getViewportHeight() != expectedH) {
             throw new IllegalArgumentException(
-                    I18n.get(R.string.ed_sig_pack_err_viewport_mismatch, label));
+                    I18n.get(R.string.ed_sig_pack_err_viewport_mismatch, label)
+                            + " (" + IconPackJsonFormat.formatViewport(vector.getViewportWidth(), vector.getViewportHeight())
+                            + " != " + IconPackJsonFormat.formatViewport(expectedW, expectedH) + ")");
         }
         vector.unionDrawingBounds(outBounds);
         return vector;

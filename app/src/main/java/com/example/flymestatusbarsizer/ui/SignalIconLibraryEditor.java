@@ -291,7 +291,7 @@ public final class SignalIconLibraryEditor {
             activity.showToast(I18n.get(R.string.ed_saved));
             showPack(new SignalIconLibrary.Entry(id, unique));
         } catch (IllegalArgumentException invalid) {
-            activity.showToast(invalid.getMessage());
+            IconPackLibraryUi.showImportError(activity, invalid);
         }
     }
 

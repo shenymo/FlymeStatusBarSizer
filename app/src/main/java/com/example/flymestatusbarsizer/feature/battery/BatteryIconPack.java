@@ -4,6 +4,7 @@ import android.graphics.RectF;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
 import com.example.flymestatusbarsizer.util.I18n;
+import com.example.flymestatusbarsizer.util.IconPackJsonFormat;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -20,11 +21,17 @@ public final class BatteryIconPack {
     private BatteryIconPack(JSONObject object) throws JSONException {
         int version = object.getInt("version");
         if (version != 1 && version != 2) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_version));
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_version) + " (version=" + version + ", expected: 2 or 1)");
         }
         name = object.getString("name").trim();
-        if (name.isEmpty()) throw new IllegalArgumentException(I18n.get(R.string.ed_enter_pack_name));
-        shell = RingerVectorXml.parse(object.getString("shellXml"));
+        if (name.isEmpty()) throw new IllegalArgumentException(I18n.get(R.string.ed_enter_pack_name) + " (name)");
+        try {
+            shell = RingerVectorXml.parse(object.getString("shellXml"));
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_json_err_field_detail, "shellXml", invalid.getMessage()), invalid);
+        }
         width = shell.getViewportWidth();
         height = shell.getViewportHeight();
         fill = vector(object, "fillXml", true);
@@ -70,14 +77,18 @@ public final class BatteryIconPack {
                 throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_text_offset));
             }
         }
-        direction = switch (object.getString("fillDirection")) {
+        String fillDirRaw = object.getString("fillDirection");
+        direction = switch (fillDirRaw) {
             case "left_to_right" -> Direction.LEFT_TO_RIGHT;
             case "right_to_left" -> Direction.RIGHT_TO_LEFT;
             case "bottom_to_top" -> Direction.BOTTOM_TO_TOP;
             case "top_to_bottom" -> Direction.TOP_TO_BOTTOM;
             case "clockwise" -> Direction.CLOCKWISE;
             case "counterclockwise" -> Direction.COUNTERCLOCKWISE;
-            default -> throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_fill_direction));
+            default -> throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_fill_direction)
+                            + " (fillDirection=\"" + fillDirRaw
+                            + "\", allowed: left_to_right | right_to_left | bottom_to_top | top_to_bottom | clockwise | counterclockwise)");
         };
         textSize = positive(object, "textSize");
         textOutline = (float) object.optDouble("textOutline", 0);
@@ -102,10 +113,14 @@ public final class BatteryIconPack {
     }
 
     public static BatteryIconPack parse(String raw) {
+        String stripped = IconPackJsonFormat.stripComments(raw);
         try {
-            return new BatteryIconPack(new JSONObject(raw));
+            return new BatteryIconPack(new JSONObject(stripped));
         } catch (JSONException invalid) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_json, invalid.getMessage()), invalid);
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_json,
+                            IconPackJsonFormat.describeJsonException(stripped, invalid)),
+                    invalid);
         }
     }
 
@@ -121,16 +136,26 @@ public final class BatteryIconPack {
     private RingerVectorXml vector(JSONObject object, String key, boolean required) throws JSONException {
         String xml = required ? object.getString(key) : object.optString(key, "");
         if (!required && xml.isBlank()) return null;
-        RingerVectorXml vector = RingerVectorXml.parse(xml);
+        String layerName = switch (key) {
+            case "fillXml" -> I18n.get(R.string.ed_bat_layer_fill);
+            case "backgroundXml" -> I18n.get(R.string.ed_bat_layer_background);
+            case "chargingXml" -> I18n.get(R.string.ed_bat_layer_charging);
+            case "quickChargingXml" -> I18n.get(R.string.ed_bat_layer_quick_charging);
+            default -> key;
+        };
+        RingerVectorXml vector;
+        try {
+            vector = RingerVectorXml.parse(xml);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_json_err_field_detail, layerName + " (" + key + ")", invalid.getMessage()),
+                    invalid);
+        }
         if (vector.getViewportWidth() != width || vector.getViewportHeight() != height) {
-            String layerName = switch (key) {
-                case "fillXml" -> I18n.get(R.string.ed_bat_layer_fill);
-                case "backgroundXml" -> I18n.get(R.string.ed_bat_layer_background);
-                case "chargingXml" -> I18n.get(R.string.ed_bat_layer_charging);
-                case "quickChargingXml" -> I18n.get(R.string.ed_bat_layer_quick_charging);
-                default -> key;
-            };
-            throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_viewport_mismatch, layerName));
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_viewport_mismatch, layerName + " (" + key + ")")
+                            + " (" + IconPackJsonFormat.formatViewport(vector.getViewportWidth(), vector.getViewportHeight())
+                            + " != " + IconPackJsonFormat.formatViewport(width, height) + ")");
         }
         return vector;
     }

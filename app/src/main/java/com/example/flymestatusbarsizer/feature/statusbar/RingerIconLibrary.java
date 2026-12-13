@@ -9,6 +9,7 @@ import androidx.annotation.StringRes;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.util.I18n;
+import com.example.flymestatusbarsizer.util.IconPackJsonFormat;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -186,19 +187,33 @@ public final class RingerIconLibrary {
     }
 
     public static Entry parseEntryJson(String id, String fallbackName, String payload, Context context) {
+        String stripped = IconPackJsonFormat.stripComments(payload);
         try {
-            JSONObject object = new JSONObject(payload);
-            if (object.has("version") && object.getInt("version") != 1) {
-                throw new IllegalArgumentException(I18n.get(R.string.ed_ringer_pack_err_version));
+            JSONObject object = new JSONObject(stripped);
+            if (object.has("version")) {
+                int version = object.getInt("version");
+                if (version != 1) {
+                    throw new IllegalArgumentException(
+                            I18n.get(R.string.ed_ringer_pack_err_version) + " (version=" + version + ", expected: 1)");
+                }
             }
             String parsedName = object.optString("name", "").trim();
             String resolvedName = parsedName.isEmpty() ? fallbackName : parsedName;
             String xml = object.getString("xml");
-            RingerVectorXml vector = RingerVectorXml.parse(xml, context);
-            if (context != null) vector.newDrawable(context);
+            RingerVectorXml vector;
+            try {
+                vector = RingerVectorXml.parse(xml, context);
+                if (context != null) vector.newDrawable(context);
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException(
+                        I18n.get(R.string.ed_json_err_field_detail, "xml", invalid.getMessage()), invalid);
+            }
             return new Entry(id, resolvedName, xml, vector, null);
         } catch (JSONException invalid) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_ringer_pack_err_format), invalid);
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_ringer_pack_err_format) + ": "
+                            + IconPackJsonFormat.describeJsonException(stripped, invalid),
+                    invalid);
         }
     }
 }

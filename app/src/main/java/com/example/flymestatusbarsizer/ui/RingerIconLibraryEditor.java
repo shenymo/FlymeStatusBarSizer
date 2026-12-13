@@ -193,7 +193,7 @@ public final class RingerIconLibraryEditor {
             persist(new RingerIconLibrary(entries, library.selected));
             activity.showToast(I18n.get(R.string.ed_saved));
         } catch (IllegalArgumentException invalid) {
-            activity.showToast(invalid.getMessage());
+            IconPackLibraryUi.showImportError(activity, invalid);
         }
     }
 

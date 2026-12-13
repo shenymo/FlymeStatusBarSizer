@@ -202,7 +202,9 @@ public final class BatteryIconLibraryEditor {
                 BatteryIconPack pack = BatteryIconPack.parse(json.getText().toString());
                 dialog.dismiss();
                 edit(new Entry(UUID.randomUUID().toString(), pack), true);
-            } catch (IllegalArgumentException invalid) { json.setError(invalid.getMessage()); }
+            } catch (IllegalArgumentException invalid) {
+                IconPackLibraryUi.showImportError(activity, invalid);
+            }
         });
     }
 

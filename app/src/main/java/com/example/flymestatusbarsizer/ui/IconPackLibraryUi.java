@@ -26,6 +26,7 @@ import android.widget.TextView;
 import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.util.I18n;
+import com.example.flymestatusbarsizer.util.IconPackJsonFormat;
 
 /**
  * Shared Material 3 / Flyme UI primitives for all status bar icon pack / library screens
@@ -510,7 +511,8 @@ final class IconPackLibraryUi {
     static void copyJsonToClipboard(MainActivity activity, String clipLabel, String json) {
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, json));
+            String formatted = IconPackJsonFormat.formatForExport(clipLabel, json);
+            clipboard.setPrimaryClip(ClipData.newPlainText(clipLabel, formatted));
             activity.showToast(I18n.get(R.string.ed_sig_export_copied));
         }
     }
@@ -524,5 +526,60 @@ final class IconPackLibraryUi {
             return null;
         }
         return text.toString();
+    }
+
+    static void showImportError(MainActivity activity, Throwable error) {
+        String detail = error != null && error.getMessage() != null && !error.getMessage().isBlank()
+                ? error.getMessage().trim()
+                : I18n.get(R.string.ed_json_err_unknown);
+        ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
+        boolean copied = false;
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("icon_pack_import_error", detail));
+            copied = true;
+        }
+
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int padH = activity.dp(24);
+        int padTop = activity.dp(12);
+        container.setPadding(padH, padTop, padH, activity.dp(4));
+
+        if (copied) {
+            TextView hint = new TextView(activity);
+            hint.setText(I18n.get(R.string.ed_json_import_error_copied_hint));
+            hint.setTextColor(activity.subtextColor());
+            hint.setTextSize(13);
+            LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(-1, -2);
+            hintLp.bottomMargin = activity.dp(10);
+            container.addView(hint, hintLp);
+        }
+
+        ScrollView scroll = new ScrollView(activity);
+        TextView detailView = new TextView(activity);
+        detailView.setText(detail);
+        detailView.setTextColor(activity.textColor());
+        detailView.setTextSize(13);
+        detailView.setTypeface(Typeface.MONOSPACE);
+        detailView.setTextIsSelectable(true);
+        detailView.setLineSpacing(0f, 1.25f);
+        int boxPad = activity.dp(12);
+        detailView.setPadding(boxPad, boxPad, boxPad, boxPad);
+        detailView.setBackground(activity.roundRect(activity.surfaceSoftColor(), 12));
+        scroll.addView(detailView, new ScrollView.LayoutParams(-1, -2));
+        container.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(I18n.get(R.string.ed_json_import_error_title))
+                .setView(container)
+                .setNeutralButton(I18n.get(R.string.ed_json_import_error_copy_again), (d, w) -> {
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(ClipData.newPlainText("icon_pack_import_error", detail));
+                        activity.showToast(I18n.get(R.string.ed_json_import_error_copied_toast));
+                    }
+                })
+                .setPositiveButton(I18n.get(R.string.core_action_confirm), null)
+                .create();
+        showAlert(activity, dialog);
     }
 }

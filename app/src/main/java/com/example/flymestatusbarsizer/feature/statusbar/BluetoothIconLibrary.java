@@ -10,6 +10,7 @@ import android.util.LruCache;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.config.SettingsStore;
 import com.example.flymestatusbarsizer.util.I18n;
+import com.example.flymestatusbarsizer.util.IconPackJsonFormat;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -235,10 +236,13 @@ public final class BluetoothIconLibrary {
 
     private static Pack parseJsonPack(Context context, String id, String fallbackName,
             String payload, boolean forceFallbackName) {
+        String stripped = IconPackJsonFormat.stripComments(payload);
         try {
-            JSONObject pack = new JSONObject(payload);
-            if (pack.getInt("version") != 1) {
-                throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_version));
+            JSONObject pack = new JSONObject(stripped);
+            int version = pack.getInt("version");
+            if (version != 1) {
+                throw new IllegalArgumentException(
+                        I18n.get(R.string.ed_bt_pack_err_version) + " (version=" + version + ", expected: 1)");
             }
             String parsedName = forceFallbackName ? "" : pack.optString("name", "").trim();
             String resolvedName = parsedName.isEmpty() ? fallbackName : parsedName;
@@ -247,13 +251,26 @@ public final class BluetoothIconLibrary {
             for (BluetoothIconState state : BluetoothIconState.values()) {
                 try {
                     icons.put(state, parseIcon(sources.getString(state.id), context));
-                } catch (JSONException | IllegalArgumentException invalid) {
-                    throw new IllegalArgumentException(I18n.get(R.string.ed_bt_state_icon_invalid, state.title()), invalid);
+                } catch (JSONException invalid) {
+                    throw new IllegalArgumentException(
+                            I18n.get(R.string.ed_bt_state_icon_invalid,
+                                    state.title() + " (icons." + state.id + ")")
+                                    + ": " + IconPackJsonFormat.describeJsonException(stripped, invalid),
+                            invalid);
+                } catch (IllegalArgumentException invalid) {
+                    throw new IllegalArgumentException(
+                            I18n.get(R.string.ed_bt_state_icon_invalid,
+                                    state.title() + " (icons." + state.id + ")")
+                                    + ": " + invalid.getMessage(),
+                            invalid);
                 }
             }
             return new Pack(id, resolvedName, icons);
         } catch (JSONException invalid) {
-            throw new IllegalArgumentException(I18n.get(R.string.ed_bt_pack_err_format), invalid);
+            throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bt_pack_err_format) + ": "
+                            + IconPackJsonFormat.describeJsonException(stripped, invalid),
+                    invalid);
         }
     }
 

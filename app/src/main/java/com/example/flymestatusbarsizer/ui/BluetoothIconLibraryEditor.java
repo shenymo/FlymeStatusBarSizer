@@ -163,7 +163,7 @@ public final class BluetoothIconLibraryEditor {
             activity.showToast(I18n.get(R.string.ed_saved));
             showPack(unique);
         } catch (IllegalArgumentException invalid) {
-            activity.showToast(invalid.getMessage());
+            IconPackLibraryUi.showImportError(activity, invalid);
         }
     }
 
