@@ -11,6 +11,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -128,6 +131,7 @@ public final class WifiIconPack {
 
     public final String name;
     public final String json;
+    public final String contentSignature;
     public final Mode mode;
     public final float inactiveAlpha;
 
@@ -257,6 +261,7 @@ public final class WifiIconPack {
         singleVisualBounds = sBounds;
         dualVisualBounds = dBounds;
         json = encodeNormalized().toString();
+        contentSignature = sha256(json);
     }
 
     public static WifiIconPack parse(String raw) {
@@ -268,6 +273,21 @@ public final class WifiIconPack {
                     I18n.get(R.string.ed_wifi_pack_err_json,
                             IconPackJsonFormat.describeJsonException(stripped, invalid)),
                     invalid);
+        }
+    }
+
+    private static String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(digest.length * 2);
+            for (byte item : digest) {
+                result.append(Character.forDigit((item >>> 4) & 0x0f, 16));
+                result.append(Character.forDigit(item & 0x0f, 16));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 is unavailable", error);
         }
     }
 

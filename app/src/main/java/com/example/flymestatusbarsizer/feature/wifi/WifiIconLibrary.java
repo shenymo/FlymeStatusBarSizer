@@ -40,7 +40,7 @@ public final class WifiIconLibrary {
 
         public String signature() {
             if (isClassic()) return CLASSIC;
-            return id + ":" + (pack == null ? 0 : pack.json.hashCode());
+            return id + ":" + (pack == null ? "empty" : pack.contentSignature);
         }
     }
 

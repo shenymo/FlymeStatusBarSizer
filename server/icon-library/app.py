@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -24,6 +25,7 @@ MAX_TRACKED_DEVICES = 10000
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 AAPT_ATTR = "{http://schemas.android.com/aapt}attr"
 CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+PATH_DATA = re.compile(r"^[MmZzLlHhVvCcSsQqTtAa0-9eE+.,\s-]+$")
 ALLOWED_TYPES = {"ringer_silent", "ringer_vibrate", "ringer_alarm", "battery", "bluetooth", "signal", "wifi"}
 BLUETOOTH_STATES = {"connected", "download", "upload"} | {f"battery_{i}" for i in range(10)}
 VECTOR_ELEMENTS = {"vector", "group", "path", "clip-path"}
@@ -116,7 +118,7 @@ def require_device(device_id):
         raise HTTPException(400, "Invalid device identity") from error
 
 
-def validate_vector(payload, *, bluetooth=False):
+def validate_vector(payload, *, bluetooth=False, require_drawing=False):
     if "<!DOCTYPE" in payload.upper() or "<!ENTITY" in payload.upper():
         raise HTTPException(422, "External XML declarations are not allowed")
     try:
@@ -126,6 +128,7 @@ def validate_vector(payload, *, bluetooth=False):
     if root.tag != "vector" and not (bluetooth and root.tag == "animated-vector"):
         raise HTTPException(422, "Vector XML root must be vector")
     elements = BLUETOOTH_ELEMENTS if bluetooth else VECTOR_ELEMENTS
+    has_visible_path = False
     for node in root.iter():
         if node.tag not in elements:
             raise HTTPException(422, "Unsupported vector XML element")
@@ -137,10 +140,64 @@ def validate_vector(payload, *, bluetooth=False):
     if root.tag == "animated-vector":
         return
     try:
-        return (float(root.attrib[ANDROID_NS + "viewportWidth"]),
-                float(root.attrib[ANDROID_NS + "viewportHeight"]))
+        viewport = (float(root.attrib[ANDROID_NS + "viewportWidth"]),
+                    float(root.attrib[ANDROID_NS + "viewportHeight"]))
     except (KeyError, ValueError) as error:
         raise HTTPException(422, "Vector viewport is invalid") from error
+    if not require_drawing:
+        return viewport
+    if not all(math.isfinite(value) and value > 0 for value in viewport):
+        raise HTTPException(422, "Vector viewport must contain finite positive values")
+    root_alpha = unit_value(root.attrib.get(ANDROID_NS + "alpha"), "alpha")
+    for node in root.iter("path"):
+        path_data = node.attrib.get(ANDROID_NS + "pathData", "").strip()
+        if not path_data or not PATH_DATA.fullmatch(path_data) or path_data[0] not in "Mm":
+            raise HTTPException(422, "Vector pathData is invalid")
+        fill_alpha = color_alpha(node.attrib.get(ANDROID_NS + "fillColor"))
+        stroke_alpha = color_alpha(node.attrib.get(ANDROID_NS + "strokeColor"))
+        fill_opacity = unit_value(node.attrib.get(ANDROID_NS + "fillAlpha"), "fillAlpha")
+        stroke_opacity = unit_value(node.attrib.get(ANDROID_NS + "strokeAlpha"), "strokeAlpha")
+        try:
+            stroke_width = float(node.attrib.get(ANDROID_NS + "strokeWidth", "0"))
+        except ValueError as error:
+            raise HTTPException(422, "Vector strokeWidth is invalid") from error
+        if not math.isfinite(stroke_width) or stroke_width < 0:
+            raise HTTPException(422, "Vector strokeWidth is invalid")
+        if root_alpha > 0 and (
+                (fill_alpha > 0 and fill_opacity > 0)
+                or (stroke_alpha > 0 and stroke_opacity > 0 and stroke_width > 0)):
+            has_visible_path = True
+    if require_drawing and not has_visible_path:
+        raise HTTPException(422, "Vector drawing bounds cannot be empty")
+    return viewport
+
+
+def color_alpha(value):
+    if not value:
+        return 0
+    if not value.startswith("#") or len(value) not in (4, 5, 7, 9):
+        raise HTTPException(422, "Vector color format is invalid")
+    digits = value[1:]
+    try:
+        if len(digits) in (3, 4):
+            alpha = digits[0] * 2 if len(digits) == 4 else "f"
+        else:
+            alpha = digits[:2] if len(digits) == 8 else "ff"
+        return int(alpha, 16)
+    except ValueError as error:
+        raise HTTPException(422, "Vector color format is invalid") from error
+
+
+def unit_value(value, name):
+    if value is None:
+        return 1.0
+    try:
+        result = float(value)
+    except ValueError as error:
+        raise HTTPException(422, f"Vector {name} is invalid") from error
+    if not math.isfinite(result) or result < 0 or result > 1:
+        raise HTTPException(422, f"Vector {name} is invalid")
+    return result
 
 
 def validate_payload(kind, payload):
@@ -256,7 +313,7 @@ def validate_wifi_vector_array(group, key, expected_len, viewport=None):
     for xml in values:
         if not isinstance(xml, str) or not xml.strip():
             raise HTTPException(422, f"Missing Wi-Fi vector in {key}")
-        current = validate_vector(xml)
+        current = validate_vector(xml, require_drawing=True)
         if viewport is not None and current != viewport:
             raise HTTPException(422, "Wi-Fi icon viewports in a group must match")
         viewport = current
@@ -286,13 +343,15 @@ def validate_wifi_pack(payload):
         s_vp = validate_wifi_vector_array(single, "bands", 3)
         for opt_key in ("backgroundXml", "emptyXml"):
             if single.get(opt_key):
-                if not isinstance(single[opt_key], str) or validate_vector(single[opt_key]) != s_vp:
+                if not isinstance(single[opt_key], str) or validate_vector(
+                        single[opt_key], require_drawing=True) != s_vp:
                     raise HTTPException(422, "Wi-Fi icon viewports in single group must match")
         d_vp = validate_wifi_vector_array(dual, "primaryBands", 3)
         validate_wifi_vector_array(dual, "secondaryBands", 3, d_vp)
         for opt_key in ("backgroundXml", "emptyXml"):
             if dual.get(opt_key):
-                if not isinstance(dual[opt_key], str) or validate_vector(dual[opt_key]) != d_vp:
+                if not isinstance(dual[opt_key], str) or validate_vector(
+                        dual[opt_key], require_drawing=True) != d_vp:
                     raise HTTPException(422, "Wi-Fi icon viewports in dual group must match")
     else:
         validate_wifi_vector_array(single, "levels", 5)
