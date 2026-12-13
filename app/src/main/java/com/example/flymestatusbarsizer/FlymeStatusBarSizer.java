@@ -39,6 +39,7 @@ import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibility
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTapHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.CameraCutoutHooks;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconDrawable;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconLibrary;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconRenderer;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.feature.windowmode.WindowModeSideGestureHooks;
@@ -4917,7 +4918,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         Drawable current = view.getDrawable();
         if (current instanceof WifiIconDrawable) {
             WifiIconDrawable wifiDrawable = (WifiIconDrawable) current;
-            if (wifiDrawable.matchesConfiguration(renderer.getStyleId(),
+            if (wifiDrawable.matchesConfiguration(renderer.getStyleId(), renderer.getSignature(),
                     intrinsicWidth, intrinsicHeight, visualBandHeight)) {
                 boolean changed = wifiDrawable.setStateValues(
                         level, showSecondaryBadge, secondaryLevel, verticalOffsetPx);
@@ -4976,7 +4977,10 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static WifiIconRenderer resolveWifiIconRenderer(ImageView view, ModuleConfig config) {
-        int styleId = WifiIconStyles.normalize(config.wifiIconStyle);
+        WifiIconLibrary.Entry wifiEntry = config.wifiIconEntry();
+        boolean useVector = wifiEntry != null && !wifiEntry.isClassic() && wifiEntry.pack() != null;
+        int styleId = useVector ? WifiIconStyles.VECTOR : WifiIconStyles.normalize(config.wifiIconStyle);
+        String signature = wifiEntry == null ? WifiIconLibrary.CLASSIC : wifiEntry.signature();
         Drawable current = view.getDrawable();
         if (current instanceof WifiIconDrawable) {
             WifiIconDrawable wifiDrawable = (WifiIconDrawable) current;
@@ -4984,7 +4988,7 @@ public class FlymeStatusBarSizer extends XposedModule {
             int intrinsicHeight = Math.max(1, visualBandHeight);
             int intrinsicWidth = resolveWifiIconIntrinsicWidth(view, intrinsicHeight);
             // Reuse scratch objects only when reusing their owning drawable.
-            if (wifiDrawable.matchesConfiguration(styleId,
+            if (wifiDrawable.matchesConfiguration(styleId, signature,
                     intrinsicWidth, intrinsicHeight, visualBandHeight)) {
                 WifiIconRenderer renderer = wifiDrawable.getRenderer();
                 if (renderer.setAppearance(config.wifiBandCornerPercent,
@@ -4994,7 +4998,7 @@ public class FlymeStatusBarSizer extends XposedModule {
                 return renderer;
             }
         }
-        WifiIconRenderer renderer = WifiIconStyles.createRenderer(styleId);
+        WifiIconRenderer renderer = WifiIconStyles.createRenderer(config.wifiIconStyle, wifiEntry);
         renderer.setAppearance(config.wifiBandCornerPercent,
                 config.wifiTipCornerPercent, config.wifiBandGapPercent);
         return renderer;
@@ -5027,7 +5031,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         int targetHeight = resolveTargetWifiIconBoxHeight(view, config);
         int targetWidth = renderer.measureWidth(targetHeight, showSecondaryBadge);
         long layoutSignature = getWifiLayoutSignature(config, renderer.getStyleId(),
-                intrinsicWidth, intrinsicHeight, targetWidth, targetHeight, showSecondaryBadge);
+                renderer.getSignature(), intrinsicWidth, intrinsicHeight,
+                targetWidth, targetHeight, showSecondaryBadge);
         Long previousSignature = WIFI_LAYOUT_SIGNATURES.get(view);
         if (previousSignature != null && previousSignature.longValue() == layoutSignature) {
             if (debug) {
@@ -5126,12 +5131,13 @@ public class FlymeStatusBarSizer extends XposedModule {
                 resolveStatusBarIconScale(config));
     }
 
-    private static long getWifiLayoutSignature(ModuleConfig config, int styleId,
+    private static long getWifiLayoutSignature(ModuleConfig config, int styleId, String packSignature,
                                                int intrinsicWidth, int intrinsicHeight,
                                                int targetWidth, int targetHeight,
                                                boolean showSecondaryBadge) {
         long signature = 17L;
         signature = signature * 31L + styleId;
+        signature = signature * 31L + (packSignature == null ? 0 : packSignature.hashCode());
         signature = signature * 31L + SettingsStore.normalizeScalePercent(config == null
                 ? SettingsStore.DEFAULT_STATUS_BAR_ICON_SCALE_PERCENT
                 : config.statusBarIconScalePercent);

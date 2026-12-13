@@ -28,6 +28,7 @@ public final class OnlineIconLibraryClient {
     public static final String TYPE_BATTERY = "battery";
     public static final String TYPE_BLUETOOTH = "bluetooth";
     public static final String TYPE_SIGNAL = "signal";
+    public static final String TYPE_WIFI = "wifi";
     private static final String BASE_URL = "https://icon.shenmo.best";
     private static final int CONNECT_TIMEOUT_MS = 7000;
     private static final int READ_TIMEOUT_MS = 10000;

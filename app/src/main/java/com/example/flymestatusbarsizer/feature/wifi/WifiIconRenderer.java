@@ -9,6 +9,11 @@ public interface WifiIconRenderer {
     /** Stable style identity used when selecting and reusing a drawable. */
     int getStyleId();
 
+    /** Signature identifying the exact selected icon pack content for cache/layout invalidation. */
+    default String getSignature() {
+        return WifiIconLibrary.CLASSIC;
+    }
+
     /** Returns true when geometry settings changed. Values are percentages of band thickness. */
     boolean setAppearance(int bandCornerPercent, int tipCornerPercent, int bandGapPercent);
 

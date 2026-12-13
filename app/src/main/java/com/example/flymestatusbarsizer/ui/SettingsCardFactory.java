@@ -18,6 +18,7 @@ import com.example.flymestatusbarsizer.feature.onehanded.OneStepWorkspaceProtoco
 import com.example.flymestatusbarsizer.feature.signal.SignalAppearancePreviewView;
 import com.example.flymestatusbarsizer.feature.signal.SignalIconLibrary;
 import com.example.flymestatusbarsizer.feature.wifi.WifiAppearancePreviewView;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconLibrary;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -304,6 +305,19 @@ public final class SettingsCardFactory {
         badgeTextOptionsLp.leftMargin = activity.dp(12);
         content.addView(badgeTextOptions, badgeTextOptionsLp);
         activity.addDivider(content);
+        LinearLayout wifiOptions = new LinearLayout(activity);
+        wifiOptions.setOrientation(LinearLayout.VERTICAL);
+        boolean wifiEnabled = SettingsStore.readBoolean(activity.prefs(),
+                SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
+                SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED);
+        wifiOptions.setVisibility(wifiEnabled ? View.VISIBLE : View.GONE);
+        activity.addSwitchRow(content, I18n.get(R.string.card_wifi_code_draw_title),
+                I18n.get(R.string.card_wifi_code_draw_desc),
+                SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
+                SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED,
+                (buttonView, isChecked) -> wifiOptions.setVisibility(
+                        isChecked ? View.VISIBLE : View.GONE));
+        activity.addDivider(wifiOptions);
         LinearLayout wifiAppearance = new LinearLayout(activity);
         wifiAppearance.setOrientation(LinearLayout.VERTICAL);
         wifiAppearance.addView(new WifiAppearancePreviewView(activity, activity.prefs(),
@@ -324,16 +338,13 @@ public final class SettingsCardFactory {
         View wifiAppearanceCard = activity.buildSectionCard(I18n.get(R.string.card_wifi_appearance_title),
                 I18n.get(R.string.card_wifi_appearance_desc),
                 wifiAppearance);
-        wifiAppearanceCard.setVisibility(SettingsStore.readBoolean(activity.prefs(),
-                SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
-                SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED) ? View.VISIBLE : View.GONE);
-        activity.addSwitchRow(content, I18n.get(R.string.card_wifi_code_draw_title),
-                I18n.get(R.string.card_wifi_code_draw_desc),
-                SettingsStore.KEY_WIFI_CODE_DRAW_ENABLED,
-                SettingsStore.DEFAULT_WIFI_CODE_DRAW_ENABLED,
-                (buttonView, isChecked) -> wifiAppearanceCard.setVisibility(
-                        isChecked ? View.VISIBLE : View.GONE));
-        content.addView(wifiAppearanceCard, activity.matchWrapWithTop(10));
+        Runnable syncWifiClassicAppearanceVisibility = () -> wifiAppearanceCard.setVisibility(
+                WifiIconLibrary.load(activity.prefs()).selectedEntry().isClassic()
+                        ? View.VISIBLE : View.GONE);
+        WifiIconLibraryEditor.addSettingsRow(activity, wifiOptions, syncWifiClassicAppearanceVisibility);
+        syncWifiClassicAppearanceVisibility.run();
+        wifiOptions.addView(wifiAppearanceCard, PageViewUtils.matchWrapWithTop(activity, 8));
+        content.addView(wifiOptions, PageViewUtils.matchWrap());
         activity.addDivider(content);
         activity.addSwitchRow(content, I18n.get(R.string.card_signal_wifi_swap_title),
                 I18n.get(R.string.card_signal_wifi_swap_desc),

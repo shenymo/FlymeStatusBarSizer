@@ -10,7 +10,9 @@ import com.example.flymestatusbarsizer.feature.battery.BatteryIconPainter;
 import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
 import com.example.flymestatusbarsizer.feature.signal.SignalPreviewPainter;
 import com.example.flymestatusbarsizer.feature.wifi.ClassicWifiRenderer;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconLibrary;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconRenderer;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -39,7 +41,8 @@ public final class RightIconGroupPreviewView extends View {
     private final Rect singleSignalRect = new Rect();
     private final Rect mergedSignalRect = new Rect();
     private final Rect wifiRect = new Rect();
-    private final WifiIconRenderer wifiRenderer = new ClassicWifiRenderer();
+    private WifiIconRenderer wifiRenderer = new ClassicWifiRenderer();
+    private String wifiRendererSignature = WifiIconLibrary.CLASSIC;
 
     private int previewTintColor = DEFAULT_TEXT_COLOR;
     private BatteryIconPack batteryPack = BatteryIconLibrary.defaultPack();
@@ -204,6 +207,14 @@ public final class RightIconGroupPreviewView extends View {
         ModuleConfig loaded = ModuleConfig.load(getContext());
         batteryPack = loaded.batteryIconPack();
         signalPack = loaded.signalIconPack();
+        WifiIconLibrary.Entry wifiEntry = loaded.wifiIconEntry();
+        String wifiSig = wifiEntry == null ? WifiIconLibrary.CLASSIC : wifiEntry.signature();
+        if (!wifiSig.equals(wifiRendererSignature)) {
+            wifiRenderer = WifiIconStyles.createRenderer(loaded.wifiIconStyle, wifiEntry);
+            wifiRendererSignature = wifiSig;
+        }
+        wifiRenderer.setAppearance(loaded.wifiBandCornerPercent,
+                loaded.wifiTipCornerPercent, loaded.wifiBandGapPercent);
         if (getWidth() <= 0 || getHeight() <= 0) {
             return;
         }

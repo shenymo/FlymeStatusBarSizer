@@ -107,6 +107,7 @@ public final class SettingsStore {
     public static final String KEY_WIFI_BAND_CORNER_PERCENT = "wifi_band_corner_percent";
     public static final String KEY_WIFI_TIP_CORNER_PERCENT = "wifi_tip_corner_percent";
     public static final String KEY_WIFI_BAND_GAP_PERCENT = "wifi_band_gap_percent";
+    public static final String KEY_WIFI_ICON_LIBRARY = "wifi_icon_library";
     static final String KEY_WIFI_ICON_STYLE = "wifi_icon_style";
     public static final String KEY_SIGNAL_WIFI_SWAP_ENABLED = "signal_wifi_swap_enabled";
     public static final String KEY_SIGNAL_BAR1_HEIGHT_PERCENT = "signal_bar1_height_percent";
@@ -1241,6 +1242,7 @@ public final class SettingsStore {
             com.example.flymestatusbarsizer.feature.notification.NotificationRules.KEY,
             KEY_BATTERY_ICON_LIBRARY,
             KEY_SIGNAL_ICON_LIBRARY,
+            KEY_WIFI_ICON_LIBRARY,
             KEY_STATUS_BAR_SILENT_ICON_LIBRARY,
             KEY_STATUS_BAR_VIBRATE_ICON_LIBRARY,
             KEY_STATUS_BAR_ALARM_ICON_LIBRARY,

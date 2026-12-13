@@ -14,6 +14,8 @@ import com.example.flymestatusbarsizer.feature.notification.NotificationRules;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconLibrary;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconPack;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.util.I18n;
 
@@ -116,6 +118,8 @@ public final class ModuleConfig {
     public int wifiTipCornerPercent = SettingsStore.DEFAULT_WIFI_TIP_CORNER_PERCENT;
     public int wifiBandGapPercent = SettingsStore.DEFAULT_WIFI_BAND_GAP_PERCENT;
     public int wifiIconStyle = SettingsStore.DEFAULT_WIFI_ICON_STYLE;
+    private String wifiIconLibrary = "";
+    private volatile WifiIconLibrary.Entry wifiIconEntry;
     public boolean signalWifiSwapEnabled = SettingsStore.DEFAULT_SIGNAL_WIFI_SWAP_ENABLED;
     public int signalBar1HeightPercent = SettingsStore.DEFAULT_SIGNAL_BAR1_HEIGHT_PERCENT;
     public int signalBar2HeightPercent = SettingsStore.DEFAULT_SIGNAL_BAR2_HEIGHT_PERCENT;
@@ -519,6 +523,19 @@ public final class ModuleConfig {
         return signalIconEntry().pack();
     }
 
+    public WifiIconLibrary.Entry wifiIconEntry() {
+        WifiIconLibrary.Entry entry = wifiIconEntry;
+        if (entry == null) {
+            entry = WifiIconLibrary.load(wifiIconLibrary).selectedEntry();
+            wifiIconEntry = entry;
+        }
+        return entry;
+    }
+
+    public WifiIconPack wifiIconPack() {
+        return wifiIconEntry().pack();
+    }
+
     public static ModuleConfig load(Context context) {
         if (context != null) {
             rememberSystemUiContext(context);
@@ -881,6 +898,7 @@ public final class ModuleConfig {
                     SettingsStore.DEFAULT_BATTERY_HOLLOW_FILL_FOLLOWS_LEVEL);
             config.batteryIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_BATTERY_ICON_LIBRARY, "");
             config.signalIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_SIGNAL_ICON_LIBRARY, "");
+            config.wifiIconLibrary = SettingsStore.readString(prefs, SettingsStore.KEY_WIFI_ICON_LIBRARY, "");
             config.legacyBatteryIconStyle = SettingsStore.readInt(prefs, SettingsStore.KEY_BATTERY_ICON_STYLE, 0);
             config.statusBarIconScalePercent = SettingsStore.normalizeScalePercent(
                     SettingsStore.readInt(

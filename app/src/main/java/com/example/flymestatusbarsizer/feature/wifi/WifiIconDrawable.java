@@ -47,9 +47,11 @@ public final class WifiIconDrawable extends Drawable {
         return renderer;
     }
 
-    public boolean matchesConfiguration(int styleId, int intrinsicWidth, int intrinsicHeight,
-            int visualBandHeight) {
+    public boolean matchesConfiguration(int styleId, String signature, int intrinsicWidth,
+            int intrinsicHeight, int visualBandHeight) {
+        String normalizedSig = signature == null ? WifiIconLibrary.CLASSIC : signature;
         return renderer.getStyleId() == styleId
+                && Objects.equals(renderer.getSignature(), normalizedSig)
                 && this.intrinsicWidth == Math.max(1, intrinsicWidth)
                 && this.intrinsicHeight == Math.max(1, intrinsicHeight)
                 && this.visualBandHeight == Math.max(1, visualBandHeight);

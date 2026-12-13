@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 public final class IconPackJsonFormat {
     public static final String TYPE_BATTERY = "battery_icon_pack";
     public static final String TYPE_SIGNAL = "signal_icon_pack";
+    public static final String TYPE_WIFI = "wifi_icon_pack";
     public static final String TYPE_RINGER = "ringer_icon_pack";
     public static final String TYPE_BLUETOOTH = "bluetooth_icon_pack";
 
@@ -172,6 +173,7 @@ public final class IconPackJsonFormat {
             return switch (packType) {
                 case TYPE_BATTERY -> formatBattery(root);
                 case TYPE_SIGNAL -> formatSignal(root);
+                case TYPE_WIFI -> formatWifi(root);
                 case TYPE_RINGER -> formatRinger(root);
                 case TYPE_BLUETOOTH -> formatBluetooth(root);
                 default -> rawJson;
@@ -287,6 +289,82 @@ public final class IconPackJsonFormat {
                 idx -> I18n.get(R.string.ed_json_cmt_sig_item_primary_level, idx));
         arrayItemCommenters.put("dual.secondaryLevels",
                 idx -> I18n.get(R.string.ed_json_cmt_sig_item_secondary_level, idx));
+
+        return renderObject(ordered, "", comments, arrayItemCommenters, 0);
+    }
+
+    private static String formatWifi(JSONObject src) throws JSONException {
+        String mode = src.optString("mode", "bands");
+        boolean bandsMode = !"levels".equals(mode);
+
+        JSONObject ordered = new JSONObject();
+        putWithDefault(ordered, src, "version", 1);
+        putWithDefault(ordered, src, "name", "");
+        putWithDefault(ordered, src, "mode", mode);
+        putWithDefault(ordered, src, "inactiveAlpha", 0.3);
+
+        JSONObject singleSrc = src.optJSONObject("single");
+        JSONObject singleOrdered = new JSONObject();
+        if (singleSrc != null) {
+            if (bandsMode) {
+                putWithDefault(singleOrdered, singleSrc, "bands", new JSONArray());
+                putWithDefault(singleOrdered, singleSrc, "backgroundXml", "");
+                putWithDefault(singleOrdered, singleSrc, "emptyXml", "");
+            } else {
+                putWithDefault(singleOrdered, singleSrc, "levels", new JSONArray());
+            }
+            copyRemainingKeys(singleOrdered, singleSrc);
+        }
+        ordered.put("single", singleOrdered);
+
+        JSONObject dualSrc = src.optJSONObject("dual");
+        JSONObject dualOrdered = new JSONObject();
+        if (dualSrc != null) {
+            if (bandsMode) {
+                putWithDefault(dualOrdered, dualSrc, "primaryBands", new JSONArray());
+                putWithDefault(dualOrdered, dualSrc, "secondaryBands", new JSONArray());
+                putWithDefault(dualOrdered, dualSrc, "backgroundXml", "");
+                putWithDefault(dualOrdered, dualSrc, "emptyXml", "");
+            } else {
+                putWithDefault(dualOrdered, dualSrc, "primaryLevels", new JSONArray());
+                putWithDefault(dualOrdered, dualSrc, "secondaryLevels", new JSONArray());
+            }
+            copyRemainingKeys(dualOrdered, dualSrc);
+        }
+        ordered.put("dual", dualOrdered);
+        copyRemainingKeys(ordered, src);
+
+        Map<String, String> comments = new LinkedHashMap<>();
+        comments.put("version", cmt(R.string.ed_json_cmt_wifi_version));
+        comments.put("name", cmt(R.string.ed_json_cmt_common_name));
+        comments.put("mode", cmt(R.string.ed_json_cmt_wifi_mode));
+        comments.put("inactiveAlpha", cmt(R.string.ed_json_cmt_wifi_inactive_alpha));
+        comments.put("single", cmt(R.string.ed_json_cmt_wifi_single));
+        comments.put("single.bands", cmt(R.string.ed_json_cmt_wifi_single_bands));
+        comments.put("single.backgroundXml", cmt(R.string.ed_json_cmt_wifi_single_bg));
+        comments.put("single.emptyXml", cmt(R.string.ed_json_cmt_wifi_single_empty));
+        comments.put("single.levels", cmt(R.string.ed_json_cmt_wifi_single_levels));
+        comments.put("dual", cmt(R.string.ed_json_cmt_wifi_dual));
+        comments.put("dual.primaryBands", cmt(R.string.ed_json_cmt_wifi_dual_primary_bands));
+        comments.put("dual.secondaryBands", cmt(R.string.ed_json_cmt_wifi_dual_secondary_bands));
+        comments.put("dual.backgroundXml", cmt(R.string.ed_json_cmt_wifi_dual_bg));
+        comments.put("dual.emptyXml", cmt(R.string.ed_json_cmt_wifi_dual_empty));
+        comments.put("dual.primaryLevels", cmt(R.string.ed_json_cmt_wifi_dual_primary_levels));
+        comments.put("dual.secondaryLevels", cmt(R.string.ed_json_cmt_wifi_dual_secondary_levels));
+
+        Map<String, ItemCommenter> arrayItemCommenters = new LinkedHashMap<>();
+        arrayItemCommenters.put("single.bands",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_band, idx + 1));
+        arrayItemCommenters.put("dual.primaryBands",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_primary_band, idx + 1));
+        arrayItemCommenters.put("dual.secondaryBands",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_secondary_band, idx + 1));
+        arrayItemCommenters.put("single.levels",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_level, idx));
+        arrayItemCommenters.put("dual.primaryLevels",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_primary_level, idx));
+        arrayItemCommenters.put("dual.secondaryLevels",
+                idx -> I18n.get(R.string.ed_json_cmt_wifi_item_secondary_level, idx));
 
         return renderObject(ordered, "", comments, arrayItemCommenters, 0);
     }

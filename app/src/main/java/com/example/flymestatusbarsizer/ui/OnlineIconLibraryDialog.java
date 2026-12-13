@@ -23,6 +23,7 @@ import com.example.flymestatusbarsizer.MainActivity;
 import com.example.flymestatusbarsizer.R;
 import com.example.flymestatusbarsizer.feature.battery.BatteryIconPack;
 import com.example.flymestatusbarsizer.feature.signal.SignalIconPack;
+import com.example.flymestatusbarsizer.feature.wifi.WifiIconPack;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconLibrary;
 import com.example.flymestatusbarsizer.feature.statusbar.BluetoothIconState;
 import com.example.flymestatusbarsizer.feature.statusbar.RingerVectorXml;
@@ -459,6 +460,23 @@ public final class OnlineIconLibraryDialog {
                         }
                     }
                 }
+                case OnlineIconLibraryClient.TYPE_WIFI -> {
+                    WifiIconPack pack = WifiIconPack.parse(item.payload());
+                    boolean[] darkBackgrounds = {false, true};
+                    int[][] samples = {{4, 2}, {2, 1}, {1, 0}, {0, 0}};
+                    for (int[] sample : samples) {
+                        LinearLayout row = addPreviewRow(activity, content,
+                                I18n.get(R.string.ed_wifi_online_preview_row, sample[0], sample[1]));
+                        for (boolean dark : darkBackgrounds) {
+                            WifiIconLibraryEditor.PreviewView preview =
+                                    new WifiIconLibraryEditor.PreviewView(activity, pack, dark, false);
+                            preview.setLevels(sample[0], sample[1]);
+                            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, activity.dp(48), 1);
+                            if (!dark) lp.setMarginEnd(activity.dp(6));
+                            row.addView(preview, lp);
+                        }
+                    }
+                }
                 default -> {
                     Drawable drawable = RingerVectorXml.parse(item.payload()).newDrawable(activity);
                     ImageView image = BluetoothIconLibraryEditor.previewImage(activity, drawable);
@@ -506,6 +524,14 @@ public final class OnlineIconLibraryDialog {
             try {
                 return new SignalIconLibraryEditor.PreviewView(
                         activity, SignalIconPack.parse(item.payload()), false, true);
+            } catch (IllegalArgumentException ignored) {
+                return text(activity, I18n.get(R.string.ed_invalid), 12);
+            }
+        }
+        if (OnlineIconLibraryClient.TYPE_WIFI.equals(item.type())) {
+            try {
+                return new WifiIconLibraryEditor.PreviewView(
+                        activity, WifiIconPack.parse(item.payload()), false, true);
             } catch (IllegalArgumentException ignored) {
                 return text(activity, I18n.get(R.string.ed_invalid), 12);
             }
