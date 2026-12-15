@@ -73,6 +73,10 @@ public final class ConfigBackup {
 
         CAMERA_CUTOUT(R.string.core_appearance_camera_cutout_section, SYSTEM_APPEARANCE,
                 SettingsStore.KEY_HIDE_IDLE_CAMERA_CUTOUT),
+        CONTROL_CENTER_MASK(R.string.core_appearance_cc_mask_section_title, SYSTEM_APPEARANCE,
+                "control_center_mask_"),
+        CONTROL_CENTER_TILE_BG(R.string.core_appearance_cc_tile_bg_section_title, SYSTEM_APPEARANCE,
+                "control_center_tile_", "control_center_slider_"),
         STATUS_BAR_COLOR(R.string.core_appearance_tint_section_title, ICONS_BATTERY, "status_bar_tint_"),
         NOTIFICATION_CORNERS(R.string.core_backup_feature_notification_corners, SYSTEM_APPEARANCE,
                 "notification_card_"),

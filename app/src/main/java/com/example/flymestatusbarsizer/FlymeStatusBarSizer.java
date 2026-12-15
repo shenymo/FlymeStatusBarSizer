@@ -38,6 +38,8 @@ import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTintHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarIconVisibilityHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.StatusBarTapHooks;
 import com.example.flymestatusbarsizer.feature.statusbar.CameraCutoutHooks;
+import com.example.flymestatusbarsizer.feature.statusbar.ControlCenterMaskHooks;
+import com.example.flymestatusbarsizer.feature.statusbar.ControlCenterTileBgHooks;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconDrawable;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconLibrary;
 import com.example.flymestatusbarsizer.feature.wifi.WifiIconRenderer;
@@ -374,6 +376,10 @@ public class FlymeStatusBarSizer extends XposedModule {
                 () -> com.example.flymestatusbarsizer.feature.onehanded.OneHandedTaskHooks.install(this, loader, config));
         installIf("cameraCutout", config, c -> c.hideIdleCameraCutout,
                 () -> CameraCutoutHooks.install(this, loader));
+        installIf("controlCenterMask", config, c -> c.controlCenterMaskEnabled,
+                () -> ControlCenterMaskHooks.install(this, loader));
+        installIf("controlCenterTileBg", config, c -> c.controlCenterTileBgEnabled,
+                () -> ControlCenterTileBgHooks.install(this, loader));
         // The system color opacity slider can change after startup.
         installTracked("statusBarSystemTint", () -> StatusBarTintHooks.installSystemUi(this, loader, config));
         installStatusBarHooks(loader, config);
@@ -6642,6 +6648,8 @@ public class FlymeStatusBarSizer extends XposedModule {
         }
         com.example.flymestatusbarsizer.feature.statusbar.RingerIconVectorHooks.refresh();
         CameraCutoutHooks.refresh();
+        ControlCenterMaskHooks.refresh();
+        ControlCenterTileBgHooks.refresh();
         clearBatteryTintSourceCache();
         clearSignalSubSlotIndexCache();
         ConnectionRateHooks.refreshTrackedViews();

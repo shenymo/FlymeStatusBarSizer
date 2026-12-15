@@ -54,6 +54,40 @@
     <string name="core_appearance_ai_organizer_summary">按应用用途生成文件夹，支持预览、调整和撤销。保留底栏、小组件及特殊快捷方式。</string>
     <string name="core_appearance_ai_organizer_title">AI 桌面整理</string>
     <string name="core_appearance_camera_cutout_section">摄像头挖孔显示</string>
+    <string name="core_appearance_cc_mask_dark_color">夜间遮罩颜色</string>
+    <string name="core_appearance_cc_mask_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 45%</string>
+    <string name="core_appearance_cc_mask_dark_opacity_title">夜间遮罩不透明度</string>
+    <string name="core_appearance_cc_mask_enabled_summary">自定义控制中心底层的半透明遮罩颜色与不透明度（同时兼容分离模式与经典模式；开关切换需重启 SystemUI，开启后调整颜色和透明度实时生效）</string>
+    <string name="core_appearance_cc_mask_enabled_title">自定义控制中心背景遮罩</string>
+    <string name="core_appearance_cc_mask_light_color">日间遮罩颜色</string>
+    <string name="core_appearance_cc_mask_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 45%</string>
+    <string name="core_appearance_cc_mask_light_opacity_title">日间遮罩不透明度</string>
+    <string name="core_appearance_cc_mask_section_summary">分别自定义日间与夜间模式下控制中心半透明遮罩层的颜色和不透明度</string>
+    <string name="core_appearance_cc_mask_section_title">控制中心背景遮罩</string>
+    <string name="core_appearance_cc_slider_bg_enabled_summary">让亮度条和音量条的未填充底槽同步使用上方自定义的常规底色与不透明度</string>
+    <string name="core_appearance_cc_slider_bg_enabled_title">同步应用到亮度/音量滑块底槽</string>
+    <string name="core_appearance_cc_tile_active_bright_dark_color">夜间高亮类激活色（自动亮度/手电筒/护眼/省电）</string>
+    <string name="core_appearance_cc_tile_active_bright_light_color">日间高亮类激活色（自动亮度/手电筒/护眼/省电）</string>
+    <string name="core_appearance_cc_tile_active_dark_color">夜间常规激活磁贴颜色</string>
+    <string name="core_appearance_cc_tile_active_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 100%</string>
+    <string name="core_appearance_cc_tile_active_dark_opacity_title">夜间激活磁贴不透明度</string>
+    <string name="core_appearance_cc_tile_active_enabled_summary">自定义 1×1 方形快捷磁贴开启状态的背景不透明度与颜色</string>
+    <string name="core_appearance_cc_tile_active_enabled_title">自定义方形磁贴激活样式</string>
+    <string name="core_appearance_cc_tile_active_keep_system_summary">保留系统原本的分类配色（常规蓝色、自动亮度/手电筒/护眼/省电黄色），仅按下方不透明度调整；关闭后可分别自定义颜色</string>
+    <string name="core_appearance_cc_tile_active_keep_system_title">保留系统原色（仅调不透明度）</string>
+    <string name="core_appearance_cc_tile_active_light_color">日间激活磁贴颜色</string>
+    <string name="core_appearance_cc_tile_active_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 100%</string>
+    <string name="core_appearance_cc_tile_active_light_opacity_title">日间激活磁贴不透明度</string>
+    <string name="core_appearance_cc_tile_bg_dark_color">夜间常规底色</string>
+    <string name="core_appearance_cc_tile_bg_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 30%</string>
+    <string name="core_appearance_cc_tile_bg_dark_opacity_title">夜间常规不透明度</string>
+    <string name="core_appearance_cc_tile_bg_enabled_summary">自定义控制中心内快捷磁贴、大卡片（设备中心/连接性/媒体）及滑块底槽的颜色与不透明度（总开关切换需重启 SystemUI，开启后下方所有子选项实时生效）</string>
+    <string name="core_appearance_cc_tile_bg_enabled_title">自定义控制中心磁贴与滑块背景</string>
+    <string name="core_appearance_cc_tile_bg_light_color">日间常规底色</string>
+    <string name="core_appearance_cc_tile_bg_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 50%</string>
+    <string name="core_appearance_cc_tile_bg_light_opacity_title">日间常规不透明度</string>
+    <string name="core_appearance_cc_tile_bg_section_summary">分别设置日间/夜间模式下的磁贴与卡片底色、方形磁贴激活色及亮度/音量滑块底槽</string>
+    <string name="core_appearance_cc_tile_bg_section_title">控制中心磁贴与滑块背景</string>
     <string name="core_appearance_hide_idle_cutout_summary">隐藏摄像头周围的软件黑边，使用前置摄像头时恢复。屏幕物理黑边无法隐藏。</string>
     <string name="core_appearance_hide_idle_cutout_title">前置摄像头空闲时隐藏黑边</string>
     <string name="core_appearance_organizer_section">桌面整理</string>

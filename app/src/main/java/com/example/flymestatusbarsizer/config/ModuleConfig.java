@@ -77,6 +77,38 @@ public final class ModuleConfig {
     private boolean legacyBluetoothIconLibrary;
     private volatile BluetoothIconLibrary bluetoothIcons;
     public boolean hideIdleCameraCutout = SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT;
+    public boolean controlCenterMaskEnabled = SettingsStore.DEFAULT_CONTROL_CENTER_MASK_ENABLED;
+    public int controlCenterMaskLightColor = SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR;
+    public int controlCenterMaskLightOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT;
+    public int controlCenterMaskDarkColor = SettingsStore.DEFAULT_CONTROL_CENTER_MASK_DARK_COLOR;
+    public int controlCenterMaskDarkOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT;
+    public boolean controlCenterTileBgEnabled = SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED;
+    public int controlCenterTileBgLightColor = SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR;
+    public int controlCenterTileBgLightOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT;
+    public int controlCenterTileBgDarkColor = SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_COLOR;
+    public int controlCenterTileBgDarkOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT;
+    public boolean controlCenterTileActiveEnabled =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_ENABLED;
+    public boolean controlCenterTileActiveKeepSystemColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR;
+    public int controlCenterTileActiveLightColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR;
+    public int controlCenterTileActiveLightOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT;
+    public int controlCenterTileActiveDarkColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR;
+    public int controlCenterTileActiveDarkOpacityPercent =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT;
+    public int controlCenterTileActiveBrightLightColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
+    public int controlCenterTileActiveBrightDarkColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR;
+    public boolean controlCenterSliderBgEnabled =
+            SettingsStore.DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED;
     public final int[] statusBarTintModes = new int[SettingsStore.STATUS_BAR_TINT_KEYS.length];
     public boolean batteryCodeDrawEnabled = SettingsStore.DEFAULT_BATTERY_CODE_DRAW_ENABLED;
     public boolean batteryChargingPowerEnabled = SettingsStore.DEFAULT_BATTERY_CHARGING_POWER_ENABLED;
@@ -774,6 +806,69 @@ public final class ModuleConfig {
             }
             config.hideIdleCameraCutout = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_HIDE_IDLE_CAMERA_CUTOUT, SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT);
+            config.controlCenterMaskEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_MASK_ENABLED,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_MASK_ENABLED);
+            config.controlCenterMaskLightColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_MASK_LIGHT_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR);
+            config.controlCenterMaskLightOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT)));
+            config.controlCenterMaskDarkColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_MASK_DARK_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_MASK_DARK_COLOR);
+            config.controlCenterMaskDarkOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT)));
+            config.controlCenterTileBgEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_BG_ENABLED,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED);
+            config.controlCenterTileBgLightColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_BG_LIGHT_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR);
+            config.controlCenterTileBgLightOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT)));
+            config.controlCenterTileBgDarkColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_BG_DARK_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_COLOR);
+            config.controlCenterTileBgDarkOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT)));
+            config.controlCenterTileActiveEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_ENABLED,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_ENABLED);
+            config.controlCenterTileActiveKeepSystemColor = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR);
+            config.controlCenterTileActiveLightColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR);
+            config.controlCenterTileActiveLightOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT)));
+            config.controlCenterTileActiveDarkColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR);
+            config.controlCenterTileActiveDarkOpacityPercent = Math.max(0, Math.min(100,
+                    SettingsStore.readInt(prefs,
+                            SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT,
+                            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT)));
+            config.controlCenterTileActiveBrightLightColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR);
+            config.controlCenterTileActiveBrightDarkColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR);
+            config.controlCenterSliderBgEnabled = SettingsStore.readBoolean(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_SLIDER_BG_ENABLED,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED);
             for (int i = 0; i < config.statusBarTintModes.length; i++) {
                 int mode = SettingsStore.readInt(prefs, SettingsStore.STATUS_BAR_TINT_KEYS[i], 0);
                 config.statusBarTintModes[i] = mode == 1 || mode == 2 ? mode : 0;
@@ -1678,6 +1773,8 @@ public final class ModuleConfig {
         statusBarAlarmVectorIconEnabled = startup.statusBarAlarmVectorIconEnabled;
         statusBarBluetoothVectorIconsEnabled = startup.statusBarBluetoothVectorIconsEnabled;
         hideIdleCameraCutout = startup.hideIdleCameraCutout;
+        controlCenterMaskEnabled = startup.controlCenterMaskEnabled;
+        controlCenterTileBgEnabled = startup.controlCenterTileBgEnabled;
         batteryCodeDrawEnabled = startup.batteryCodeDrawEnabled;
         batteryChargingPowerEnabled = startup.batteryChargingPowerEnabled;
         batteryPowerAlwaysEnabled = startup.batteryPowerAlwaysEnabled;

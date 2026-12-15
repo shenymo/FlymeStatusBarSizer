@@ -66,6 +66,38 @@ public final class SettingsStore {
     public static final String KEY_STATUS_BAR_BLUETOOTH_ICON_PACKS = "status_bar_bluetooth_icon_packs";
     public static final String KEY_ICON_LIBRARY_DEVICE_ID = "icon_library_device_id";
     public static final String KEY_HIDE_IDLE_CAMERA_CUTOUT = "hide_idle_camera_cutout";
+    public static final String KEY_CONTROL_CENTER_MASK_ENABLED = "control_center_mask_enabled";
+    public static final String KEY_CONTROL_CENTER_MASK_LIGHT_COLOR = "control_center_mask_light_color";
+    public static final String KEY_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT =
+            "control_center_mask_light_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_MASK_DARK_COLOR = "control_center_mask_dark_color";
+    public static final String KEY_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT =
+            "control_center_mask_dark_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_TILE_BG_ENABLED = "control_center_tile_bg_enabled";
+    public static final String KEY_CONTROL_CENTER_TILE_BG_LIGHT_COLOR = "control_center_tile_bg_light_color";
+    public static final String KEY_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT =
+            "control_center_tile_bg_light_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_TILE_BG_DARK_COLOR = "control_center_tile_bg_dark_color";
+    public static final String KEY_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT =
+            "control_center_tile_bg_dark_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_ENABLED =
+            "control_center_tile_active_enabled";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR =
+            "control_center_tile_active_keep_system_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR =
+            "control_center_tile_active_light_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT =
+            "control_center_tile_active_light_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR =
+            "control_center_tile_active_dark_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT =
+            "control_center_tile_active_dark_opacity_percent";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR =
+            "control_center_tile_active_bright_light_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR =
+            "control_center_tile_active_bright_dark_color";
+    public static final String KEY_CONTROL_CENTER_SLIDER_BG_ENABLED =
+            "control_center_slider_bg_enabled";
     public static final String KEY_BATTERY_CODE_DRAW_ENABLED = "battery_code_draw_enabled";
     public static final String KEY_BATTERY_CHARGING_POWER_ENABLED = "battery_charging_power_enabled";
     public static final String KEY_BATTERY_POWER_ALWAYS_ENABLED = "battery_power_always_enabled";
@@ -691,6 +723,25 @@ public final class SettingsStore {
     public static final boolean DEFAULT_STATUS_BAR_TINT_ENABLED = false;
     public static final int DEFAULT_STATUS_BAR_SYSTEM_COLOR_OPACITY_TENTH_PERCENT = 902;
     public static final boolean DEFAULT_HIDE_IDLE_CAMERA_CUTOUT = false;
+    public static final boolean DEFAULT_CONTROL_CENTER_MASK_ENABLED = false;
+    public static final int DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR = 0xFFCCCCCC;
+    public static final int DEFAULT_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT = 45;
+    public static final int DEFAULT_CONTROL_CENTER_MASK_DARK_COLOR = 0xFF333333;
+    public static final int DEFAULT_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT = 45;
+    public static final boolean DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED = false;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR = 0xFFFFFFFF;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT = 50;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_BG_DARK_COLOR = 0xFF000000;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT = 30;
+    public static final boolean DEFAULT_CONTROL_CENTER_TILE_ACTIVE_ENABLED = false;
+    public static final boolean DEFAULT_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR = true;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR = 0xFF007AFF;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT = 100;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR = 0xFF007AFF;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT = 100;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR = 0xFFFFBE0A;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR = 0xFFFFBE0A;
+    public static final boolean DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED = true;
     public static final boolean DEFAULT_BATTERY_CODE_DRAW_ENABLED = false;
     public static final boolean DEFAULT_BATTERY_CHARGING_POWER_ENABLED = false;
     public static final boolean DEFAULT_BATTERY_POWER_ALWAYS_ENABLED = false;
@@ -955,6 +1006,20 @@ public final class SettingsStore {
             KEY_SIDE_BACK_ARROW_LONG_COLOR,
             KEY_SIDE_BACK_ARROW_SHORT_OUTLINE_COLOR,
             KEY_SIDE_BACK_ARROW_LONG_OUTLINE_COLOR,
+            KEY_CONTROL_CENTER_MASK_LIGHT_COLOR,
+            KEY_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_MASK_DARK_COLOR,
+            KEY_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_TILE_BG_LIGHT_COLOR,
+            KEY_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_TILE_BG_DARK_COLOR,
+            KEY_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR,
             KEY_ASSISTANT_GESTURE_ZONE_RADIUS_DP,
             KEY_ASSISTANT_GESTURE_ZONE_CORE_PERCENT,
             KEY_ASSISTANT_GESTURE_ZONE_FILL_OPACITY_PERCENT,
@@ -1166,6 +1231,11 @@ public final class SettingsStore {
             KEY_STATUS_BAR_ALARM_VECTOR_ICON_ENABLED,
             KEY_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED,
             KEY_HIDE_IDLE_CAMERA_CUTOUT,
+            KEY_CONTROL_CENTER_MASK_ENABLED,
+            KEY_CONTROL_CENTER_TILE_BG_ENABLED,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_ENABLED,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR,
+            KEY_CONTROL_CENTER_SLIDER_BG_ENABLED,
             KEY_BATTERY_CODE_DRAW_ENABLED,
             KEY_BATTERY_CHARGING_POWER_ENABLED,
             KEY_BATTERY_POWER_ALWAYS_ENABLED,
@@ -1637,6 +1707,34 @@ public final class SettingsStore {
                 return DEFAULT_SIDE_BACK_ARROW_SHORT_OUTLINE_COLOR;
             case KEY_SIDE_BACK_ARROW_LONG_OUTLINE_COLOR:
                 return DEFAULT_SIDE_BACK_ARROW_LONG_OUTLINE_COLOR;
+            case KEY_CONTROL_CENTER_MASK_LIGHT_COLOR:
+                return DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR;
+            case KEY_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_MASK_LIGHT_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_MASK_DARK_COLOR:
+                return DEFAULT_CONTROL_CENTER_MASK_DARK_COLOR;
+            case KEY_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_MASK_DARK_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_TILE_BG_LIGHT_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR;
+            case KEY_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_TILE_BG_DARK_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_BG_DARK_COLOR;
+            case KEY_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR;
             case KEY_ASSISTANT_GESTURE_DISTANCE_DP: return DEFAULT_ASSISTANT_GESTURE_DISTANCE_DP;
             case KEY_ASSISTANT_GESTURE_ZONE_RADIUS_DP:
                 return DEFAULT_ASSISTANT_GESTURE_ZONE_RADIUS_DP;
@@ -1935,6 +2033,16 @@ public final class SettingsStore {
                 return DEFAULT_STATUS_BAR_BLUETOOTH_VECTOR_ICONS_ENABLED;
             case KEY_HIDE_IDLE_CAMERA_CUTOUT:
                 return DEFAULT_HIDE_IDLE_CAMERA_CUTOUT;
+            case KEY_CONTROL_CENTER_MASK_ENABLED:
+                return DEFAULT_CONTROL_CENTER_MASK_ENABLED;
+            case KEY_CONTROL_CENTER_TILE_BG_ENABLED:
+                return DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_ENABLED:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_ENABLED;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR;
+            case KEY_CONTROL_CENTER_SLIDER_BG_ENABLED:
+                return DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED;
             case KEY_BATTERY_CODE_DRAW_ENABLED:
                 return DEFAULT_BATTERY_CODE_DRAW_ENABLED;
             case KEY_BATTERY_CHARGING_POWER_ENABLED:
