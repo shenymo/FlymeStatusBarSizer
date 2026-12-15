@@ -304,7 +304,16 @@ public final class SettingsCardFactory {
         LinearLayout.LayoutParams badgeTextOptionsLp = PageViewUtils.matchWrap();
         badgeTextOptionsLp.leftMargin = activity.dp(12);
         content.addView(badgeTextOptions, badgeTextOptionsLp);
-        activity.addDivider(content);
+        return activity.buildSectionCard(
+                I18n.get(R.string.card_signal_section_title),
+                I18n.get(R.string.card_signal_section_desc),
+                content);
+    }
+
+    public View createWifiSettingsCard() {
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+
         LinearLayout wifiOptions = new LinearLayout(activity);
         wifiOptions.setOrientation(LinearLayout.VERTICAL);
         boolean wifiEnabled = SettingsStore.readBoolean(activity.prefs(),
@@ -350,10 +359,9 @@ public final class SettingsCardFactory {
                 I18n.get(R.string.card_signal_wifi_swap_desc),
                 SettingsStore.KEY_SIGNAL_WIFI_SWAP_ENABLED,
                 SettingsStore.DEFAULT_SIGNAL_WIFI_SWAP_ENABLED);
-        activity.addDivider(content);
         return activity.buildSectionCard(
-                I18n.get(R.string.card_signal_section_title),
-                I18n.get(R.string.card_signal_section_desc),
+                I18n.get(R.string.card_wifi_section_title),
+                I18n.get(R.string.card_wifi_section_desc),
                 content);
     }
 

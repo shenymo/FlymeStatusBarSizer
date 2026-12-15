@@ -4055,6 +4055,10 @@ public class MainActivity extends AppCompatActivity {
         return settingsCardFactory.createSignalSettingsCard();
     }
 
+    public View createWifiSettingsCard() {
+        return settingsCardFactory.createWifiSettingsCard();
+    }
+
     public View createConnectionRateSettingsCard() {
         return settingsCardFactory.createConnectionRateSettingsCard();
     }

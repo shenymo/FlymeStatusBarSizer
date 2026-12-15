@@ -3406,9 +3406,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     }
 
     private static boolean isWifiCodeDrawEnabled(ModuleConfig config) {
-        return isSignalCodeDrawEnabled(config)
-                && config != null
-                && config.wifiCodeDrawEnabled;
+        return config != null && config.enabled && config.wifiCodeDrawEnabled;
     }
 
     private void hookWifiSignalControllerState(ClassLoader loader) {

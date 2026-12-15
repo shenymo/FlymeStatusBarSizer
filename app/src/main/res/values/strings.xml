@@ -515,7 +515,7 @@
     <string name="card_anip_status_loading">Loading icon library…</string>
     <string name="card_anip_status_error">Failed to load icon library. Please try again.</string>
     <string name="card_signal_code_draw_title">Custom Mobile Signal Rendering</string>
-    <string name="card_signal_code_draw_desc">When off, restores system mobile network and Wi-Fi icons without modifying their layout or size.</string>
+    <string name="card_signal_code_draw_desc">When off, restores the system mobile network icon without modifying its layout or size.</string>
     <string name="card_signal_bar1_height_title">Bar 1 Height</string>
     <string name="card_signal_bar2_height_title">Bar 2 Height</string>
     <string name="card_signal_bar3_height_title">Bar 3 Height</string>
@@ -546,11 +546,13 @@
     <string name="card_wifi_appearance_title">Wi-Fi Icon Appearance</string>
     <string name="card_wifi_appearance_desc">Changes save automatically on drag; tap the value for exact input. Applies to dual Wi-Fi as well; preview is enlarged.</string>
     <string name="card_wifi_code_draw_title">Custom Wi-Fi Icon Rendering</string>
-    <string name="card_wifi_code_draw_desc">Independently toggle custom Wi-Fi icon rendering when custom mobile signal rendering is enabled.</string>
+    <string name="card_wifi_code_draw_desc">When off, restores the system Wi-Fi icon without modifying its layout or size.</string>
     <string name="card_signal_wifi_swap_title">Swap Wi-Fi &amp; Mobile Signal Positions</string>
     <string name="card_signal_wifi_swap_desc">Place the Wi-Fi icon between the battery and mobile signal icons.</string>
-    <string name="card_signal_section_title">Mobile Network &amp; Wi-Fi</string>
-    <string name="card_signal_section_desc">Independently control whether mobile network and Wi-Fi icons are rendered by the module.</string>
+    <string name="card_signal_section_title">Mobile Network</string>
+    <string name="card_signal_section_desc">Configure custom mobile signal rendering and network type labels.</string>
+    <string name="card_wifi_section_title">Wi-Fi</string>
+    <string name="card_wifi_section_desc">Configure custom Wi-Fi icon rendering and placement.</string>
     <string name="card_rate_section_title">Real-Time Network Speed</string>
     <string name="card_rate_section_desc">Keeps system sampling and only adjusts display thresholds and confirmation counts.</string>
     <string name="card_rate_auto_header">Auto Show &amp; Hide</string>

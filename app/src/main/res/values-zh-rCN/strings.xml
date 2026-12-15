@@ -515,7 +515,7 @@
     <string name="card_anip_status_loading">正在读取图标库…</string>
     <string name="card_anip_status_error">图标库读取失败，请重试。</string>
     <string name="card_signal_code_draw_title">接管移动网络图标绘制</string>
-    <string name="card_signal_code_draw_desc">关闭后恢复系统的移动网络和 Wi-Fi 图标，模块不再替换图标位置和大小。</string>
+    <string name="card_signal_code_draw_desc">关闭后恢复系统的移动网络图标，模块不再替换图标位置和大小。</string>
     <string name="card_signal_bar1_height_title">第一根信号柱高度</string>
     <string name="card_signal_bar2_height_title">第二根信号柱高度</string>
     <string name="card_signal_bar3_height_title">第三根信号柱高度</string>
@@ -546,11 +546,13 @@
     <string name="card_wifi_appearance_title">Wi-Fi 图标外观</string>
     <string name="card_wifi_appearance_desc">拖动会自动保存，也可以点击数值精确输入。双 Wi-Fi 会同步调整，预览为放大显示。</string>
     <string name="card_wifi_code_draw_title">接管 Wi-Fi 图标绘制</string>
-    <string name="card_wifi_code_draw_desc">在“接管移动网络图标绘制”开启时，单独控制是否接管 Wi-Fi 图标。</string>
+    <string name="card_wifi_code_draw_desc">关闭后恢复系统的 Wi-Fi 图标，模块不再替换图标位置和大小。</string>
     <string name="card_signal_wifi_swap_title">调换 Wi-Fi 和移动网络位置</string>
     <string name="card_signal_wifi_swap_desc">让 Wi-Fi 图标显示在电池和移动网络图标之间。</string>
-    <string name="card_signal_section_title">移动网络与 Wi-Fi</string>
-    <string name="card_signal_section_desc">可分别控制移动网络图标和 Wi-Fi 图标是否由模块绘制。</string>
+    <string name="card_signal_section_title">移动网络</string>
+    <string name="card_signal_section_desc">控制移动网络图标绘制与网络类型文字显示。</string>
+    <string name="card_wifi_section_title">Wi-Fi</string>
+    <string name="card_wifi_section_desc">控制 Wi-Fi 图标绘制与显示位置。</string>
     <string name="card_rate_section_title">实时网速显示</string>
     <string name="card_rate_section_desc">保留系统采样，只调整网速文字的显示阈值和确认次数。</string>
     <string name="card_rate_auto_header">自动显示与隐藏</string>

@@ -23,6 +23,7 @@ public final class IconsBatteryPageController {
         root.addView(activity.createBatterySettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createNotificationSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createSignalSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(activity.createWifiSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
     }
 
     private static void addBluetoothIconCard(MainActivity activity, LinearLayout root) {
