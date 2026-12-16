@@ -1219,6 +1219,15 @@
     <string name="ed_color_hex_cd">Hex color</string>
     <string name="ed_color_hex_err">Please enter a 6-digit hex color, e.g. #088BFF</string>
     <string name="ed_color_hex_hint">#RRGGBB, e.g. #088BFF</string>
+    <string name="ed_color_monet_group_a1">Accent 1</string>
+    <string name="ed_color_monet_group_a2">Accent 2</string>
+    <string name="ed_color_monet_group_a3">Accent 3</string>
+    <string name="ed_color_monet_group_n1">Neutral 1</string>
+    <string name="ed_color_monet_group_n2">Neutral 2</string>
+    <string name="ed_color_monet_title">Monet Dynamic Color (Follows Wallpaper)</string>
+    <string name="ed_color_tab_custom">Custom</string>
+    <string name="ed_color_tab_monet">Monet</string>
+    <string name="ed_color_tab_palette">Palette</string>
     <string name="ed_color_palette_help">Tap a swatch to select, long-press to pin or unpin</string>
     <string name="ed_color_pin_current">Pin Current Color</string>
     <string name="ed_color_pin_top">Pin to Top</string>

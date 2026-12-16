@@ -17,6 +17,8 @@ import android.view.View;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
+import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.MonetColorResolver;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.lang.reflect.Method;
@@ -188,8 +190,11 @@ public final class ControlCenterMaskHooks {
     private static int resolveMaskColor(Context context, ModuleConfig config) {
         boolean night = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        int rgb = (night ? config.controlCenterMaskDarkColor : config.controlCenterMaskLightColor)
-                & 0x00FFFFFF;
+        int raw = night ? config.controlCenterMaskDarkColor : config.controlCenterMaskLightColor;
+        int fallback = night
+                ? SettingsStore.DEFAULT_CONTROL_CENTER_MASK_DARK_COLOR
+                : SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR;
+        int rgb = MonetColorResolver.resolveRgb(context, raw, fallback);
         int opacityPercent = night
                 ? config.controlCenterMaskDarkOpacityPercent
                 : config.controlCenterMaskLightOpacityPercent;

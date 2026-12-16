@@ -47,6 +47,7 @@ import com.example.flymestatusbarsizer.feature.wifi.WifiIconStyles;
 import com.example.flymestatusbarsizer.feature.windowmode.WindowModeSideGestureHooks;
 import com.example.flymestatusbarsizer.feature.onehanded.OneStepFlowLog;
 import com.example.flymestatusbarsizer.feature.assistant.AssistantHooks;
+import com.example.flymestatusbarsizer.util.MonetColorResolver;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import android.content.ComponentCallbacks;
@@ -165,6 +166,7 @@ public class FlymeStatusBarSizer extends XposedModule {
     private static Handler MAIN_HANDLER;
     private static volatile int LAST_UI_MODE_NIGHT = -1;
     private static volatile int LAST_ORIENTATION = Configuration.ORIENTATION_UNDEFINED;
+    private static volatile int LAST_MONET_SIGNATURE = 0;
     private static volatile int LAST_BATTERY_RENDER_HEIGHT = -1;
     private static final Runnable SIGNAL_ICON_REFRESH_RUNNABLE = FlymeStatusBarSizer::refreshTrackedSignalIconViewsNow;
     private static final Runnable PRIMARY_SIGNAL_ICON_REFRESH_RUNNABLE =
@@ -6533,14 +6535,28 @@ public class FlymeStatusBarSizer extends XposedModule {
         Configuration initialConfiguration = appContext.getResources().getConfiguration();
         LAST_UI_MODE_NIGHT = readNightModeMask(initialConfiguration);
         LAST_ORIENTATION = initialConfiguration.orientation;
+        LAST_MONET_SIGNATURE = MonetColorResolver.readSignature(appContext);
         ComponentCallbacks callbacks = new ComponentCallbacks() {
             @Override
             public void onConfigurationChanged(Configuration newConfig) {
                 int newNightMode = readNightModeMask(newConfig);
                 int oldNightMode = LAST_UI_MODE_NIGHT;
                 int oldOrientation = LAST_ORIENTATION;
+                int newMonetSignature = MonetColorResolver.readSignature(appContext);
+                int oldMonetSignature = LAST_MONET_SIGNATURE;
                 LAST_UI_MODE_NIGHT = newNightMode;
                 LAST_ORIENTATION = newConfig.orientation;
+                LAST_MONET_SIGNATURE = newMonetSignature;
+                if (newMonetSignature != 0 && newMonetSignature != oldMonetSignature) {
+                    Handler monetHandler = MAIN_HANDLER;
+                    if (monetHandler != null) {
+                        monetHandler.post(ControlCenterMaskHooks::refresh);
+                        monetHandler.post(ControlCenterTileBgHooks::refresh);
+                    } else {
+                        ControlCenterMaskHooks.refresh();
+                        ControlCenterTileBgHooks.refresh();
+                    }
+                }
                 if (oldOrientation != Configuration.ORIENTATION_UNDEFINED
                         && oldOrientation != newConfig.orientation) {
                     Object controller = CAMERA_STATE_CONTROLLER;

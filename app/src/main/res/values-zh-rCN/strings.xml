@@ -1219,6 +1219,15 @@
     <string name="ed_color_hex_cd">十六进制颜色</string>
     <string name="ed_color_hex_err">请输入六位十六进制颜色，例如 #088BFF</string>
     <string name="ed_color_hex_hint">#RRGGBB，例如 #088BFF</string>
+    <string name="ed_color_monet_group_a1">主色</string>
+    <string name="ed_color_monet_group_a2">辅色</string>
+    <string name="ed_color_monet_group_a3">点缀</string>
+    <string name="ed_color_monet_group_n1">中性1</string>
+    <string name="ed_color_monet_group_n2">中性2</string>
+    <string name="ed_color_monet_title">Monet 动态取色（随壁纸自动变化）</string>
+    <string name="ed_color_tab_custom">自定义</string>
+    <string name="ed_color_tab_monet">Monet</string>
+    <string name="ed_color_tab_palette">色板</string>
     <string name="ed_color_palette_help">点击色块选用，长按固定或取消固定</string>
     <string name="ed_color_pin_current">固定当前颜色</string>
     <string name="ed_color_pin_top">固定到顶部</string>

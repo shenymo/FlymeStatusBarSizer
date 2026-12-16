@@ -51,7 +51,7 @@ public final class SystemAppearancePageController {
                 SettingsStore.KEY_CONTROL_CENTER_MASK_ENABLED,
                 SettingsStore.DEFAULT_CONTROL_CENTER_MASK_ENABLED);
         activity.addDivider(ccMask);
-        ColorPreferenceEditor maskColors = new ColorPreferenceEditor(activity);
+        ColorPreferenceEditor maskColors = new ColorPreferenceEditor(activity).setMonetEnabled(true);
         maskColors.addColor(ccMask, I18n.get(R.string.core_appearance_cc_mask_light_color),
                 SettingsStore.KEY_CONTROL_CENTER_MASK_LIGHT_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_MASK_LIGHT_COLOR);
@@ -77,7 +77,7 @@ public final class SystemAppearancePageController {
                 SettingsStore.KEY_CONTROL_CENTER_TILE_BG_ENABLED,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED);
         activity.addDivider(ccTileBg);
-        ColorPreferenceEditor tileColors = new ColorPreferenceEditor(activity);
+        ColorPreferenceEditor tileColors = new ColorPreferenceEditor(activity).setMonetEnabled(true);
         tileColors.addColor(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_bg_light_color),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_BG_LIGHT_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR);

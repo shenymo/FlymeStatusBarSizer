@@ -15,6 +15,7 @@ import android.view.ViewParent;
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
 import com.example.flymestatusbarsizer.config.SettingsStore;
+import com.example.flymestatusbarsizer.util.MonetColorResolver;
 import com.example.flymestatusbarsizer.util.ReflectUtils;
 
 import java.lang.reflect.Method;
@@ -108,10 +109,10 @@ public final class ControlCenterTileBgHooks {
                                 }
                                 return nativeResult;
                             }
-                            return resolveActiveColor(config, night, brightnessRelative);
+                            return resolveActiveColor(context, config, night, brightnessRelative);
                         }
                         if (state == 0 || state == 1 || state == 2) {
-                            return resolveRegularColor(config, night);
+                            return resolveRegularColor(context, config, night);
                         }
                     }
                 }
@@ -145,7 +146,7 @@ public final class ControlCenterTileBgHooks {
                             if (isDefaultActiveColor(config, night, false)) {
                                 return applyActiveOpacity((Integer) nativeResult, config, night);
                             }
-                            return resolveActiveColor(config, night, false);
+                            return resolveActiveColor(context, config, night, false);
                         }
                     }
                 }
@@ -191,7 +192,7 @@ public final class ControlCenterTileBgHooks {
                     if (config.enabled && config.controlCenterTileBgEnabled) {
                         int state = chain.getArg(0) instanceof Integer ? (Integer) chain.getArg(0) : 1;
                         if (state == 0 || state == 1 || state == 2) {
-                            return resolveRegularColor(config, isNightMode(context));
+                            return resolveRegularColor(context, config, isNightMode(context));
                         }
                     }
                 }
@@ -232,7 +233,7 @@ public final class ControlCenterTileBgHooks {
                         FlymeStatusBarSizer.ensureConfigRefreshObserver(context);
                         ModuleConfig config = ModuleConfig.load(context);
                         if (config.enabled && config.controlCenterTileBgEnabled) {
-                            setSliderTrackColor(view, resolveRegularColor(config, isNightMode(context)));
+                            setSliderTrackColor(view, resolveRegularColor(context, config, isNightMode(context)));
                             return null;
                         }
                     }
@@ -339,7 +340,7 @@ public final class ControlCenterTileBgHooks {
                         if ("brightness_background".equals(key)
                                 || "connectivityWrapper".equals(key)
                                 || "media_wrapper".equals(key)) {
-                            return resolveRegularColor(config, night);
+                            return resolveRegularColor(context, config, night);
                         }
                     }
                 }
@@ -443,7 +444,7 @@ public final class ControlCenterTileBgHooks {
             ModuleConfig config = ModuleConfig.load(context);
             boolean night = isNightMode(context);
             if (config.enabled && config.controlCenterTileBgEnabled) {
-                setSliderTrackColor(sliderView, resolveRegularColor(config, night));
+                setSliderTrackColor(sliderView, resolveRegularColor(context, config, night));
             } else if (restoreIfDisabled) {
                 int resId = context.getResources().getIdentifier(
                         night ? "qs_slider_bg_for_night" : "qs_slider_bg",
@@ -492,7 +493,7 @@ public final class ControlCenterTileBgHooks {
                     }
                     color = applyActiveOpacity(nativeColor, config, night);
                 } else {
-                    color = resolveActiveColor(config, night, superVolume);
+                    color = resolveActiveColor(context, config, night, superVolume);
                 }
                 setSliderProgressColor(sliderView, color);
             } else if (restoreIfDisabled) {
@@ -563,7 +564,7 @@ public final class ControlCenterTileBgHooks {
             if (!config.enabled || !config.controlCenterTileBgEnabled) {
                 return;
             }
-            int regularColor = resolveRegularColor(config, night);
+            int regularColor = resolveRegularColor(context, config, night);
             Object connWrapper = ReflectUtils.getField(panel, "mConnectivityTilesWrapper");
             if (connWrapper instanceof View) {
                 Drawable bg = ((View) connWrapper).getBackground();
@@ -594,9 +595,12 @@ public final class ControlCenterTileBgHooks {
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    private static int resolveRegularColor(ModuleConfig config, boolean night) {
-        int rgb = (night ? config.controlCenterTileBgDarkColor : config.controlCenterTileBgLightColor)
-                & 0x00FFFFFF;
+    private static int resolveRegularColor(Context context, ModuleConfig config, boolean night) {
+        int raw = night ? config.controlCenterTileBgDarkColor : config.controlCenterTileBgLightColor;
+        int fallback = night
+                ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_COLOR
+                : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_LIGHT_COLOR;
+        int rgb = MonetColorResolver.resolveRgb(context, raw, fallback);
         int opacityPercent = night
                 ? config.controlCenterTileBgDarkOpacityPercent
                 : config.controlCenterTileBgLightOpacityPercent;
@@ -617,18 +621,23 @@ public final class ControlCenterTileBgHooks {
     }
 
     private static boolean isDefaultActiveColor(ModuleConfig config, boolean night, boolean brightnessRelative) {
+        int raw;
+        int defaultColor;
         if (brightnessRelative) {
-            int rgb = (night ? config.controlCenterTileActiveBrightDarkColor
-                    : config.controlCenterTileActiveBrightLightColor) & 0x00FFFFFF;
-            int defaultRgb = (night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR
-                    : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR) & 0x00FFFFFF;
-            return rgb == defaultRgb;
+            raw = night ? config.controlCenterTileActiveBrightDarkColor
+                    : config.controlCenterTileActiveBrightLightColor;
+            defaultColor = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR
+                    : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
+        } else {
+            raw = night ? config.controlCenterTileActiveDarkColor
+                    : config.controlCenterTileActiveLightColor;
+            defaultColor = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR
+                    : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR;
         }
-        int rgb = (night ? config.controlCenterTileActiveDarkColor
-                : config.controlCenterTileActiveLightColor) & 0x00FFFFFF;
-        int defaultRgb = (night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR
-                : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR) & 0x00FFFFFF;
-        return rgb == defaultRgb;
+        if (MonetColorResolver.isMonetColor(raw)) {
+            return false;
+        }
+        return (raw & 0x00FFFFFF) == (defaultColor & 0x00FFFFFF);
     }
 
     private static int applyActiveOpacity(int nativeColor, ModuleConfig config, boolean night) {
@@ -639,15 +648,21 @@ public final class ControlCenterTileBgHooks {
         return (alpha << 24) | (nativeColor & 0x00FFFFFF);
     }
 
-    private static int resolveActiveColor(ModuleConfig config, boolean night, boolean brightnessRelative) {
-        int rgb;
+    private static int resolveActiveColor(Context context, ModuleConfig config, boolean night, boolean brightnessRelative) {
+        int raw;
+        int fallback;
         if (brightnessRelative) {
-            rgb = (night ? config.controlCenterTileActiveBrightDarkColor
-                    : config.controlCenterTileActiveBrightLightColor) & 0x00FFFFFF;
+            raw = night ? config.controlCenterTileActiveBrightDarkColor
+                    : config.controlCenterTileActiveBrightLightColor;
+            fallback = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR
+                    : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
         } else {
-            rgb = (night ? config.controlCenterTileActiveDarkColor
-                    : config.controlCenterTileActiveLightColor) & 0x00FFFFFF;
+            raw = night ? config.controlCenterTileActiveDarkColor
+                    : config.controlCenterTileActiveLightColor;
+            fallback = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR
+                    : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR;
         }
+        int rgb = MonetColorResolver.resolveRgb(context, raw, fallback);
         int opacityPercent = night
                 ? config.controlCenterTileActiveDarkOpacityPercent
                 : config.controlCenterTileActiveLightOpacityPercent;
