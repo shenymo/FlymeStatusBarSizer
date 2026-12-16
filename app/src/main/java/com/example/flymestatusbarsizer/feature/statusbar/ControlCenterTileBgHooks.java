@@ -3,12 +3,14 @@ package com.example.flymestatusbarsizer.feature.statusbar;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewParent;
 
 import com.example.flymestatusbarsizer.FlymeStatusBarSizer;
 import com.example.flymestatusbarsizer.config.ModuleConfig;
@@ -23,18 +25,23 @@ import java.util.WeakHashMap;
 /**
  * Customizes background color and opacity for Flyme Control Center tiles,
  * large cards (Device Center, Connectivity, Media), square active tiles,
- * and brightness/volume slider tracks.
+ * circle icon active badges (Wi-Fi/Mobile/Bluetooth/etc.),
+ * and brightness/volume slider tracks & progress fills.
  */
 public final class ControlCenterTileBgHooks {
     private static final String TAG = "ControlCenterTileBg";
     private static final String QS_TILE_VIEW_IMPL =
             "com.android.systemui.qs.tileimpl.QSTileViewImpl";
+    private static final String QS_ICON_VIEW_IMPL =
+            "com.android.systemui.qs.tileimpl.QSIconViewImpl";
     private static final String SQUARE_QS_TILE_VIEW_IMPL =
             "com.flyme.systemui.qs.tileimpl.SquareQSTileViewImpl";
     private static final String FLYME_CUSTOM_QS_TILE_VIEW =
             "com.flyme.systemui.qs.tileimpl.FlymeCustomQSTileView";
     private static final String BRIGHTNESS_SLIDER_VIEW =
             "com.android.systemui.settings.brightness.BrightnessSliderView";
+    private static final String TOGGLE_SEEK_BAR =
+            "com.android.systemui.settings.brightness.ToggleSeekBar";
     private static final String MZ_QS_PANEL =
             "com.flyme.systemui.controlcenter.phone.MzQSPanel";
 
@@ -43,18 +50,32 @@ public final class ControlCenterTileBgHooks {
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, Boolean> CUSTOM_TILE_VIEWS =
             Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<View, CircleIconState> CIRCLE_ICON_VIEWS =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, Boolean> SLIDER_VIEWS =
             Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<View, Boolean> QS_PANELS =
             Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static final class CircleIconState {
+        final String spec;
+        final int state;
+
+        CircleIconState(String spec, int state) {
+            this.spec = spec;
+            this.state = state;
+        }
+    }
 
     private ControlCenterTileBgHooks() {
     }
 
     public static void install(FlymeStatusBarSizer module, ClassLoader loader) {
         installQsTileViewImpl(module, loader);
+        installQsIconViewImpl(module, loader);
         installFlymeCustomQsTileView(module, loader);
         installBrightnessSliderView(module, loader);
+        installToggleSeekBar(module, loader);
         installMzQsPanel(module, loader);
     }
 
@@ -102,6 +123,60 @@ public final class ControlCenterTileBgHooks {
         }
     }
 
+    private static void installQsIconViewImpl(FlymeStatusBarSizer module, ClassLoader loader) {
+        try {
+            Class<?> iconClass = Class.forName(QS_ICON_VIEW_IMPL, false, loader);
+
+            Method getCircleBgColor = iconClass.getDeclaredMethod("getCircleIconBgColor", String.class, int.class);
+            getCircleBgColor.setAccessible(true);
+            module.intercept(getCircleBgColor, chain -> {
+                Object nativeResult = chain.proceed();
+                Object target = chain.getThisObject();
+                if (target instanceof View) {
+                    View view = (View) target;
+                    String spec = chain.getArg(0) instanceof String ? (String) chain.getArg(0) : null;
+                    int state = chain.getArg(1) instanceof Integer ? (Integer) chain.getArg(1) : 1;
+                    CIRCLE_ICON_VIEWS.put(view, new CircleIconState(spec, state));
+                    if (state == 2 && nativeResult instanceof Integer && ((Integer) nativeResult) != 0) {
+                        Context context = view.getContext();
+                        FlymeStatusBarSizer.ensureConfigRefreshObserver(context);
+                        ModuleConfig config = ModuleConfig.load(context);
+                        if (config.enabled && config.controlCenterTileBgEnabled
+                                && config.controlCenterTileActiveEnabled) {
+                            boolean night = isNightMode(context);
+                            if (config.controlCenterTileActiveKeepSystemColor) {
+                                return applyActiveOpacity((Integer) nativeResult, config, night);
+                            }
+                            return resolveActiveColor(config, night, false);
+                        }
+                    }
+                }
+                return nativeResult;
+            });
+
+            try {
+                Method setIconForUiModelChange = iconClass.getDeclaredMethod("setIconForUiModelChange");
+                setIconForUiModelChange.setAccessible(true);
+                module.intercept(setIconForUiModelChange, chain -> {
+                    Object result = chain.proceed();
+                    Object target = chain.getThisObject();
+                    if (target instanceof View) {
+                        View view = (View) target;
+                        CircleIconState circleState = CIRCLE_ICON_VIEWS.get(view);
+                        if (circleState != null && circleState.state == 2) {
+                            refreshCircleIconView(view, circleState);
+                        }
+                    }
+                    return result;
+                });
+            } catch (NoSuchMethodException ignored) {
+                // Optional on some SystemUI builds.
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "QSIconViewImpl hook unavailable", error);
+        }
+    }
+
     private static void installFlymeCustomQsTileView(FlymeStatusBarSizer module, ClassLoader loader) {
         try {
             Class<?> customClass = Class.forName(FLYME_CUSTOM_QS_TILE_VIEW, false, loader);
@@ -142,6 +217,7 @@ public final class ControlCenterTileBgHooks {
                     View view = (View) target;
                     SLIDER_VIEWS.put(view, Boolean.TRUE);
                     applySliderTrackColor(view, false);
+                    applySliderProgressColor(view, false);
                 }
                 return result;
             });
@@ -179,6 +255,7 @@ public final class ControlCenterTileBgHooks {
                         View view = (View) target;
                         SLIDER_VIEWS.put(view, Boolean.TRUE);
                         applySliderTrackColor(view, false);
+                        applySliderProgressColor(view, false);
                     }
                     return result;
                 });
@@ -188,6 +265,61 @@ public final class ControlCenterTileBgHooks {
         } catch (Throwable error) {
             Log.w(TAG, "BrightnessSliderView hook unavailable", error);
         }
+    }
+
+    private static void installToggleSeekBar(FlymeStatusBarSizer module, ClassLoader loader) {
+        try {
+            Class<?> seekBarClass = Class.forName(TOGGLE_SEEK_BAR, false, loader);
+
+            try {
+                Method onAttached = seekBarClass.getDeclaredMethod("onAttachedToWindow");
+                onAttached.setAccessible(true);
+                module.intercept(onAttached, chain -> {
+                    Object result = chain.proceed();
+                    applySliderFromSeekBar(chain.getThisObject());
+                    return result;
+                });
+            } catch (NoSuchMethodException ignored) {
+                // Optional on some SystemUI builds.
+            }
+
+            try {
+                Method onConfigChanged = seekBarClass.getDeclaredMethod("onConfigurationChanged", Configuration.class);
+                onConfigChanged.setAccessible(true);
+                module.intercept(onConfigChanged, chain -> {
+                    Object result = chain.proceed();
+                    applySliderFromSeekBar(chain.getThisObject());
+                    return result;
+                });
+            } catch (NoSuchMethodException ignored) {
+                // Optional on some SystemUI builds.
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "ToggleSeekBar hook unavailable", error);
+        }
+    }
+
+    private static void applySliderFromSeekBar(Object target) {
+        if (!(target instanceof View)) {
+            return;
+        }
+        View sliderView = findParentBrightnessSliderView((View) target);
+        if (sliderView != null) {
+            SLIDER_VIEWS.put(sliderView, Boolean.TRUE);
+            applySliderTrackColor(sliderView, false);
+            applySliderProgressColor(sliderView, false);
+        }
+    }
+
+    private static View findParentBrightnessSliderView(View view) {
+        ViewParent parent = view.getParent();
+        for (int depth = 0; parent != null && depth < 6; depth++) {
+            if (parent instanceof View && BRIGHTNESS_SLIDER_VIEW.equals(parent.getClass().getName())) {
+                return (View) parent;
+            }
+            parent = parent.getParent();
+        }
+        return null;
     }
 
     private static void installMzQsPanel(FlymeStatusBarSizer module, ClassLoader loader) {
@@ -275,6 +407,18 @@ public final class ControlCenterTileBgHooks {
             }
         }
 
+        ArrayList<Map.Entry<View, CircleIconState>> circleIcons;
+        synchronized (CIRCLE_ICON_VIEWS) {
+            circleIcons = new ArrayList<>(CIRCLE_ICON_VIEWS.entrySet());
+        }
+        for (Map.Entry<View, CircleIconState> entry : circleIcons) {
+            View iconView = entry.getKey();
+            CircleIconState circleState = entry.getValue();
+            if (iconView != null && circleState != null) {
+                refreshCircleIconView(iconView, circleState);
+            }
+        }
+
         ArrayList<View> sliders;
         synchronized (SLIDER_VIEWS) {
             sliders = new ArrayList<>(SLIDER_VIEWS.keySet());
@@ -282,6 +426,7 @@ public final class ControlCenterTileBgHooks {
         for (View slider : sliders) {
             if (slider != null) {
                 applySliderTrackColor(slider, true);
+                applySliderProgressColor(slider, true);
             }
         }
 
@@ -330,6 +475,88 @@ public final class ControlCenterTileBgHooks {
         if (bg instanceof GradientDrawable) {
             ((GradientDrawable) bg.mutate()).setColor(color);
             sliderView.invalidate();
+            if (seekBar instanceof View) {
+                ((View) seekBar).invalidate();
+            }
+        }
+    }
+
+    private static void applySliderProgressColor(View sliderView, boolean restoreIfDisabled) {
+        try {
+            Context context = sliderView.getContext();
+            FlymeStatusBarSizer.ensureConfigRefreshObserver(context);
+            ModuleConfig config = ModuleConfig.load(context);
+            boolean night = isNightMode(context);
+            boolean superVolume = ReflectUtils.getBooleanField(sliderView, "mMediaSuperVolumeOn", false);
+            if (config.enabled && config.controlCenterTileBgEnabled && config.controlCenterTileActiveEnabled) {
+                int color;
+                if (config.controlCenterTileActiveKeepSystemColor) {
+                    int nativeColor = resolveNativeSliderProgressColor(context, superVolume);
+                    if (nativeColor == 0) {
+                        return;
+                    }
+                    color = applyActiveOpacity(nativeColor, config, night);
+                } else {
+                    color = resolveActiveColor(config, night, superVolume);
+                }
+                setSliderProgressColor(sliderView, color);
+            } else if (restoreIfDisabled) {
+                int nativeColor = resolveNativeSliderProgressColor(context, superVolume);
+                if (nativeColor != 0) {
+                    setSliderProgressColor(sliderView, nativeColor);
+                }
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Failed to apply slider progress color", error);
+        }
+    }
+
+    private static int resolveNativeSliderProgressColor(Context context, boolean superVolume) {
+        int resId = context.getResources().getIdentifier(
+                superVolume ? "qs_icon_bg_active_yellow" : "qs_slider_progress",
+                "color", context.getPackageName());
+        return resId != 0 ? context.getColor(resId) : 0;
+    }
+
+    private static void setSliderProgressColor(View sliderView, int color) {
+        Object seekBar = ReflectUtils.getField(sliderView, "mSlider");
+        if (seekBar == null) {
+            return;
+        }
+        Object progressDrawable = ReflectUtils.invokeNoArg(seekBar, "getProgressDrawable");
+        if (!(progressDrawable instanceof LayerDrawable)) {
+            return;
+        }
+        Drawable progressLayer = ((LayerDrawable) progressDrawable).findDrawableByLayerId(android.R.id.progress);
+        Drawable inner = progressLayer;
+        if (progressLayer instanceof DrawableWrapper) {
+            inner = ((DrawableWrapper) progressLayer).getDrawable();
+        }
+        if (inner instanceof GradientDrawable) {
+            ((GradientDrawable) inner.mutate()).setColor(color);
+            sliderView.invalidate();
+            if (seekBar instanceof View) {
+                ((View) seekBar).invalidate();
+            }
+        }
+    }
+
+    private static void refreshCircleIconView(View iconView, CircleIconState circleState) {
+        try {
+            Method getColor = iconView.getClass().getMethod("getCircleIconBgColor", String.class, int.class);
+            Object colorObj = getColor.invoke(iconView, circleState.spec, circleState.state);
+            if (!(colorObj instanceof Integer)) {
+                return;
+            }
+            Object drawableObj = ReflectUtils.getField(iconView, "mCircleIconDrawable");
+            if (drawableObj instanceof Drawable) {
+                ((Drawable) drawableObj).mutate();
+            }
+            Method setCircleBg = iconView.getClass().getMethod("setCircleIconBg", int.class);
+            setCircleBg.invoke(iconView, (Integer) colorObj);
+            iconView.invalidate();
+        } catch (Throwable error) {
+            Log.w(TAG, "Failed to refresh QSIconViewImpl circle bg", error);
         }
     }
 
@@ -353,12 +580,24 @@ public final class ControlCenterTileBgHooks {
             if (config.controlCenterSliderBgEnabled) {
                 Object bSlider = ReflectUtils.getField(panel, "mBrightnessView");
                 if (bSlider instanceof View) {
+                    SLIDER_VIEWS.put((View) bSlider, Boolean.TRUE);
                     setSliderTrackColor((View) bSlider, regularColor);
                 }
                 Object vSlider = ReflectUtils.getField(panel, "mVolumeView");
                 if (vSlider instanceof View) {
+                    SLIDER_VIEWS.put((View) vSlider, Boolean.TRUE);
                     setSliderTrackColor((View) vSlider, regularColor);
                 }
+            }
+            Object bSlider = ReflectUtils.getField(panel, "mBrightnessView");
+            if (bSlider instanceof View) {
+                SLIDER_VIEWS.put((View) bSlider, Boolean.TRUE);
+                applySliderProgressColor((View) bSlider, true);
+            }
+            Object vSlider = ReflectUtils.getField(panel, "mVolumeView");
+            if (vSlider instanceof View) {
+                SLIDER_VIEWS.put((View) vSlider, Boolean.TRUE);
+                applySliderProgressColor((View) vSlider, true);
             }
         } catch (Throwable error) {
             Log.w(TAG, "Failed to refresh MzQSPanel", error);
