@@ -46,7 +46,7 @@ public final class SystemAppearancePageController {
                 PageViewUtils.matchWrapWithTop(activity, 8));
         LinearLayout ccMask = new LinearLayout(activity);
         ccMask.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(ccMask, I18n.get(R.string.core_appearance_cc_mask_enabled_title),
+        activity.addCompactSwitchRow(ccMask, I18n.get(R.string.core_appearance_cc_mask_enabled_title),
                 I18n.get(R.string.core_appearance_cc_mask_enabled_summary),
                 SettingsStore.KEY_CONTROL_CENTER_MASK_ENABLED,
                 SettingsStore.DEFAULT_CONTROL_CENTER_MASK_ENABLED);
@@ -72,7 +72,7 @@ public final class SystemAppearancePageController {
                 PageViewUtils.matchWrapWithTop(activity, 8));
         LinearLayout ccTileBg = new LinearLayout(activity);
         ccTileBg.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_bg_enabled_title),
+        activity.addCompactSwitchRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_bg_enabled_title),
                 I18n.get(R.string.core_appearance_cc_tile_bg_enabled_summary),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_BG_ENABLED,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_ENABLED);
@@ -94,23 +94,12 @@ public final class SystemAppearancePageController {
                 SettingsStore.KEY_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_BG_DARK_OPACITY_PERCENT, 0, 100, "%");
         activity.addDivider(ccTileBg);
-        activity.addSwitchRow(ccTileBg, I18n.get(R.string.core_appearance_cc_slider_bg_enabled_title),
-                I18n.get(R.string.core_appearance_cc_slider_bg_enabled_summary),
-                SettingsStore.KEY_CONTROL_CENTER_SLIDER_BG_ENABLED,
-                SettingsStore.DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED);
-        activity.addDivider(ccTileBg);
-        activity.addSwitchRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_enabled_title),
-                I18n.get(R.string.core_appearance_cc_tile_active_enabled_summary),
-                SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_ENABLED,
-                SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_ENABLED);
-        activity.addSwitchRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_keep_system_title),
-                I18n.get(R.string.core_appearance_cc_tile_active_keep_system_summary),
-                SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR,
-                SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_KEEP_SYSTEM_COLOR);
         tileColors.addColor(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_light_color),
+                I18n.get(R.string.core_appearance_cc_tile_active_keep_system_summary),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_COLOR);
         tileColors.addColor(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_bright_light_color),
+                I18n.get(R.string.core_appearance_cc_tile_active_enabled_summary),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR);
         activity.addSliderRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_light_opacity_title),
@@ -119,9 +108,11 @@ public final class SystemAppearancePageController {
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_LIGHT_OPACITY_PERCENT, 0, 100, "%");
         activity.addDivider(ccTileBg);
         tileColors.addColor(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_dark_color),
+                I18n.get(R.string.core_appearance_cc_tile_active_keep_system_summary),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_COLOR);
         tileColors.addColor(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_bright_dark_color),
+                I18n.get(R.string.core_appearance_cc_tile_active_enabled_summary),
                 SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR,
                 SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR);
         activity.addSliderRow(ccTileBg, I18n.get(R.string.core_appearance_cc_tile_active_dark_opacity_title),

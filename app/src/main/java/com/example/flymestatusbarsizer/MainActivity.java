@@ -1839,11 +1839,22 @@ public class MainActivity extends AppCompatActivity {
 
     public MaterialSwitch addSwitchRow(LinearLayout root, String titleText, String subtitleText,
             String key, boolean defaultValue) {
-        return addSwitchRow(root, titleText, subtitleText, key, defaultValue, null);
+        return addSwitchRow(root, titleText, subtitleText, key, defaultValue, null, true);
+    }
+
+    public MaterialSwitch addCompactSwitchRow(LinearLayout root, String titleText, String helpText,
+            String key, boolean defaultValue) {
+        return addSwitchRow(root, titleText, helpText, key, defaultValue, null, false);
     }
 
     public MaterialSwitch addSwitchRow(LinearLayout root, String titleText, String subtitleText,
             String key, boolean defaultValue, CompoundButton.OnCheckedChangeListener extraListener) {
+        return addSwitchRow(root, titleText, subtitleText, key, defaultValue, extraListener, true);
+    }
+
+    private MaterialSwitch addSwitchRow(LinearLayout root, String titleText, String subtitleText,
+            String key, boolean defaultValue, CompoundButton.OnCheckedChangeListener extraListener,
+            boolean showSubtitle) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1859,7 +1870,7 @@ public class MainActivity extends AppCompatActivity {
         title.setTextSize(15);
         textColumn.addView(title, matchWrap());
 
-        if (subtitleText != null && !subtitleText.trim().isEmpty()) {
+        if (showSubtitle && subtitleText != null && !subtitleText.trim().isEmpty()) {
             TextView sub = new TextView(this);
             sub.setText(subtitleText);
             sub.setTextColor(colorSubtext);

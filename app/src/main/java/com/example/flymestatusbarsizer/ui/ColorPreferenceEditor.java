@@ -27,6 +27,10 @@ public final class ColorPreferenceEditor {
     }
 
     public void addColor(LinearLayout root, String title, String key, int defaultColor) {
+        addColor(root, title, null, key, defaultColor);
+    }
+
+    public void addColor(LinearLayout root, String title, String helpMessage, String key, int defaultColor) {
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, activity.dp(4), 0, activity.dp(4));
@@ -35,6 +39,9 @@ public final class ColorPreferenceEditor {
         label.setTextSize(16);
         label.setTextColor(activity.textColor());
         row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        if (helpMessage != null && !helpMessage.trim().isEmpty()) {
+            activity.addHelpButton(row, title, helpMessage);
+        }
 
         TextView swatch = new TextView(activity);
         swatch.setTextSize(14);

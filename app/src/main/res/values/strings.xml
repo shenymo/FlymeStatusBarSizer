@@ -73,7 +73,7 @@
     <string name="core_appearance_cc_tile_active_dark_opacity_title">Dark Mode Active Tile Opacity</string>
     <string name="core_appearance_cc_tile_active_enabled_summary">Customize active opacity and colors of 1x1 square tiles, connectivity circle icons (Wi-Fi/Mobile/Bluetooth), and brightness/volume slider fills.</string>
     <string name="core_appearance_cc_tile_active_enabled_title">Custom Active Tile &amp; Slider Fill Style</string>
-    <string name="core_appearance_cc_tile_active_keep_system_summary">Keep each item\'s original active color (blue for normal tiles/sliders, green for Mobile Data, yellow for highlight tiles &amp; Super Volume) and only adjust opacity. Turn off to override colors below.</string>
+    <string name="core_appearance_cc_tile_active_keep_system_summary">Keeping the default #007AFF preserves original system colors (blue for tiles/sliders, green for Mobile Data, DND accent) and adjusts opacity only. Changing it to another color overrides all active items.</string>
     <string name="core_appearance_cc_tile_active_keep_system_title">Keep Original Tile Colors (Opacity Only)</string>
     <string name="core_appearance_cc_tile_active_light_color">Light Mode Active Tile Color</string>
     <string name="core_appearance_cc_tile_active_light_opacity_summary" formatted="false">0% is fully transparent; system default is 100%.</string>

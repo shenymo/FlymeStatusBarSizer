@@ -73,7 +73,7 @@
     <string name="core_appearance_cc_tile_active_dark_opacity_title">夜间激活磁贴不透明度</string>
     <string name="core_appearance_cc_tile_active_enabled_summary">自定义 1×1 方形快捷磁贴、连接性圆形图标（无线网络/移动数据/蓝牙等）及亮度/音量滑块填充条的颜色与不透明度</string>
     <string name="core_appearance_cc_tile_active_enabled_title">自定义激活磁贴与滑块填充样式</string>
-    <string name="core_appearance_cc_tile_active_keep_system_summary">保留系统原本的分类配色（常规/滑块蓝色、移动数据绿色、高亮/超级音量黄色），仅按下方不透明度调整；关闭后可分别自定义颜色</string>
+    <string name="core_appearance_cc_tile_active_keep_system_summary">保持默认 #007AFF 时保留系统原色（常规/滑块蓝色、移动数据绿色、勿扰专注色），仅按不透明度调整；修改为其他颜色后将统一覆盖</string>
     <string name="core_appearance_cc_tile_active_keep_system_title">保留系统原色（仅调不透明度）</string>
     <string name="core_appearance_cc_tile_active_light_color">日间激活磁贴颜色</string>
     <string name="core_appearance_cc_tile_active_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 100%</string>
