@@ -54,6 +54,7 @@
     <string name="core_appearance_ai_organizer_summary">Group apps into folders by purpose with preview, editing, and undo. Keeps the dock, widgets, and special shortcuts.</string>
     <string name="core_appearance_ai_organizer_title">AI Home Organizer</string>
     <string name="core_appearance_camera_cutout_section">Camera Cutout Display</string>
+    <string name="core_appearance_cc_mask_color">Mask Color</string>
     <string name="core_appearance_cc_mask_dark_color">Dark Mode Mask Color</string>
     <string name="core_appearance_cc_mask_dark_opacity_summary" formatted="false">0% is fully transparent; system default is 45%.</string>
     <string name="core_appearance_cc_mask_dark_opacity_title">Dark Mode Mask Opacity</string>
@@ -64,25 +65,36 @@
     <string name="core_appearance_cc_mask_light_opacity_title">Light Mode Mask Opacity</string>
     <string name="core_appearance_cc_mask_section_summary">Adjust the RGB color and opacity of the Control Center translucent mask separately for Light and Dark modes.</string>
     <string name="core_appearance_cc_mask_section_title">Control Center Background Mask</string>
+    <string name="core_appearance_cc_mode_dark">Dark Mode</string>
+    <string name="core_appearance_cc_mode_light">Light Mode</string>
+    <string name="core_appearance_cc_opacity_title">Opacity</string>
     <string name="core_appearance_cc_slider_bg_enabled_summary">Apply the regular tile background color and opacity to the brightness and volume slider tracks.</string>
     <string name="core_appearance_cc_slider_bg_enabled_title">Apply to Brightness &amp; Volume Sliders</string>
+    <string name="core_appearance_cc_tile_active_bright_color">Highlight Active Color</string>
     <string name="core_appearance_cc_tile_active_bright_dark_color">Dark Mode Highlight Tile Color (Auto-Brightness / Flashlight / etc.)</string>
     <string name="core_appearance_cc_tile_active_bright_light_color">Light Mode Highlight Tile Color (Auto-Brightness / Flashlight / etc.)</string>
+    <string name="core_appearance_cc_tile_active_bright_summary">Used for Auto-Brightness, Flashlight, Night Display, Battery Saver, and Super Volume. Keeping default #FFBE0A preserves system yellow and adjusts opacity only.</string>
+    <string name="core_appearance_cc_tile_active_color">Active Color</string>
     <string name="core_appearance_cc_tile_active_dark_color">Dark Mode Active Tile Color</string>
     <string name="core_appearance_cc_tile_active_dark_opacity_summary" formatted="false">0% is fully transparent; system default is 100%.</string>
     <string name="core_appearance_cc_tile_active_dark_opacity_title">Dark Mode Active Tile Opacity</string>
     <string name="core_appearance_cc_tile_active_enabled_summary">Customize active opacity and colors of 1x1 square tiles, connectivity circle icons (Wi-Fi/Mobile/Bluetooth), and brightness/volume slider fills.</string>
     <string name="core_appearance_cc_tile_active_enabled_title">Custom Active Tile &amp; Slider Fill Style</string>
-    <string name="core_appearance_cc_tile_active_keep_system_summary">Keeping the default #007AFF preserves original system colors (blue for tiles/sliders, green for Mobile Data, DND accent) and adjusts opacity only. Changing it to another color overrides all active items.</string>
+    <string name="core_appearance_cc_tile_active_group_title">Active Tiles, Icons &amp; Slider Fills</string>
+    <string name="core_appearance_cc_tile_active_keep_system_summary">Keeping the default #007AFF preserves original system colors (blue for tiles/Wi-Fi/Bluetooth/sliders, DND accent) and adjusts opacity only. Changing it overrides active items.</string>
     <string name="core_appearance_cc_tile_active_keep_system_title">Keep Original Tile Colors (Opacity Only)</string>
     <string name="core_appearance_cc_tile_active_light_color">Light Mode Active Tile Color</string>
     <string name="core_appearance_cc_tile_active_light_opacity_summary" formatted="false">0% is fully transparent; system default is 100%.</string>
     <string name="core_appearance_cc_tile_active_light_opacity_title">Light Mode Active Tile Opacity</string>
+    <string name="core_appearance_cc_tile_active_mobile_color">Mobile Data Active Color</string>
+    <string name="core_appearance_cc_tile_active_mobile_summary">Used for the Mobile Data circle icon in the Connectivity card. Keeping the default preserves system green and adjusts opacity only.</string>
+    <string name="core_appearance_cc_tile_bg_color">Base Color</string>
     <string name="core_appearance_cc_tile_bg_dark_color">Dark Mode Tile Color</string>
     <string name="core_appearance_cc_tile_bg_dark_opacity_summary" formatted="false">0% is fully transparent; system default is 30%.</string>
     <string name="core_appearance_cc_tile_bg_dark_opacity_title">Dark Mode Tile Opacity</string>
     <string name="core_appearance_cc_tile_bg_enabled_summary">Customize background colors and opacity for quick tiles, large cards (Device Center, Connectivity, Media), connectivity circle icons, and brightness/volume sliders (restarting SystemUI is required when toggling this switch; all other options apply immediately).</string>
     <string name="core_appearance_cc_tile_bg_enabled_title">Custom Tile &amp; Slider Background</string>
+    <string name="core_appearance_cc_tile_bg_group_title">Base Surface &amp; Slider Tracks</string>
     <string name="core_appearance_cc_tile_bg_light_color">Light Mode Tile Color</string>
     <string name="core_appearance_cc_tile_bg_light_opacity_summary" formatted="false">0% is fully transparent; system default is 50%.</string>
     <string name="core_appearance_cc_tile_bg_light_opacity_title">Light Mode Tile Opacity</string>

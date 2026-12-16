@@ -143,6 +143,12 @@ public final class ControlCenterTileBgHooks {
                         ModuleConfig config = ModuleConfig.load(context);
                         if (config.enabled && config.controlCenterTileBgEnabled) {
                             boolean night = isNightMode(context);
+                            if ("mobile".equals(spec)) {
+                                if (isDefaultMobileActiveColor(config, night)) {
+                                    return applyActiveOpacity((Integer) nativeResult, config, night);
+                                }
+                                return resolveMobileActiveColor(context, config, night);
+                            }
                             if (isDefaultActiveColor(config, night, false)) {
                                 return applyActiveOpacity((Integer) nativeResult, config, night);
                             }
@@ -638,6 +644,30 @@ public final class ControlCenterTileBgHooks {
             return false;
         }
         return (raw & 0x00FFFFFF) == (defaultColor & 0x00FFFFFF);
+    }
+
+    private static boolean isDefaultMobileActiveColor(ModuleConfig config, boolean night) {
+        int raw = night ? config.controlCenterTileActiveMobileDarkColor
+                : config.controlCenterTileActiveMobileLightColor;
+        if (MonetColorResolver.isMonetColor(raw)) {
+            return false;
+        }
+        int defaultColor = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR
+                : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR;
+        return (raw & 0x00FFFFFF) == (defaultColor & 0x00FFFFFF);
+    }
+
+    private static int resolveMobileActiveColor(Context context, ModuleConfig config, boolean night) {
+        int raw = night ? config.controlCenterTileActiveMobileDarkColor
+                : config.controlCenterTileActiveMobileLightColor;
+        int fallback = night ? SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR
+                : SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR;
+        int rgb = MonetColorResolver.resolveRgb(context, raw, fallback);
+        int opacityPercent = night
+                ? config.controlCenterTileActiveDarkOpacityPercent
+                : config.controlCenterTileActiveLightOpacityPercent;
+        int alpha = Math.round(Math.max(0, Math.min(100, opacityPercent)) * 255f / 100f);
+        return (alpha << 24) | rgb;
     }
 
     private static int applyActiveOpacity(int nativeColor, ModuleConfig config, boolean night) {

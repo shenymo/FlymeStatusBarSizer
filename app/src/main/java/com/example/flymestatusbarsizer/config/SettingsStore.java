@@ -96,6 +96,10 @@ public final class SettingsStore {
             "control_center_tile_active_bright_light_color";
     public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR =
             "control_center_tile_active_bright_dark_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR =
+            "control_center_tile_active_mobile_light_color";
+    public static final String KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR =
+            "control_center_tile_active_mobile_dark_color";
     public static final String KEY_CONTROL_CENTER_SLIDER_BG_ENABLED =
             "control_center_slider_bg_enabled";
     public static final String KEY_BATTERY_CODE_DRAW_ENABLED = "battery_code_draw_enabled";
@@ -741,6 +745,8 @@ public final class SettingsStore {
     public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT = 100;
     public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR = 0xFFFFBE0A;
     public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR = 0xFFFFBE0A;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR = 0xFF2EB860;
+    public static final int DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR = 0xFF2CC155;
     public static final boolean DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED = true;
     public static final boolean DEFAULT_BATTERY_CODE_DRAW_ENABLED = false;
     public static final boolean DEFAULT_BATTERY_CHARGING_POWER_ENABLED = false;
@@ -1020,6 +1026,8 @@ public final class SettingsStore {
             KEY_CONTROL_CENTER_TILE_ACTIVE_DARK_OPACITY_PERCENT,
             KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR,
             KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR,
+            KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR,
             KEY_ASSISTANT_GESTURE_ZONE_RADIUS_DP,
             KEY_ASSISTANT_GESTURE_ZONE_CORE_PERCENT,
             KEY_ASSISTANT_GESTURE_ZONE_FILL_OPACITY_PERCENT,
@@ -1735,6 +1743,10 @@ public final class SettingsStore {
                 return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
             case KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR:
                 return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR;
+            case KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR:
+                return DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR;
             case KEY_ASSISTANT_GESTURE_DISTANCE_DP: return DEFAULT_ASSISTANT_GESTURE_DISTANCE_DP;
             case KEY_ASSISTANT_GESTURE_ZONE_RADIUS_DP:
                 return DEFAULT_ASSISTANT_GESTURE_ZONE_RADIUS_DP;

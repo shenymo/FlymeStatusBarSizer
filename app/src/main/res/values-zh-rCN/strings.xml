@@ -54,6 +54,7 @@
     <string name="core_appearance_ai_organizer_summary">按应用用途生成文件夹，支持预览、调整和撤销。保留底栏、小组件及特殊快捷方式。</string>
     <string name="core_appearance_ai_organizer_title">AI 桌面整理</string>
     <string name="core_appearance_camera_cutout_section">摄像头挖孔显示</string>
+    <string name="core_appearance_cc_mask_color">遮罩颜色</string>
     <string name="core_appearance_cc_mask_dark_color">夜间遮罩颜色</string>
     <string name="core_appearance_cc_mask_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 45%</string>
     <string name="core_appearance_cc_mask_dark_opacity_title">夜间遮罩不透明度</string>
@@ -64,25 +65,36 @@
     <string name="core_appearance_cc_mask_light_opacity_title">日间遮罩不透明度</string>
     <string name="core_appearance_cc_mask_section_summary">分别自定义日间与夜间模式下控制中心半透明遮罩层的颜色和不透明度</string>
     <string name="core_appearance_cc_mask_section_title">控制中心背景遮罩</string>
+    <string name="core_appearance_cc_mode_dark">夜间模式</string>
+    <string name="core_appearance_cc_mode_light">日间模式</string>
+    <string name="core_appearance_cc_opacity_title">不透明度</string>
     <string name="core_appearance_cc_slider_bg_enabled_summary">让亮度条和音量条的未填充底槽同步使用上方自定义的常规底色与不透明度</string>
     <string name="core_appearance_cc_slider_bg_enabled_title">同步应用到亮度/音量滑块底槽</string>
+    <string name="core_appearance_cc_tile_active_bright_color">高亮激活色</string>
     <string name="core_appearance_cc_tile_active_bright_dark_color">夜间高亮类激活色（自动亮度/手电筒/护眼/省电）</string>
     <string name="core_appearance_cc_tile_active_bright_light_color">日间高亮类激活色（自动亮度/手电筒/护眼/省电）</string>
+    <string name="core_appearance_cc_tile_active_bright_summary">用于自动亮度、手电筒、护眼、省电以及超级音量条；保持默认 #FFBE0A 时保留系统原色并仅调不透明度</string>
+    <string name="core_appearance_cc_tile_active_color">常规激活色</string>
     <string name="core_appearance_cc_tile_active_dark_color">夜间常规激活磁贴颜色</string>
     <string name="core_appearance_cc_tile_active_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 100%</string>
     <string name="core_appearance_cc_tile_active_dark_opacity_title">夜间激活磁贴不透明度</string>
     <string name="core_appearance_cc_tile_active_enabled_summary">自定义 1×1 方形快捷磁贴、连接性圆形图标（无线网络/移动数据/蓝牙等）及亮度/音量滑块填充条的颜色与不透明度</string>
     <string name="core_appearance_cc_tile_active_enabled_title">自定义激活磁贴与滑块填充样式</string>
-    <string name="core_appearance_cc_tile_active_keep_system_summary">保持默认 #007AFF 时保留系统原色（常规/滑块蓝色、移动数据绿色、勿扰专注色），仅按不透明度调整；修改为其他颜色后将统一覆盖</string>
+    <string name="core_appearance_cc_tile_active_group_title">激活磁贴、图标与滑块填充</string>
+    <string name="core_appearance_cc_tile_active_keep_system_summary">保持默认 #007AFF 时保留系统原色（常规/无线/蓝牙/滑块蓝、勿扰专注色），仅按不透明度调整；修改为其他颜色或 Monet 后将统一覆盖</string>
     <string name="core_appearance_cc_tile_active_keep_system_title">保留系统原色（仅调不透明度）</string>
     <string name="core_appearance_cc_tile_active_light_color">日间激活磁贴颜色</string>
     <string name="core_appearance_cc_tile_active_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 100%</string>
     <string name="core_appearance_cc_tile_active_light_opacity_title">日间激活磁贴不透明度</string>
+    <string name="core_appearance_cc_tile_active_mobile_color">移动数据激活色</string>
+    <string name="core_appearance_cc_tile_active_mobile_summary">用于控制中心连接性卡片中的移动数据图标；保持默认色时保留系统原绿并仅调不透明度</string>
+    <string name="core_appearance_cc_tile_bg_color">常规底色</string>
     <string name="core_appearance_cc_tile_bg_dark_color">夜间常规底色</string>
     <string name="core_appearance_cc_tile_bg_dark_opacity_summary" formatted="false">0% 为完全透明，系统默认 30%</string>
     <string name="core_appearance_cc_tile_bg_dark_opacity_title">夜间常规不透明度</string>
     <string name="core_appearance_cc_tile_bg_enabled_summary">自定义控制中心内快捷磁贴、大卡片（设备中心/连接性/媒体）、连接性图标及亮度/音量滑块的颜色与不透明度（总开关切换需重启 SystemUI，开启后下方所有子选项实时生效）</string>
     <string name="core_appearance_cc_tile_bg_enabled_title">自定义控制中心磁贴与滑块背景</string>
+    <string name="core_appearance_cc_tile_bg_group_title">常规底色与滑块底槽</string>
     <string name="core_appearance_cc_tile_bg_light_color">日间常规底色</string>
     <string name="core_appearance_cc_tile_bg_light_opacity_summary" formatted="false">0% 为完全透明，系统默认 50%</string>
     <string name="core_appearance_cc_tile_bg_light_opacity_title">日间常规不透明度</string>

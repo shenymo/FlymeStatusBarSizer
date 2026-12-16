@@ -107,6 +107,10 @@ public final class ModuleConfig {
             SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_LIGHT_COLOR;
     public int controlCenterTileActiveBrightDarkColor =
             SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR;
+    public int controlCenterTileActiveMobileLightColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR;
+    public int controlCenterTileActiveMobileDarkColor =
+            SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR;
     public boolean controlCenterSliderBgEnabled =
             SettingsStore.DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED;
     public final int[] statusBarTintModes = new int[SettingsStore.STATUS_BAR_TINT_KEYS.length];
@@ -866,6 +870,12 @@ public final class ModuleConfig {
             config.controlCenterTileActiveBrightDarkColor = SettingsStore.readInt(prefs,
                     SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR,
                     SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_BRIGHT_DARK_COLOR);
+            config.controlCenterTileActiveMobileLightColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_LIGHT_COLOR);
+            config.controlCenterTileActiveMobileDarkColor = SettingsStore.readInt(prefs,
+                    SettingsStore.KEY_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR,
+                    SettingsStore.DEFAULT_CONTROL_CENTER_TILE_ACTIVE_MOBILE_DARK_COLOR);
             config.controlCenterSliderBgEnabled = SettingsStore.readBoolean(prefs,
                     SettingsStore.KEY_CONTROL_CENTER_SLIDER_BG_ENABLED,
                     SettingsStore.DEFAULT_CONTROL_CENTER_SLIDER_BG_ENABLED);
