@@ -43,20 +43,18 @@ public final class BatteryIconPainter {
         canvas.translate(bounds.left, bounds.top + (bounds.height() - pack.visualBounds.height() * scale) / 2f - bodyOffset);
         canvas.scale(scale, scale);
         canvas.translate(-layout.left, -pack.visualBounds.top);
+        boolean isQuick = quickCharging && charging;
+        RingerVectorXml bolt = isQuick ? pack.quickCharging : pack.charging;
+        boolean showBolt = (charging || pluggedIn) && bolt != null;
+        boolean useBoltCutout = showBolt && pack.boltCutout > 0f;
+        boolean effectiveShowText = showText && !(pack.hideTextWhenCharging && (charging || pluggedIn));
         boolean useTintText = pack.textColorMode == BatteryIconPack.TextColorMode.TINT;
         boolean useHollowText = hollow && !useTintText;
-        int layer = useHollowText && showText ? canvas.saveLayer(null, null) : -1;
+        int layer = ((useHollowText && effectiveShowText) || useBoltCutout) ? canvas.saveLayer(null, null) : -1;
         drawRange(pack, pack.background, canvas, tint, progress, 1);
         drawRange(pack, pack.fill, canvas, fillColor, 0, progress);
         pack.shell.drawRaw(canvas, PAINT, tint);
-        RingerVectorXml bolt = quickCharging && charging ? pack.quickCharging : pack.charging;
-        if ((charging || pluggedIn) && bolt != null) {
-            int boltSave = canvas.save();
-            canvas.translate(0, -boltOffset / scale);
-            bolt.drawRaw(canvas, PAINT, charging ? Color.rgb(0, 205, 85) : tint);
-            canvas.restoreToCount(boltSave);
-        }
-        if (showText) {
+        if (effectiveShowText) {
             String label = Integer.toString(Math.max(0, Math.min(100, level)));
             TEXT.setFakeBoldText(true);
             TEXT.setTextAlign(Paint.Align.CENTER);
@@ -77,6 +75,24 @@ public final class BatteryIconPainter {
             TEXT.setXfermode(useHollowText ? CLEAR : null);
             canvas.drawText(label, x, y, TEXT);
             TEXT.setXfermode(null);
+        }
+        if (showBolt) {
+            BatteryIconPack.BoltColorMode boltColorMode = isQuick
+                    ? pack.quickChargingColorMode : pack.chargingColorMode;
+            int boltSave = canvas.save();
+            canvas.translate(0, -boltOffset / scale);
+            if (useBoltCutout) {
+                bolt.drawCutout(canvas, PAINT, pack.boltCutout);
+            }
+            if (boltColorMode == BatteryIconPack.BoltColorMode.ORIGINAL
+                    || (boltColorMode == BatteryIconPack.BoltColorMode.AUTO && bolt.hasOriginalColors())) {
+                bolt.drawOriginalColors(canvas, PAINT, Color.alpha(tint) / 255f);
+            } else if (boltColorMode == BatteryIconPack.BoltColorMode.TINT) {
+                bolt.drawRaw(canvas, PAINT, tint);
+            } else {
+                bolt.drawRaw(canvas, PAINT, charging ? Color.rgb(0, 205, 85) : tint);
+            }
+            canvas.restoreToCount(boltSave);
         }
         if (layer != -1) canvas.restoreToCount(layer);
         canvas.restoreToCount(saved);

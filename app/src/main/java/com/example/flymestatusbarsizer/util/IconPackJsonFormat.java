@@ -194,11 +194,15 @@ public final class IconPackJsonFormat {
         putWithDefault(ordered, src, "textAlpha", 1);
         putWithDefault(ordered, src, "textOffsetX", 0);
         putWithDefault(ordered, src, "textOffsetY", 0);
+        putWithDefault(ordered, src, "hideTextWhenCharging", false);
         putWithDefault(ordered, src, "shellXml", "");
         putWithDefault(ordered, src, "fillXml", "");
         putWithDefault(ordered, src, "backgroundXml", "");
         putWithDefault(ordered, src, "chargingXml", "");
         putWithDefault(ordered, src, "quickChargingXml", "");
+        putWithDefault(ordered, src, "chargingColorMode", "auto");
+        putWithDefault(ordered, src, "quickChargingColorMode", "auto");
+        putWithDefault(ordered, src, "boltCutout", 0);
         copyRemainingKeys(ordered, src);
 
         Map<String, String> comments = new LinkedHashMap<>();
@@ -211,11 +215,15 @@ public final class IconPackJsonFormat {
         comments.put("textAlpha", cmt(R.string.ed_json_cmt_bat_text_alpha));
         comments.put("textOffsetX", cmt(R.string.ed_json_cmt_bat_text_offset_x));
         comments.put("textOffsetY", cmt(R.string.ed_json_cmt_bat_text_offset_y));
+        comments.put("hideTextWhenCharging", cmt(R.string.ed_json_cmt_bat_hide_text_charging));
         comments.put("shellXml", cmt(R.string.ed_json_cmt_bat_shell_xml));
         comments.put("fillXml", cmt(R.string.ed_json_cmt_bat_fill_xml));
         comments.put("backgroundXml", cmt(R.string.ed_json_cmt_bat_bg_xml));
         comments.put("chargingXml", cmt(R.string.ed_json_cmt_bat_charging_xml));
         comments.put("quickChargingXml", cmt(R.string.ed_json_cmt_bat_quick_charging_xml));
+        comments.put("chargingColorMode", cmt(R.string.ed_json_cmt_bat_charging_color_mode));
+        comments.put("quickChargingColorMode", cmt(R.string.ed_json_cmt_bat_quick_charging_color_mode));
+        comments.put("boltCutout", cmt(R.string.ed_json_cmt_bat_bolt_cutout));
         return renderObject(ordered, "", comments, Map.of(), 0);
     }
 

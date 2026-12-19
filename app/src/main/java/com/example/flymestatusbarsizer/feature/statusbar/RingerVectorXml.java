@@ -12,8 +12,10 @@ import android.graphics.PathMeasure;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Xfermode;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Animatable;
 import android.util.LruCache;
@@ -41,18 +43,22 @@ import java.util.Set;
 
 public final class RingerVectorXml {
     private static final String ANDROID = "http://schemas.android.com/apk/res/android";
+    private static final PorterDuffXfermode CLEAR_XFERMODE = new PorterDuffXfermode(PorterDuff.Mode.CLEAR);
     private static final LruCache<String, RingerVectorXml> CACHE = new LruCache<>(32);
     private final Group root;
     private final float width, height, alpha;
     private final String xml;
+    private final boolean hasOriginalColors;
     private RectF iconDrawingBounds;
+    private Path outlinePath;
 
-    private RingerVectorXml(Group root, float width, float height, float alpha, String xml) {
+    private RingerVectorXml(Group root, float width, float height, float alpha, String xml, boolean hasOriginalColors) {
         this.root = root;
         this.width = width;
         this.height = height;
         this.alpha = alpha;
         this.xml = xml;
+        this.hasOriginalColors = hasOriginalColors;
     }
 
     public static RingerVectorXml parse(String xml) {
@@ -66,7 +72,7 @@ public final class RingerVectorXml {
         if (xml.contains("<animated-vector") || xml.contains("<aapt:attr")
                 || xml.contains("=\"@") || xml.contains("=\"?")) {
             validateNativeXml(xml);
-            RingerVectorXml nativeDocument = new RingerVectorXml(null, 24, 24, 1, xml);
+            RingerVectorXml nativeDocument = new RingerVectorXml(null, 24, 24, 1, xml, false);
             CACHE.put(cacheKey, nativeDocument);
             return nativeDocument;
         }
@@ -78,6 +84,8 @@ public final class RingerVectorXml {
             float width = 0, height = 0, alpha = 1;
             ArrayDeque<Group> groups = new ArrayDeque<>();
             int paths = 0;
+            boolean hasOriginalColors = false;
+            int singleTemplateRgb = -1;
             for (int event = parser.next(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
                 if (event == XmlPullParser.START_TAG) {
                     String tag = parser.getName();
@@ -172,9 +180,30 @@ public final class RingerVectorXml {
                                 case "bevel" -> Paint.Join.BEVEL;
                                 default -> throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_line_join));
                             };
-                            groups.peek().children.add(new Shape(path,
-                                    Color.alpha(fill) / 255f * unit(parser, "fillAlpha", 1),
-                                    Color.alpha(stroke) / 255f * unit(parser, "strokeAlpha", 1), strokeWidth, cap, join, miter));
+                            float fillAlpha = Color.alpha(fill) / 255f * unit(parser, "fillAlpha", 1);
+                            float strokeAlpha = Color.alpha(stroke) / 255f * unit(parser, "strokeAlpha", 1);
+                            if (fillAlpha > 0f) {
+                                int rgb = fill & 0x00FFFFFF;
+                                if (rgb != 0x00FFFFFF && rgb != 0x000000) {
+                                    hasOriginalColors = true;
+                                } else if (singleTemplateRgb == -1) {
+                                    singleTemplateRgb = rgb;
+                                } else if (singleTemplateRgb != rgb) {
+                                    hasOriginalColors = true;
+                                }
+                            }
+                            if (strokeAlpha > 0f && strokeWidth > 0f) {
+                                int rgb = stroke & 0x00FFFFFF;
+                                if (rgb != 0x00FFFFFF && rgb != 0x000000) {
+                                    hasOriginalColors = true;
+                                } else if (singleTemplateRgb == -1) {
+                                    singleTemplateRgb = rgb;
+                                } else if (singleTemplateRgb != rgb) {
+                                    hasOriginalColors = true;
+                                }
+                            }
+                            groups.peek().children.add(new Shape(path, fill, fillAlpha, stroke, strokeAlpha,
+                                    strokeWidth, cap, join, miter));
                             paths++;
                         }
                     }
@@ -185,7 +214,7 @@ public final class RingerVectorXml {
                 }
             }
             if (root == null || paths == 0) throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_incomplete_vector));
-            RingerVectorXml result = new RingerVectorXml(root, width, height, alpha, xml);
+            RingerVectorXml result = new RingerVectorXml(root, width, height, alpha, xml, hasOriginalColors);
             CACHE.put(cacheKey, result);
             return result;
         } catch (XmlPullParserException | IOException error) {
@@ -249,15 +278,15 @@ public final class RingerVectorXml {
     }
 
     private interface Node {
-        void draw(Canvas canvas, Paint paint, float alpha);
+        void draw(Canvas canvas, Paint paint, float alpha, boolean preserveColors);
         Path outline();
     }
     private record Group(Matrix matrix, List<Node> children) implements Node {
         Group(Matrix matrix) { this(matrix, new ArrayList<>()); }
-        public void draw(Canvas canvas, Paint paint, float alpha) {
+        public void draw(Canvas canvas, Paint paint, float alpha, boolean preserveColors) {
             int save = canvas.save();
             canvas.concat(matrix);
-            for (Node node : children) node.draw(canvas, paint, alpha);
+            for (Node node : children) node.draw(canvas, paint, alpha, preserveColors);
             canvas.restoreToCount(save);
         }
         public Path outline() {
@@ -278,14 +307,15 @@ public final class RingerVectorXml {
         }
     }
     private record Clip(Path path) implements Node {
-        public void draw(Canvas canvas, Paint paint, float alpha) { canvas.clipPath(path); }
+        public void draw(Canvas canvas, Paint paint, float alpha, boolean preserveColors) { canvas.clipPath(path); }
         public Path outline() { return new Path(path); }
     }
-    private record Shape(Path path, float fill, float stroke, float strokeWidth,
+    private record Shape(Path path, int fillColor, float fill, int strokeColor, float stroke, float strokeWidth,
                          Paint.Cap cap, Paint.Join join, float miter) implements Node {
-        public void draw(Canvas canvas, Paint paint, float alpha) {
+        public void draw(Canvas canvas, Paint paint, float alpha, boolean preserveColors) {
             if (fill > 0) {
                 paint.setStyle(Paint.Style.FILL);
+                if (preserveColors) paint.setColor(fillColor);
                 paint.setAlpha(Math.round(255 * alpha * fill));
                 canvas.drawPath(path, paint);
             }
@@ -295,6 +325,7 @@ public final class RingerVectorXml {
                 paint.setStrokeCap(cap);
                 paint.setStrokeJoin(join);
                 paint.setStrokeMiter(miter);
+                if (preserveColors) paint.setColor(strokeColor);
                 paint.setAlpha(Math.round(255 * alpha * stroke));
                 canvas.drawPath(path, paint);
             }
@@ -355,6 +386,8 @@ public final class RingerVectorXml {
 
     public boolean supportsRawDrawing() { return root != null; }
 
+    public boolean hasOriginalColors() { return hasOriginalColors; }
+
     public void drawRaw(Canvas canvas, Paint paint, int color) {
         drawRaw(canvas, paint, color, null);
     }
@@ -365,12 +398,48 @@ public final class RingerVectorXml {
         paint.setColor(color);
         int save = canvas.save();
         canvas.clipRect(0, 0, width, height);
-        root.draw(canvas, paint, alpha * Color.alpha(color) / 255f);
+        root.draw(canvas, paint, alpha * Color.alpha(color) / 255f, false);
         canvas.restoreToCount(save);
         paint.setColorFilter(null);
     }
 
+    public void drawOriginalColors(Canvas canvas, Paint paint, float alphaMultiplier) {
+        if (root == null) return;
+        float clampedAlpha = Math.max(0f, Math.min(1f, alphaMultiplier));
+        paint.setColorFilter(null);
+        int save = canvas.save();
+        canvas.clipRect(0, 0, width, height);
+        root.draw(canvas, paint, alpha * clampedAlpha, true);
+        canvas.restoreToCount(save);
+    }
+
+    public void drawCutout(Canvas canvas, Paint paint, float expandWidth) {
+        if (root == null || expandWidth <= 0f) return;
+        if (outlinePath == null) outlinePath = root.outline();
+        if (outlinePath.isEmpty()) return;
+        Xfermode prevXfermode = paint.getXfermode();
+        paint.setColorFilter(null);
+        paint.setXfermode(CLEAR_XFERMODE);
+        paint.setColor(Color.BLACK);
+        paint.setAlpha(255);
+        int save = canvas.save();
+        canvas.clipRect(0, 0, width, height);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.drawPath(outlinePath, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(expandWidth * 2f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        canvas.drawPath(outlinePath, paint);
+        canvas.restoreToCount(save);
+        paint.setXfermode(prevXfermode);
+    }
+
     public Drawable newDrawable(Context context) {
+        return newDrawable(context, false);
+    }
+
+    public Drawable newDrawable(Context context, boolean preserveOriginalColors) {
         if (root == null) {
             try {
                 XmlPullParser parser = Xml.newPullParser();
@@ -392,7 +461,7 @@ public final class RingerVectorXml {
                 throw new IllegalArgumentException(I18n.get(R.string.ed_xml_err_system_parse, error.getMessage()), error);
             }
         }
-        return new VectorIcon(IconMetrics.resolveSignalBoxHeight(context, 1f), iconDrawingBounds());
+        return new VectorIcon(IconMetrics.resolveSignalBoxHeight(context, 1f), iconDrawingBounds(), preserveOriginalColors);
     }
 
     private static String resolveResourceIds(String xml, Context context) throws XmlPullParserException, IOException {
@@ -489,6 +558,7 @@ public final class RingerVectorXml {
     final class VectorIcon extends Drawable {
         private final int size;
         private final RectF drawingBounds;
+        private final boolean preserveOriginalColors;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final IconMetrics.VisualCanvas sourceVisual = new IconMetrics.VisualCanvas();
         private final IconMetrics.VisualCanvas targetVisual = new IconMetrics.VisualCanvas();
@@ -496,10 +566,11 @@ public final class RingerVectorXml {
         private ColorFilter filter;
         private ColorStateList tint = ColorStateList.valueOf(Color.WHITE);
         private PorterDuff.Mode tintMode = PorterDuff.Mode.SRC_IN;
-        VectorIcon(int size, RectF drawingBounds) {
+        VectorIcon(int size, RectF drawingBounds, boolean preserveOriginalColors) {
             this.size = size;
             this.drawingBounds = drawingBounds == null
                     ? new RectF(0, 0, 1, 1) : new RectF(drawingBounds);
+            this.preserveOriginalColors = preserveOriginalColors;
         }
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
@@ -517,9 +588,14 @@ public final class RingerVectorXml {
             IconMetrics.resolveCenteredVisualCanvas(bounds,
                     sourcePath.width() / pathHeight, targetVisual);
             if (targetVisual.isEmpty()) return;
-            paint.setColor(Color.WHITE);
-            paint.setColorFilter(filter != null ? filter : new PorterDuffColorFilter(
-                    tint.getColorForState(getState(), tint.getDefaultColor()), tintMode));
+            boolean useOriginalColors = preserveOriginalColors;
+            if (useOriginalColors) {
+                paint.setColorFilter(filter);
+            } else {
+                paint.setColor(Color.WHITE);
+                paint.setColorFilter(filter != null ? filter : new PorterDuffColorFilter(
+                        tint.getColorForState(getState(), tint.getDefaultColor()), tintMode));
+            }
             float scale = targetVisual.rect.height() / pathHeight;
             int save = canvas.save();
             canvas.translate(targetVisual.rect.left - sourcePath.left * scale,
@@ -528,7 +604,7 @@ public final class RingerVectorXml {
             canvas.translate(sourceVisual.rect.left, sourceVisual.rect.top);
             canvas.scale(sourceVisual.rect.width() / width, sourceVisual.rect.height() / height);
             canvas.clipRect(0, 0, width, height);
-            root.draw(canvas, paint, alpha * drawableAlpha / 255f);
+            root.draw(canvas, paint, alpha * drawableAlpha / 255f, useOriginalColors);
             canvas.restoreToCount(save);
         }
         @Override public void setAlpha(int value) { drawableAlpha = value; invalidateSelf(); }

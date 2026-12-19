@@ -1093,6 +1093,8 @@
     <string name="ed_bat_edit_pack_title">Edit Battery Icon Pack</string>
     <string name="ed_bat_field_alpha">Opacity 0–1</string>
     <string name="ed_bat_field_alpha_cd">Number opacity 0–1</string>
+    <string name="ed_bat_field_bolt_cutout">Bolt Cutout Width</string>
+    <string name="ed_bat_field_bolt_cutout_cd">Bolt transparent cutout width around charging icon</string>
     <string name="ed_bat_field_offset_x">Horizontal Offset</string>
     <string name="ed_bat_field_offset_x_cd">Number horizontal offset</string>
     <string name="ed_bat_field_offset_y">Vertical Offset</string>
@@ -1105,6 +1107,12 @@
     <string name="ed_bat_text_color_mode">Number Color</string>
     <string name="ed_bat_text_color_contrast">Contrast with icon (for filled battery)</string>
     <string name="ed_bat_text_color_tint">Match icon tint (for ring / transparent center)</string>
+    <string name="ed_bat_charging_color_mode">Charging Bolt Color</string>
+    <string name="ed_bat_quick_charging_color_mode">Fast Charge Bolt Color</string>
+    <string name="ed_bat_bolt_color_auto">Default (green for monochrome, keep XML for color)</string>
+    <string name="ed_bat_bolt_color_original">Keep XML original color (incl. pure white/black)</string>
+    <string name="ed_bat_bolt_color_tint">Match status bar tint (black/white)</string>
+    <string name="ed_bat_hide_text_when_charging">Hide number while charging</string>
     <string name="ed_bat_layer_background">Empty Background</string>
     <string name="ed_bat_layer_card_cd">%s layer, tap to edit</string>
     <string name="ed_bat_layer_card_cd_clearable">%s layer, tap to edit, long-press to clear</string>
@@ -1123,6 +1131,8 @@
     <string name="ed_bat_lib_err_version">Unsupported battery icon library version</string>
     <string name="ed_bat_new_pack_title">New Battery Icon Pack</string>
     <string name="ed_bat_online_title">Online Battery Icons</string>
+    <string name="ed_bat_pack_err_bolt_color_mode">Unrecognized bolt color mode. Please select a valid mode.</string>
+    <string name="ed_bat_pack_err_bolt_cutout">Bolt cutout width cannot be less than 0.</string>
     <string name="ed_bat_pack_err_fill_direction">Unrecognized fill direction. Please select a valid fill direction.</string>
     <string name="ed_bat_pack_err_fill_empty">The fill layer has no visible shapes. Check that it contains paths within the viewport.</string>
     <string name="ed_bat_pack_err_json">Invalid icon pack JSON: %s</string>
@@ -1223,6 +1233,7 @@
     <string name="ed_circle_bat_power_save">Power Save</string>
     <string name="ed_code_needs_fix">Code needs fixing</string>
     <string name="ed_collapse_preview">Collapse preview</string>
+    <string name="ed_color_alpha">A</string>
     <string name="ed_color_blue">B</string>
     <string name="ed_color_channel_cd">%s channel</string>
     <string name="ed_color_dialog_msg">Enter a hex value or drag the R, G, B sliders. Supports 6-digit hex colors.</string>
@@ -1507,6 +1518,8 @@
     <string name="ed_vec_attr_vp_height">Viewport Height</string>
     <string name="ed_vec_attr_vp_width">Viewport Width</string>
     <string name="ed_vec_attr_width">Width</string>
+    <string name="ed_vec_bolt_color_tip">Default mode tints monochrome white/black to charging green or status bar color. To keep pure white or pure black, set bolt color mode to "Keep XML original color".</string>
+    <string name="ed_vec_bolt_color_tip_original">Keep XML original color mode: all colors (including pure white, pure black, and multi-color paths) are rendered as-is.</string>
     <string name="ed_vec_color_err">Please enter a valid color, e.g. #FFFFFFFF</string>
     <string name="ed_vec_color_hint">Color, e.g. #FFFFFFFF</string>
     <string name="ed_vec_default_clip_name">Clip Path</string>
@@ -2571,11 +2584,15 @@
     <string name="ed_json_cmt_bat_text_alpha">Optional; percentage text opacity, number from 0 to 1, default 1</string>
     <string name="ed_json_cmt_bat_text_offset_x">Optional; percentage text horizontal offset relative to fill center, default 0</string>
     <string name="ed_json_cmt_bat_text_offset_y">Optional; percentage text vertical offset relative to fill center, default 0</string>
+    <string name="ed_json_cmt_bat_hide_text_charging">Optional; hide battery percentage text while charging or plugged in (for centered bolt styles), default false</string>
     <string name="ed_json_cmt_bat_shell_xml">Required; battery shell Android VectorDrawable XML (defines the shared viewport size)</string>
     <string name="ed_json_cmt_bat_fill_xml">Required; battery fill Android VectorDrawable XML (viewport must match shellXml)</string>
     <string name="ed_json_cmt_bat_bg_xml">Optional; battery background Android VectorDrawable XML (same viewport as shellXml), leave empty to omit</string>
     <string name="ed_json_cmt_bat_charging_xml">Optional; charging bolt Android VectorDrawable XML (same viewport as shellXml), leave empty to omit</string>
     <string name="ed_json_cmt_bat_quick_charging_xml">Optional; fast charging bolt Android VectorDrawable XML (same viewport as shellXml), leave empty to reuse chargingXml</string>
+    <string name="ed_json_cmt_bat_charging_color_mode">Optional; charging bolt color mode: auto (default: charging green for monochrome, XML colors for colored) | original (always keep XML colors incl. pure white/black) | tint (match status bar tint)</string>
+    <string name="ed_json_cmt_bat_quick_charging_color_mode">Optional; fast charging bolt color mode: auto | original | tint (defaults to chargingColorMode when quickChargingXml is empty, otherwise auto)</string>
+    <string name="ed_json_cmt_bat_bolt_cutout">Optional; transparent cutout width around the charging/fast-charging bolt in viewport units, number &gt;= 0, default 0</string>
     <string name="ed_json_cmt_sig_version">Required; format version, use 1</string>
     <string name="ed_json_cmt_sig_mode">Optional; icon mode: bars (4 individual bar layers, default) | levels (5 full level icons 0-4)</string>
     <string name="ed_json_cmt_sig_inactive_alpha">Optional; inactive bar opacity in bars mode, number from 0 to 1, default 0.3</string>

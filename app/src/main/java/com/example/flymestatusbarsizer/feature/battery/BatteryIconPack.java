@@ -12,12 +12,25 @@ import org.json.JSONObject;
 public final class BatteryIconPack {
     public enum Direction { LEFT_TO_RIGHT, RIGHT_TO_LEFT, BOTTOM_TO_TOP, TOP_TO_BOTTOM, CLOCKWISE, COUNTERCLOCKWISE }
     public enum TextColorMode { CONTRAST, TINT }
+    public enum BoltColorMode {
+        AUTO("auto"),
+        ORIGINAL("original"),
+        TINT("tint");
+
+        public final String wire;
+
+        BoltColorMode(String wire) {
+            this.wire = wire;
+        }
+    }
 
     public final String name, json;
-    public final float width, height, textSize, textOutline, textAlpha, textOffsetX, textOffsetY;
+    public final float width, height, textSize, textOutline, textAlpha, textOffsetX, textOffsetY, boltCutout;
+    public final boolean hideTextWhenCharging;
     public final RectF visualBounds, bodyBounds, fillBounds;
     public final Direction direction;
     public final TextColorMode textColorMode;
+    public final BoltColorMode chargingColorMode, quickChargingColorMode;
     public final RingerVectorXml shell, fill, background, charging, quickCharging;
 
     private BatteryIconPack(JSONObject object) throws JSONException {
@@ -102,13 +115,22 @@ public final class BatteryIconPack {
                             + " (textColorMode=\"" + textColorModeRaw
                             + "\", allowed: contrast | tint)");
         };
+        chargingColorMode = parseBoltColorMode(object, "chargingColorMode", BoltColorMode.AUTO);
+        quickChargingColorMode = parseBoltColorMode(object, "quickChargingColorMode",
+                quick == null ? chargingColorMode : BoltColorMode.AUTO);
         textSize = positive(object, "textSize");
         textOutline = (float) object.optDouble("textOutline", 0);
         textAlpha = (float) object.optDouble("textAlpha", 1);
+        boltCutout = (float) object.optDouble("boltCutout", 0);
+        hideTextWhenCharging = object.optBoolean("hideTextWhenCharging", false);
         if (!Float.isFinite(textOutline) || textOutline < 0
-                || !Float.isFinite(textAlpha) || textAlpha < 0 || textAlpha > 1) {
+                || !Float.isFinite(textAlpha) || textAlpha < 0 || textAlpha > 1
+                || !Float.isFinite(boltCutout) || boltCutout < 0) {
             if (!Float.isFinite(textOutline) || textOutline < 0) {
                 throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_text_outline));
+            }
+            if (!Float.isFinite(boltCutout) || boltCutout < 0) {
+                throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_bolt_cutout));
             }
             throw new IllegalArgumentException(I18n.get(R.string.ed_bat_pack_err_text_alpha));
         }
@@ -119,9 +141,27 @@ public final class BatteryIconPack {
         object.remove("textBounds");
         json = object.put("version", 2)
                 .put("textColorMode", textColorMode == TextColorMode.TINT ? "tint" : "contrast")
+                .put("chargingColorMode", chargingColorMode.wire)
+                .put("quickChargingColorMode", quickChargingColorMode.wire)
+                .put("boltCutout", boltCutout)
+                .put("hideTextWhenCharging", hideTextWhenCharging)
                 .put("textOffsetX", textOffsetX)
                 .put("textOffsetY", textOffsetY)
                 .toString();
+    }
+
+    private static BoltColorMode parseBoltColorMode(JSONObject object, String key, BoltColorMode fallback) {
+        if (!object.has(key)) return fallback;
+        String raw = object.optString(key, "").trim();
+        if (raw.isEmpty()) return fallback;
+        return switch (raw) {
+            case "auto" -> BoltColorMode.AUTO;
+            case "original" -> BoltColorMode.ORIGINAL;
+            case "tint" -> BoltColorMode.TINT;
+            default -> throw new IllegalArgumentException(
+                    I18n.get(R.string.ed_bat_pack_err_bolt_color_mode)
+                            + " (" + key + "=\"" + raw + "\", allowed: auto | original | tint)");
+        };
     }
 
     public RectF layoutBounds(boolean showBolt) {

@@ -23,6 +23,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -36,8 +37,11 @@ import com.example.flymestatusbarsizer.util.I18n;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class VectorDrawableEditor {
+    public enum ColorPreviewMode { TINT, AUTO_ORIGINAL, FORCE_ORIGINAL }
+
     @FunctionalInterface
     public interface SaveHandler {
         void save(String xml, RingerVectorXml vector, Runnable onSaved);
@@ -58,6 +62,7 @@ public final class VectorDrawableEditor {
     private Runnable onCopyAiPrompt;
     private Drawable previewDrawable;
     private boolean darkPreview;
+    private ColorPreviewMode colorPreviewMode = ColorPreviewMode.TINT;
     private int previewSize = 96;
     private final Runnable previewRunnable = () -> refreshPreview(previewSource);
 
@@ -66,6 +71,12 @@ public final class VectorDrawableEditor {
     }
 
     public void show(String xml, String title, SaveHandler onSave, Runnable onCopyAiPrompt) {
+        show(xml, title, ColorPreviewMode.TINT, onSave, onCopyAiPrompt);
+    }
+
+    public void show(String xml, String title, ColorPreviewMode colorPreviewMode,
+            SaveHandler onSave, Runnable onCopyAiPrompt) {
+        this.colorPreviewMode = colorPreviewMode == null ? ColorPreviewMode.TINT : colorPreviewMode;
         initialXml = xml;
         editorTitle = title;
         this.onSave = onSave;
@@ -384,16 +395,172 @@ public final class VectorDrawableEditor {
     }
 
     private void showColorDialog(VectorDrawableDocument.Node node, AttributeSpec spec, TextView swatch) {
+        LinearLayout container = column();
+        container.setPadding(activity.dp(20), activity.dp(8), activity.dp(20), 0);
+
+        TextView previewBar = text(activity, "", 14);
+        previewBar.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(-1, activity.dp(44));
+        previewLp.bottomMargin = activity.dp(10);
+        container.addView(previewBar, previewLp);
+
         EditText input = input(I18n.get(R.string.ed_vec_color_hint), false);
-        input.setText(node.get(spec.name()));
+        String initialValue = node.get(spec.name());
+        input.setText(initialValue);
+        container.addView(input, new LinearLayout.LayoutParams(-1, -2));
+
+        SeekBar[] channels = new SeekBar[4];
+        TextView[] valueLabels = new TextView[4];
+        String[] channelLabels = {
+                I18n.get(R.string.ed_color_red),
+                I18n.get(R.string.ed_color_green),
+                I18n.get(R.string.ed_color_blue),
+                I18n.get(R.string.ed_color_alpha)
+        };
+        for (int i = 0; i < channels.length; i++) {
+            LinearLayout row = new LinearLayout(activity);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = text(activity, channelLabels[i], 14);
+            row.addView(label, new LinearLayout.LayoutParams(activity.dp(32), -2));
+            SeekBar slider = new SeekBar(activity);
+            activity.styleSeekBar(slider);
+            slider.setMax(255);
+            slider.setContentDescription(I18n.get(R.string.ed_color_channel_cd, channelLabels[i]));
+            row.addView(slider, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView valueLabel = text(activity, "255", 12);
+            valueLabel.setGravity(Gravity.END);
+            valueLabel.setTextColor(activity.subtextColor());
+            row.addView(valueLabel, new LinearLayout.LayoutParams(activity.dp(36), -2));
+            container.addView(row, new LinearLayout.LayoutParams(-1, activity.dp(40)));
+            channels[i] = slider;
+            valueLabels[i] = valueLabel;
+        }
+
+        int[] presets = {
+                0xFFFFFFFF, 0xFF00CD55, 0xFFFF9500, 0xFFFFD60A,
+                0xFF0A84FF, 0xFFFF3B30, 0xFFAF52DE
+        };
+        LinearLayout presetRow = new LinearLayout(activity);
+        presetRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams presetRowLp = new LinearLayout.LayoutParams(-1, -2);
+        presetRowLp.topMargin = activity.dp(8);
+        container.addView(presetRow, presetRowLp);
+
+        if (colorPreviewMode != ColorPreviewMode.TINT) {
+            TextView tip = text(activity, I18n.get(colorPreviewMode == ColorPreviewMode.FORCE_ORIGINAL
+                    ? R.string.ed_vec_bolt_color_tip_original
+                    : R.string.ed_vec_bolt_color_tip), 12);
+            tip.setTextColor(activity.subtextColor());
+            LinearLayout.LayoutParams tipLp = new LinearLayout.LayoutParams(-1, -2);
+            tipLp.topMargin = activity.dp(8);
+            container.addView(tip, tipLp);
+        }
+
+        boolean[] syncing = {false};
+        Runnable syncFromSliders = () -> {
+            int color = Color.argb(
+                    channels[3].getProgress(),
+                    channels[0].getProgress(),
+                    channels[1].getProgress(),
+                    channels[2].getProgress());
+            for (int i = 0; i < channels.length; i++) {
+                valueLabels[i].setText(String.valueOf(channels[i].getProgress()));
+            }
+            String formatted = formatArgbHex(color);
+            updateColorPreviewBar(previewBar, color, formatted);
+            syncing[0] = true;
+            input.setText(formatted);
+            input.setSelection(formatted.length());
+            input.setError(null);
+            syncing[0] = false;
+        };
+        java.util.function.IntConsumer applyColorToUi = color -> {
+            syncing[0] = true;
+            channels[0].setProgress(Color.red(color));
+            channels[1].setProgress(Color.green(color));
+            channels[2].setProgress(Color.blue(color));
+            channels[3].setProgress(Color.alpha(color));
+            for (int i = 0; i < channels.length; i++) {
+                valueLabels[i].setText(String.valueOf(channels[i].getProgress()));
+            }
+            String formatted = formatArgbHex(color);
+            updateColorPreviewBar(previewBar, color, formatted);
+            input.setText(formatted);
+            input.setSelection(formatted.length());
+            input.setError(null);
+            syncing[0] = false;
+        };
+
+        for (int preset : presets) {
+            View chip = new View(activity);
+            chip.setBackground(activity.outlinedRect(preset | 0xFF000000, activity.strokeColor(), 1, 14));
+            chip.setContentDescription(formatArgbHex(preset));
+            activity.setTapClickListener(chip, v -> applyColorToUi.accept(preset));
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(0, activity.dp(28), 1);
+            chipLp.setMargins(activity.dp(3), 0, activity.dp(3), 0);
+            presetRow.addView(chip, chipLp);
+        }
+
+        int initialColor;
+        try {
+            initialColor = parseXmlColor(initialValue);
+        } catch (IllegalArgumentException ignored) {
+            initialColor = Color.WHITE;
+        }
+        syncing[0] = true;
+        channels[0].setProgress(Color.red(initialColor));
+        channels[1].setProgress(Color.green(initialColor));
+        channels[2].setProgress(Color.blue(initialColor));
+        channels[3].setProgress(Color.alpha(initialColor));
+        for (int i = 0; i < channels.length; i++) {
+            valueLabels[i].setText(String.valueOf(channels[i].getProgress()));
+        }
+        updateColorPreviewBar(previewBar, initialColor, formatArgbHex(initialColor));
+        syncing[0] = false;
+
+        SeekBar.OnSeekBarChangeListener sliderListener = new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                if (!syncing[0]) syncFromSliders.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        };
+        for (SeekBar slider : channels) slider.setOnSeekBarChangeListener(sliderListener);
+
+        input.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) {
+                if (syncing[0]) return;
+                try {
+                    int parsed = parseXmlColor(s.toString());
+                    syncing[0] = true;
+                    channels[0].setProgress(Color.red(parsed));
+                    channels[1].setProgress(Color.green(parsed));
+                    channels[2].setProgress(Color.blue(parsed));
+                    channels[3].setProgress(Color.alpha(parsed));
+                    for (int i = 0; i < channels.length; i++) {
+                        valueLabels[i].setText(String.valueOf(channels[i].getProgress()));
+                    }
+                    updateColorPreviewBar(previewBar, parsed, formatArgbHex(parsed));
+                    input.setError(null);
+                    syncing[0] = false;
+                } catch (IllegalArgumentException ignored) {
+                    // Wait until user finishes typing a valid hex color.
+                }
+            }
+        });
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.addView(container);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(spec.label())
-                .setView(input).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
+                .setView(scroll).setNegativeButton(I18n.get(R.string.core_action_cancel), null)
                 .setPositiveButton(I18n.get(R.string.core_action_apply), null).create();
         showAlert(dialog);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
                 String color = input.getText().toString().trim();
-                Color.parseColor(color);
+                parseXmlColor(color);
                 node.set(spec.name(), color);
                 updateColorSwatch(swatch, color);
                 dialog.dismiss();
@@ -416,10 +583,13 @@ public final class VectorDrawableEditor {
             String xml = xmlSource == null ? document.toXml() : xmlSource.getText().toString();
             RingerVectorXml vector = RingerVectorXml.parse(xml, activity);
             if (previewDrawable instanceof Animatable animation) animation.stop();
-            previewDrawable = vector.newDrawable(activity);
+            boolean showOriginal = colorPreviewMode == ColorPreviewMode.FORCE_ORIGINAL
+                    || (colorPreviewMode == ColorPreviewMode.AUTO_ORIGINAL && vector.hasOriginalColors());
+            previewDrawable = vector.newDrawable(activity, showOriginal);
             preview.setImageDrawable(previewDrawable);
             if (previewDrawable instanceof Animatable animation) animation.start();
-            preview.setImageTintList(ColorStateList.valueOf(darkPreview ? Color.WHITE : Color.BLACK));
+            preview.setImageTintList(showOriginal ? null
+                    : ColorStateList.valueOf(darkPreview ? Color.WHITE : Color.BLACK));
             preview.getLayoutParams().width = activity.dp(previewSize);
             preview.getLayoutParams().height = activity.dp(previewSize);
             preview.requestLayout();
@@ -489,13 +659,40 @@ public final class VectorDrawableEditor {
 
     private void updateColorSwatch(TextView view, String value) {
         try {
-            int color = Color.parseColor(value);
+            int color = parseXmlColor(value);
             view.setBackground(activity.outlinedRect(color | 0xFF000000, activity.strokeColor(), 1, 8));
             view.setTextColor(Color.luminance(color | 0xFF000000) > .5f ? Color.BLACK : Color.WHITE);
             view.setText(value);
         } catch (IllegalArgumentException error) {
             view.setText(value);
         }
+    }
+
+    private void updateColorPreviewBar(TextView view, int color, String formatted) {
+        int opaque = color | 0xFF000000;
+        view.setBackground(activity.outlinedRect(opaque, activity.strokeColor(), 1, 10));
+        view.setTextColor(Color.luminance(opaque) > .5f ? Color.BLACK : Color.WHITE);
+        int alphaPct = Math.round(Color.alpha(color) * 100f / 255f);
+        view.setText(formatted + "  (" + alphaPct + "%)");
+    }
+
+    private static int parseXmlColor(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (!value.matches("#[0-9a-fA-F]{3,8}")) {
+            throw new IllegalArgumentException("Invalid color");
+        }
+        if (value.length() == 4 || value.length() == 5) {
+            StringBuilder expanded = new StringBuilder("#");
+            for (int i = 1; i < value.length(); i++) {
+                expanded.append(value.charAt(i)).append(value.charAt(i));
+            }
+            value = expanded.toString();
+        }
+        return Color.parseColor(value);
+    }
+
+    private static String formatArgbHex(int color) {
+        return String.format(Locale.US, "#%08X", color);
     }
 
     private Spinner spinner(String[] values) {

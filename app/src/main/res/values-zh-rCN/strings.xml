@@ -1093,6 +1093,8 @@
     <string name="ed_bat_edit_pack_title">编辑电池图标包</string>
     <string name="ed_bat_field_alpha">透明度 0–1</string>
     <string name="ed_bat_field_alpha_cd">数字透明度 0–1</string>
+    <string name="ed_bat_field_bolt_cutout">闪电透明抠空宽度</string>
+    <string name="ed_bat_field_bolt_cutout_cd">充电/快充闪电外围透明抠空宽度</string>
     <string name="ed_bat_field_offset_x">水平偏移</string>
     <string name="ed_bat_field_offset_x_cd">数字水平偏移</string>
     <string name="ed_bat_field_offset_y">垂直偏移</string>
@@ -1105,6 +1107,12 @@
     <string name="ed_bat_text_color_mode">数字颜色</string>
     <string name="ed_bat_text_color_contrast">与图标反色（适合实心电池）</string>
     <string name="ed_bat_text_color_tint">与图标同色（适合环形/透明底）</string>
+    <string name="ed_bat_charging_color_mode">充电闪电颜色</string>
+    <string name="ed_bat_quick_charging_color_mode">快充闪电颜色</string>
+    <string name="ed_bat_bolt_color_auto">默认（单色充电绿 / 彩色保留原色）</string>
+    <string name="ed_bat_bolt_color_original">保留 XML 原色（纯白/纯黑也保留）</string>
+    <string name="ed_bat_bolt_color_tint">跟随状态栏配色（黑/白）</string>
+    <string name="ed_bat_hide_text_when_charging">充电时隐藏数字</string>
     <string name="ed_bat_layer_background">空电量背景</string>
     <string name="ed_bat_layer_card_cd">%s图层，点击编辑</string>
     <string name="ed_bat_layer_card_cd_clearable">%s图层，点击编辑，长按可清空</string>
@@ -1123,6 +1131,8 @@
     <string name="ed_bat_lib_err_version">不支持的电池图标库版本</string>
     <string name="ed_bat_new_pack_title">新建电池图标包</string>
     <string name="ed_bat_online_title">在线电池图标</string>
+    <string name="ed_bat_pack_err_bolt_color_mode">无法识别此闪电颜色模式，请重新选择有效的颜色模式。</string>
+    <string name="ed_bat_pack_err_bolt_cutout">闪电透明抠空宽度不能小于 0。</string>
     <string name="ed_bat_pack_err_fill_direction">电量填充方向无法识别，请重新选择填充方向。</string>
     <string name="ed_bat_pack_err_fill_empty">电芯图层没有可见图形。请检查是否包含路径，并确认图形位于画布范围内。</string>
     <string name="ed_bat_pack_err_json">图标包 JSON 格式错误：%s</string>
@@ -1223,6 +1233,7 @@
     <string name="ed_circle_bat_power_save">省电模式</string>
     <string name="ed_code_needs_fix">代码需要修改</string>
     <string name="ed_collapse_preview">收起预览</string>
+    <string name="ed_color_alpha">透</string>
     <string name="ed_color_blue">蓝</string>
     <string name="ed_color_channel_cd">%s色分量</string>
     <string name="ed_color_dialog_msg">输入色值或拖动红、绿、蓝滑块。支持六位十六进制颜色。</string>
@@ -1507,6 +1518,8 @@
     <string name="ed_vec_attr_vp_height">坐标高度</string>
     <string name="ed_vec_attr_vp_width">坐标宽度</string>
     <string name="ed_vec_attr_width">显示宽度</string>
+    <string name="ed_vec_bolt_color_tip">当前为默认模式：纯白或纯黑单色将沿用充电绿/状态栏配色。如需保留纯白或纯黑，请先将闪电颜色模式设为「保留 XML 原色」。</string>
+    <string name="ed_vec_bolt_color_tip_original">当前为保留 XML 原色模式：所有颜色（包括纯白、纯黑及多色路径）都会按 XML 原样显示。</string>
     <string name="ed_vec_color_err">请输入合法颜色，例如 #FFFFFFFF</string>
     <string name="ed_vec_color_hint">颜色，例如 #FFFFFFFF</string>
     <string name="ed_vec_default_clip_name">裁剪区域</string>
@@ -2571,11 +2584,15 @@
     <string name="ed_json_cmt_bat_text_alpha">可选，文字不透明度，0 到 1 之间的数值，默认 1</string>
     <string name="ed_json_cmt_bat_text_offset_x">可选，文字相对填充中心的水平偏移量，默认 0</string>
     <string name="ed_json_cmt_bat_text_offset_y">可选，文字相对填充中心的垂直偏移量，默认 0</string>
+    <string name="ed_json_cmt_bat_hide_text_charging">可选，插电/充电/快充时是否自动隐藏电池内百分比数字（适合居中闪电样式），默认 false</string>
     <string name="ed_json_cmt_bat_shell_xml">必填，电池外壳 Android VectorDrawable XML（决定整个图标包的 viewport 尺寸）</string>
     <string name="ed_json_cmt_bat_fill_xml">必填，电量填充图层 VectorDrawable XML（viewport 须与 shellXml 一致）</string>
     <string name="ed_json_cmt_bat_bg_xml">可选，电池背景图层 VectorDrawable XML（viewport 须与 shellXml 一致），留空表示不使用</string>
     <string name="ed_json_cmt_bat_charging_xml">可选，充电闪电图层 VectorDrawable XML（viewport 须与 shellXml 一致），留空表示不使用</string>
     <string name="ed_json_cmt_bat_quick_charging_xml">可选，快充闪电图层 VectorDrawable XML（viewport 须与 shellXml 一致），留空时复用 chargingXml</string>
+    <string name="ed_json_cmt_bat_charging_color_mode">可选，充电闪电颜色模式：auto（默认，单色纯白/纯黑按充电绿或状态栏着色，其他颜色或多色保留原色）| original（始终保留 XML 原色，含纯白/纯黑）| tint（跟随状态栏黑白配色）</string>
+    <string name="ed_json_cmt_bat_quick_charging_color_mode">可选，快充闪电颜色模式：auto | original | tint（当 quickChargingXml 留空且未填本项时继承 chargingColorMode，否则默认 auto）</string>
+    <string name="ed_json_cmt_bat_bolt_cutout">可选，充电/快充闪电外围的透明抠空描边宽度（基于画布 viewport 单位），须为大于等于 0 的数值，默认 0</string>
     <string name="ed_json_cmt_sig_version">必填，格式版本号，固定填 1</string>
     <string name="ed_json_cmt_sig_mode">可选，信号绘制模式，可选：bars（分格模式，默认）| levels（逐级整图模式，0~4 格）</string>
     <string name="ed_json_cmt_sig_inactive_alpha">可选，bars 模式下未激活信号格的不透明度，0 到 1 之间的数值，默认 0.3</string>

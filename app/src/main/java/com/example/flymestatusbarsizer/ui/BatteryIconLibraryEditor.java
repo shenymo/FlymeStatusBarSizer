@@ -59,6 +59,9 @@ public final class BatteryIconLibraryEditor {
     private static final String[] TEXT_COLOR_MODES = {
             "contrast", "tint"
     };
+    private static final String[] BOLT_COLOR_MODES = {
+            "auto", "original", "tint"
+    };
     private final MainActivity activity;
     private final Runnable onChanged;
     private BatteryIconLibrary library;
@@ -401,6 +404,18 @@ public final class BatteryIconLibraryEditor {
             if (TEXT_COLOR_MODES[i].equals(currentTextColorMode)) textColorMode.setSelection(i);
         }
         typography.addView(textColorMode, new LinearLayout.LayoutParams(-1, activity.dp(48)));
+        LinearLayout hideTextRow = new LinearLayout(activity);
+        hideTextRow.setGravity(Gravity.CENTER_VERTICAL);
+        hideTextRow.setPadding(0, activity.dp(6), 0, 0);
+        TextView hideTextLabel = text(I18n.get(R.string.ed_bat_hide_text_when_charging), 13);
+        hideTextRow.addView(hideTextLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        Switch hideTextWhenCharging = new Switch(activity);
+        activity.styleSwitch(hideTextWhenCharging);
+        hideTextWhenCharging.setMinHeight(activity.dp(44));
+        hideTextWhenCharging.setContentDescription(I18n.get(R.string.ed_bat_hide_text_when_charging));
+        hideTextWhenCharging.setChecked(source.optBoolean("hideTextWhenCharging", false));
+        hideTextRow.addView(hideTextWhenCharging, new LinearLayout.LayoutParams(-2, -2));
+        typography.addView(hideTextRow, new LinearLayout.LayoutParams(-1, -2));
         TextView directionLabel = text(I18n.get(R.string.ed_bat_fill_direction), 13);
         directionLabel.setPadding(0, activity.dp(8), 0, 0);
         basic.addView(directionLabel);
@@ -431,12 +446,76 @@ public final class BatteryIconLibraryEditor {
         for (String key : XML_KEYS) layerXml.put(key, source.optString(key, ""));
         RingerVectorXml[] layerVectors = {template.shell, template.fill, template.background,
                 template.charging, template.quickCharging};
+        String[] boltColorLabels = {
+                I18n.get(R.string.ed_bat_bolt_color_auto),
+                I18n.get(R.string.ed_bat_bolt_color_original),
+                I18n.get(R.string.ed_bat_bolt_color_tint)
+        };
+        TextView chargingColorModeLabel = text(I18n.get(R.string.ed_bat_charging_color_mode), 13);
+        chargingColorModeLabel.setPadding(0, activity.dp(4), 0, 0);
+        xmlSection.addView(chargingColorModeLabel);
+        Spinner chargingColorMode = spinner(boltColorLabels);
+        chargingColorMode.setContentDescription(I18n.get(R.string.ed_bat_charging_color_mode));
+        String currentChargingColorMode = source.optString("chargingColorMode", "auto");
+        for (int i = 0; i < BOLT_COLOR_MODES.length; i++) {
+            if (BOLT_COLOR_MODES[i].equals(currentChargingColorMode)) chargingColorMode.setSelection(i);
+        }
+        xmlSection.addView(chargingColorMode, new LinearLayout.LayoutParams(-1, activity.dp(48)));
+        TextView quickChargingColorModeLabel = text(I18n.get(R.string.ed_bat_quick_charging_color_mode), 13);
+        quickChargingColorModeLabel.setPadding(0, activity.dp(4), 0, 0);
+        xmlSection.addView(quickChargingColorModeLabel);
+        Spinner quickChargingColorMode = spinner(boltColorLabels);
+        quickChargingColorMode.setContentDescription(I18n.get(R.string.ed_bat_quick_charging_color_mode));
+        String currentQuickChargingColorMode = source.optString("quickChargingColorMode",
+                layerXml.get("quickChargingXml").isBlank() ? currentChargingColorMode : "auto");
+        for (int i = 0; i < BOLT_COLOR_MODES.length; i++) {
+            if (BOLT_COLOR_MODES[i].equals(currentQuickChargingColorMode)) quickChargingColorMode.setSelection(i);
+        }
+        xmlSection.addView(quickChargingColorMode, new LinearLayout.LayoutParams(-1, activity.dp(48)));
+        LinearLayout cutoutRow = column();
+        cutoutRow.setPadding(0, activity.dp(8), 0, 0);
+        TextView cutoutLabel = text(I18n.get(R.string.ed_bat_field_bolt_cutout), 11);
+        cutoutLabel.setTextColor(activity.subtextColor());
+        cutoutLabel.setTypeface(null, Typeface.BOLD);
+        cutoutRow.addView(cutoutLabel);
+        EditText cutoutField = input(I18n.get(R.string.ed_bat_field_bolt_cutout), false);
+        cutoutField.setContentDescription(I18n.get(R.string.ed_bat_field_bolt_cutout_cd));
+        cutoutField.setMinHeight(activity.dp(48));
+        cutoutField.setText(source.optString("boltCutout", "0"));
+        cutoutField.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        cutoutField.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        cutoutField.setSelectAllOnFocus(true);
+        fields.put("boltCutout", cutoutField);
+        SeekBar cutoutSlider = new SeekBar(activity);
+        activity.styleSeekBar(cutoutSlider);
+        cutoutSlider.setContentDescription(I18n.get(R.string.ed_bat_field_bolt_cutout_cd));
+        int currentCutout = Math.round((float) source.optDouble("boltCutout", 0) * 10f);
+        cutoutSlider.setMin(0);
+        cutoutSlider.setMax(Math.max(Math.round(template.height / 3f * 10f), Math.max(10, currentCutout)));
+        cutoutSlider.setProgress(Math.max(0, currentCutout));
+        cutoutSlider.setKeyProgressIncrement(1);
+        styleSliders.put("boltCutout", cutoutSlider);
+        cutoutRow.addView(new SliderValueView(activity, cutoutSlider, cutoutField, 10f),
+                new LinearLayout.LayoutParams(-1, activity.dp(88)));
+        xmlSection.addView(cutoutRow, new LinearLayout.LayoutParams(-1, -2));
         TextView error = text("", 13);
         error.setTextColor(0xFFD32F2F);
         error.setVisibility(View.GONE);
         content.addView(error);
+        LayerPreviewView[] layerPreviews = new LayerPreviewView[XML_KEYS.length];
+        Runnable syncLayerColorModes = () -> {
+            if (layerPreviews[3] != null) {
+                layerPreviews[3].colorMode = toPreviewMode(chargingColorMode.getSelectedItemPosition());
+                layerPreviews[3].invalidate();
+            }
+            if (layerPreviews[4] != null) {
+                layerPreviews[4].colorMode = toPreviewMode(quickChargingColorMode.getSelectedItemPosition());
+                layerPreviews[4].invalidate();
+            }
+        };
         Consumer<Boolean> refreshPreview = showErrors -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, showErrors);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode,
+                    chargingColorMode, quickChargingColorMode, hideTextWhenCharging, id, error, showErrors);
             if (pack == null) return;
             for (Map.Entry<String, SeekBar> control : styleSliders.entrySet()) {
                 float value = switch (control.getKey()) {
@@ -444,6 +523,7 @@ public final class BatteryIconLibraryEditor {
                     case "textOffsetY" -> pack.textOffsetY;
                     case "textSize" -> pack.textSize;
                     case "textOutline" -> pack.textOutline;
+                    case "boltCutout" -> pack.boltCutout;
                     default -> pack.textAlpha;
                 };
                 int progress = Math.round(value * (control.getKey().equals("textAlpha") ? 100f : 10f));
@@ -458,6 +538,7 @@ public final class BatteryIconLibraryEditor {
             dark.invalidate();
         };
         for (int index = 0; index < XML_KEYS.length; index++) {
+            int layerIndex = index;
             String key = XML_KEYS[index];
             String layerName = layerNames[index];
             LinearLayout card = column();
@@ -466,7 +547,11 @@ public final class BatteryIconLibraryEditor {
             card.setContentDescription(index >= 2
                     ? I18n.get(R.string.ed_bat_layer_card_cd_clearable, layerName)
                     : I18n.get(R.string.ed_bat_layer_card_cd, layerName));
-            LayerPreviewView preview = new LayerPreviewView(activity);
+            LayerPreviewView preview = new LayerPreviewView(activity, layerIndex == 3
+                    ? toPreviewMode(chargingColorMode.getSelectedItemPosition())
+                    : layerIndex == 4 ? toPreviewMode(quickChargingColorMode.getSelectedItemPosition())
+                    : VectorDrawableEditor.ColorPreviewMode.TINT);
+            layerPreviews[layerIndex] = preview;
             preview.vector = layerXml.get(key).isBlank() ? null : layerVectors[index];
             preview.message = preview.vector == null ? I18n.get(R.string.ed_not_set) : null;
             card.addView(preview, new LinearLayout.LayoutParams(-1, activity.dp(72)));
@@ -478,17 +563,24 @@ public final class BatteryIconLibraryEditor {
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, -2, 1);
             cardParams.setMargins(activity.dp(2), 0, activity.dp(2), 0);
             layers.addView(card, cardParams);
-            activity.setTapClickListener(card, v -> new VectorDrawableEditor(activity).show(
-                    layerXml.get(key), I18n.get(R.string.ed_bat_layer_title, layerName),
-                    (xml, vector, onSaved) -> {
-                        layerXml.put(key, xml);
-                        preview.vector = vector;
-                        preview.message = null;
-                        preview.invalidate();
-                        onSaved.run();
-                        refreshPreview.accept(true);
-                        activity.showToast(I18n.get(R.string.ed_bat_layer_updated));
-                    }, null));
+            activity.setTapClickListener(card, v -> {
+                VectorDrawableEditor.ColorPreviewMode editorMode = layerIndex == 3
+                        ? toPreviewMode(chargingColorMode.getSelectedItemPosition())
+                        : layerIndex == 4 ? toPreviewMode(quickChargingColorMode.getSelectedItemPosition())
+                        : VectorDrawableEditor.ColorPreviewMode.TINT;
+                new VectorDrawableEditor(activity).show(
+                        layerXml.get(key), I18n.get(R.string.ed_bat_layer_title, layerName),
+                        editorMode,
+                        (xml, vector, onSaved) -> {
+                            layerXml.put(key, xml);
+                            preview.vector = vector;
+                            preview.message = null;
+                            preview.invalidate();
+                            onSaved.run();
+                            refreshPreview.accept(true);
+                            activity.showToast(I18n.get(R.string.ed_bat_layer_updated));
+                        }, null);
+            });
             if (index >= 2) {
                 card.setTooltipText(I18n.get(R.string.ed_bat_layer_long_clear_tip));
                 card.setOnLongClickListener(v -> {
@@ -532,12 +624,19 @@ public final class BatteryIconLibraryEditor {
         }
         AdapterView.OnItemSelectedListener previewSelectListener = new AdapterView.OnItemSelectedListener() {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long itemId) {
+                syncLayerColorModes.run();
                 refreshPreview.accept(false);
             }
             public void onNothingSelected(AdapterView<?> parent) { }
         };
         direction.setOnItemSelectedListener(previewSelectListener);
         textColorMode.setOnItemSelectedListener(previewSelectListener);
+        chargingColorMode.setOnItemSelectedListener(previewSelectListener);
+        quickChargingColorMode.setOnItemSelectedListener(previewSelectListener);
+        hideTextWhenCharging.setOnCheckedChangeListener((button, checked) -> {
+            activity.performTapHaptic(button);
+            refreshPreview.accept(false);
+        });
         addButton(previewTools, I18n.get(R.string.ed_update_preview), () -> refreshPreview.accept(true));
         TextView updatePreview = (TextView) previewTools.getChildAt(1);
         updatePreview.setMinHeight(0);
@@ -548,7 +647,8 @@ public final class BatteryIconLibraryEditor {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         TextView copyJson = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.ed_sig_export_json), false, () -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, true);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode,
+                    chargingColorMode, quickChargingColorMode, hideTextWhenCharging, id, error, true);
             if (pack != null) {
                 IconPackLibraryUi.copyJsonToClipboard(activity, "battery_icon_pack", pack.json);
             }
@@ -557,7 +657,8 @@ public final class BatteryIconLibraryEditor {
         copyLp.setMarginStart(activity.dp(6));
         header.addView(copyJson, copyLp);
         TextView save = IconPackLibraryUi.headerPillButton(activity, I18n.get(R.string.core_action_save), true, () -> {
-            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode, id, error, true);
+            BatteryIconPack pack = readForm(fields, layerXml, direction, textColorMode,
+                    chargingColorMode, quickChargingColorMode, hideTextWhenCharging, id, error, true);
             if (pack == null) return;
             ArrayList<Entry> entries = new ArrayList<>(library.entries);
             entries.removeIf(entry -> entry.id().equals(id));
@@ -586,12 +687,23 @@ public final class BatteryIconLibraryEditor {
         return section;
     }
 
+    private static VectorDrawableEditor.ColorPreviewMode toPreviewMode(int selectedPosition) {
+        if (selectedPosition == 1) return VectorDrawableEditor.ColorPreviewMode.FORCE_ORIGINAL;
+        if (selectedPosition == 2) return VectorDrawableEditor.ColorPreviewMode.TINT;
+        return VectorDrawableEditor.ColorPreviewMode.AUTO_ORIGINAL;
+    }
+
     private BatteryIconPack readForm(Map<String, EditText> fields, Map<String, String> layerXml,
-            Spinner direction, Spinner textColorMode, String id, TextView error, boolean showErrors) {
+            Spinner direction, Spinner textColorMode, Spinner chargingColorMode,
+            Spinner quickChargingColorMode, Switch hideTextWhenCharging, String id,
+            TextView error, boolean showErrors) {
         try {
             JSONObject object = new JSONObject().put("version", 2)
                     .put("fillDirection", DIRECTIONS[direction.getSelectedItemPosition()])
-                    .put("textColorMode", TEXT_COLOR_MODES[textColorMode.getSelectedItemPosition()]);
+                    .put("textColorMode", TEXT_COLOR_MODES[textColorMode.getSelectedItemPosition()])
+                    .put("chargingColorMode", BOLT_COLOR_MODES[chargingColorMode.getSelectedItemPosition()])
+                    .put("quickChargingColorMode", BOLT_COLOR_MODES[quickChargingColorMode.getSelectedItemPosition()])
+                    .put("hideTextWhenCharging", hideTextWhenCharging.isChecked());
             for (Map.Entry<String, EditText> field : fields.entrySet()) {
                 String key = field.getKey(), value = field.getValue().getText().toString().trim();
                 if (key.equals("name")) object.put(key, value);
@@ -779,11 +891,13 @@ public final class BatteryIconLibraryEditor {
 
     private static final class LayerPreviewView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private VectorDrawableEditor.ColorPreviewMode colorMode;
         private RingerVectorXml vector;
         private String message;
 
-        LayerPreviewView(Context context) {
+        LayerPreviewView(Context context, VectorDrawableEditor.ColorPreviewMode colorMode) {
             super(context);
+            this.colorMode = colorMode;
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -802,7 +916,14 @@ public final class BatteryIconLibraryEditor {
                     canvas.translate((getWidth() - vector.getViewportWidth() * scale) / 2f,
                             i * half + (half - vector.getViewportHeight() * scale) / 2f);
                     canvas.scale(scale, scale);
-                    vector.drawRaw(canvas, paint, tint);
+                    boolean showOriginal = colorMode == VectorDrawableEditor.ColorPreviewMode.FORCE_ORIGINAL
+                            || (colorMode == VectorDrawableEditor.ColorPreviewMode.AUTO_ORIGINAL
+                            && vector.hasOriginalColors());
+                    if (showOriginal) {
+                        vector.drawOriginalColors(canvas, paint, 1f);
+                    } else {
+                        vector.drawRaw(canvas, paint, tint);
+                    }
                     canvas.restoreToCount(saved);
                 } else if (message != null) {
                     paint.setColor(tint);
