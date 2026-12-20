@@ -467,6 +467,8 @@ public final class ModuleConfig {
             SettingsStore.DEFAULT_LAUNCHER_STACK_LEFT_RELEASE_ALPHA_THRESHOLD_PERCENT;
     public boolean launcherPageIndicatorSwipeEnabled =
             SettingsStore.DEFAULT_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED;
+    public boolean launcherAppCloseAnyIconEnabled =
+            SettingsStore.DEFAULT_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED;
     public boolean launcherAicyEntryEnabled = SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_ENABLED;
     public String launcherAicyEntryText = SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_TEXT;
     public String launcherAicyEntryTarget = SettingsStore.DEFAULT_LAUNCHER_AICY_ENTRY_TARGET;
@@ -1576,6 +1578,10 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED,
                     SettingsStore.DEFAULT_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED);
+            config.launcherAppCloseAnyIconEnabled = SettingsStore.readBoolean(
+                    prefs,
+                    SettingsStore.KEY_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED,
+                    SettingsStore.DEFAULT_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED);
             config.launcherAicyEntryEnabled = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_LAUNCHER_AICY_ENTRY_ENABLED,
@@ -1846,6 +1852,7 @@ public final class ModuleConfig {
         launcherIosStackRecentsClearAllButtonEnabled = startup.launcherIosStackRecentsClearAllButtonEnabled;
         launcherStackCurrentAppCentered = startup.launcherStackCurrentAppCentered;
         launcherPageIndicatorSwipeEnabled = startup.launcherPageIndicatorSwipeEnabled;
+        launcherAppCloseAnyIconEnabled = startup.launcherAppCloseAnyIconEnabled;
         launcherAicyEntryEnabled = startup.launcherAicyEntryEnabled;
         notificationSystemBlurOnlyEnabled = startup.notificationSystemBlurOnlyEnabled;
         notificationTextFollowStatusBarEnabled = startup.notificationTextFollowStatusBarEnabled;

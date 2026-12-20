@@ -862,6 +862,10 @@
     <string name="card_sys_pager_desc">Drag left or right on the bottom page indicator to quickly switch home screen pages.</string>
     <string name="card_sys_pager_swipe_title">Swipe Page Indicator to Switch Pages</string>
     <string name="card_sys_pager_swipe_desc">Supports crossing multiple pages in one drag; still swipeable when the search bar is shown (tapping still opens search). Restart Launcher after changing.</string>
+    <string name="card_sys_app_close_icon_title">Return-to-Home Icon Animation</string>
+    <string name="card_sys_app_close_icon_desc">Animate apps back to their home screen icon even when opened from notifications, search, or other apps.</string>
+    <string name="card_sys_app_close_icon_enable_title">Always Return to Home Icon</string>
+    <string name="card_sys_app_close_icon_enable_desc">Searches all desktop pages and folders on swipe-up, edge-back, and Home key return, auto-switching pages on release while preserving widget and assistant-page animations. Restart Launcher after enabling.</string>
     <string name="card_sys_aicy_title">Home Screen Aicy Entry</string>
     <string name="card_sys_aicy_desc">Show an Aicy entry at the page indicator area with customizable label and launch target.</string>
     <string name="card_sys_aicy_enable_title">Show Aicy Entry</string>

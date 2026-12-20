@@ -1064,6 +1064,12 @@ public final class SettingsCardFactory {
                 I18n.get(R.string.card_sys_pager_swipe_desc),
                 SettingsStore.KEY_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED);
+        content = addSection(root, I18n.get(R.string.card_sys_app_close_icon_title),
+                I18n.get(R.string.card_sys_app_close_icon_desc));
+        activity.addSwitchRow(content, I18n.get(R.string.card_sys_app_close_icon_enable_title),
+                I18n.get(R.string.card_sys_app_close_icon_enable_desc),
+                SettingsStore.KEY_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED,
+                SettingsStore.DEFAULT_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED);
         content = addSection(root, I18n.get(R.string.card_sys_aicy_title), I18n.get(R.string.card_sys_aicy_desc));
         activity.addSwitchRow(content, I18n.get(R.string.card_sys_aicy_enable_title),
                 I18n.get(R.string.card_sys_aicy_enable_desc),

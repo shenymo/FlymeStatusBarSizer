@@ -37,6 +37,8 @@ public final class LauncherAppearanceHooks {
         });
         installIf("pageIndicatorSwipe", config, c -> c.launcherPageIndicatorSwipeEnabled,
                 () -> LauncherPageIndicatorHooks.install(module, loader));
+        installIf("appCloseAnyIcon", config, c -> c.launcherAppCloseAnyIconEnabled,
+                () -> LauncherAppCloseIconHooks.install(module, loader));
     }
 
     private static void hookFolderBackgroundColor(FlymeStatusBarSizer module, ClassLoader loader) {

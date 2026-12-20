@@ -862,6 +862,10 @@
     <string name="card_sys_pager_desc">在底部分页指示器区域左右拖动，快速切换桌面页面。</string>
     <string name="card_sys_pager_swipe_title">滑动分页指示器切换页面</string>
     <string name="card_sys_pager_swipe_desc">支持一次拖动跨越多页；显示搜索入口时仍可滑动，点击仍打开搜索。修改后需重启系统桌面。</string>
+    <string name="card_sys_app_close_icon_title">返回桌面图标归位</string>
+    <string name="card_sys_app_close_icon_desc">从通知栏、搜索或其他应用跳转打开应用后，返回桌面也自动寻找桌面图标并播放归位动画。</string>
+    <string name="card_sys_app_close_icon_enable_title">任意来源返回均归位到桌面图标</string>
+    <string name="card_sys_app_close_icon_enable_desc">支持上滑、侧滑返回和按 Home 键回桌面，跨页图标会在松手回桌面时自动切页并支持文件夹归位；小部件与负一屏保持原逻辑。开启后需重启系统桌面。</string>
     <string name="card_sys_aicy_title">桌面 Aicy 入口</string>
     <string name="card_sys_aicy_desc">在桌面分页指示器位置显示 Aicy 入口，并可自定义入口文字和点击后打开的内容。</string>
     <string name="card_sys_aicy_enable_title">显示 Aicy 入口</string>
