@@ -20,7 +20,7 @@ public final class TimeNetworkPageController {
     }
 
     private static LinearLayout createWifiSharePasswordCard(MainActivity activity) {
-        LinearLayout card = activity.card(activity.surfaceSoftColor(), 20);
+        LinearLayout card = activity.buildFlatCard();
         activity.addSwitchRow(
                 card,
                 I18n.get(R.string.core_time_wifi_share_password_title),

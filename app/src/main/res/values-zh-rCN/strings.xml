@@ -765,6 +765,8 @@
     <string name="card_one_handed_action_system">系统单手缩放</string>
     <string name="card_one_handed_card_title">底部下滑模式</string>
     <string name="card_one_handed_card_desc">从屏幕底部下滑触发所选功能；此处设置与侧边手势分别保存。</string>
+    <string name="card_workspace_shortcuts_section_title">工作台与贴边快捷入口</string>
+    <string name="card_workspace_shortcuts_section_desc">集中管理工作台控制中心磁贴、工作台链接和贴边链接。</string>
     <string name="card_workspace_link_title">工作台链接</string>
     <string name="card_workspace_tile_title">工作台控制中心磁贴</string>
     <string name="card_workspace_tile_desc">开启后，在控制中心编辑页添加「多应用工作台」。</string>
@@ -776,6 +778,8 @@
     <string name="card_workbench_toolbar_height_title">顶部工具栏高度</string>
     <string name="card_workbench_default_sidebar_title">进入时展开侧边小窗</string>
     <string name="card_workbench_default_sidebar_desc">进入工作台时显示 3 个侧边小窗；关闭后从收起状态开始。</string>
+    <string name="card_share_resolver_section_title">分享与打开方式</string>
+    <string name="card_share_resolver_section_desc">按内容类型隐藏和排序系统分享面板与打开方式弹窗中的候选目标。</string>
     <string name="card_share_manage_title">管理分享面板</string>
     <string name="card_share_card_title">分享面板</string>
     <string name="card_share_card_desc">可按内容类型隐藏和排序分享目标。切换开关后重启分享进程，启用了系统框架范围时需重启手机。</string>
@@ -858,6 +862,8 @@
     <string name="card_sys_notif_bg_dark_desc">设置夜间通知背景颜色，格式为 #AARRGGBB。</string>
     <string name="card_sys_notif_text_follow_title">通知文字跟随状态栏</string>
     <string name="card_sys_notif_text_follow_desc">通知文字使用当前状态栏图标颜色，仅在模糊通知背景开启时生效。</string>
+    <string name="card_sys_launcher_enhancements_title">桌面外观与交互</string>
+    <string name="card_sys_launcher_enhancements_desc">集中管理桌面分页指示器滑动、返回桌面图标归位和文件夹背景颜色。</string>
     <string name="card_sys_pager_title">桌面分页切换</string>
     <string name="card_sys_pager_desc">在底部分页指示器区域左右拖动，快速切换桌面页面。</string>
     <string name="card_sys_pager_swipe_title">滑动分页指示器切换页面</string>

@@ -18,13 +18,13 @@ public final class SystemAppearancePageController {
     }
 
     public static void bind(MainActivity activity, LinearLayout root) {
-        LinearLayout camera = new LinearLayout(activity);
-        camera.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout camera = activity.buildFlatCard();
+        camera.setTag(R.id.feature_search_category,
+                I18n.get(R.string.core_appearance_camera_cutout_section));
         activity.addSwitchRow(camera, I18n.get(R.string.core_appearance_hide_idle_cutout_title),
                 I18n.get(R.string.core_appearance_hide_idle_cutout_summary),
                 SettingsStore.KEY_HIDE_IDLE_CAMERA_CUTOUT, SettingsStore.DEFAULT_HIDE_IDLE_CAMERA_CUTOUT);
-        root.addView(activity.buildSectionCard(I18n.get(R.string.core_appearance_camera_cutout_section), "", camera),
-                PageViewUtils.matchWrap());
+        root.addView(camera, PageViewUtils.matchWrap());
         LinearLayout tint = new LinearLayout(activity);
         tint.setOrientation(LinearLayout.VERTICAL);
         activity.addSwitchRow(tint, I18n.get(R.string.core_appearance_tint_enabled_title),

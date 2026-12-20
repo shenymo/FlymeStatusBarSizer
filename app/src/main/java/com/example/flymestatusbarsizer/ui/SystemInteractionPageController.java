@@ -14,27 +14,18 @@ public final class SystemInteractionPageController {
     public static void bind(MainActivity activity, LinearLayout root) {
         root.addView(activity.createMBackActionSettingsCard(), PageViewUtils.matchWrap());
         root.addView(activity.createSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
-        LinearLayout otherGestures = new LinearLayout(activity);
-        otherGestures.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(otherGestures, I18n.get(R.string.core_interaction_double_tap_lock_title), null,
+        LinearLayout doubleTapLock = activity.buildFlatCard();
+        doubleTapLock.setTag(R.id.feature_search_category,
+                I18n.get(R.string.core_interaction_other_gestures_section));
+        activity.addSwitchRow(doubleTapLock, I18n.get(R.string.core_interaction_double_tap_lock_title), null,
                 SettingsStore.KEY_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED,
                 SettingsStore.DEFAULT_STATUS_BAR_DOUBLE_TAP_LOCK_ENABLED);
-        root.addView(activity.buildSectionCard(I18n.get(R.string.core_interaction_other_gestures_section), null,
-                otherGestures),
-                PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(doubleTapLock, PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createOneHandedModeSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
-        root.addView(activity.createWorkspaceLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
-        LinearLayout workspaceTile = activity.card(activity.surfaceSoftColor(), 20);
-        workspaceTile.setPadding(activity.dp(16), 0, activity.dp(16), 0);
-        activity.addSwitchRow(workspaceTile, I18n.get(R.string.card_workspace_tile_title),
-                I18n.get(R.string.card_workspace_tile_desc),
-                SettingsStore.KEY_WORKSPACE_TILE_ENABLED, SettingsStore.DEFAULT_WORKSPACE_TILE_ENABLED);
-        root.addView(workspaceTile, PageViewUtils.matchWrapWithTop(activity, 8));
-        root.addView(activity.createWeltWindowLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(activity.createWorkspaceShortcutsSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createWindowModeSideGestureSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createCarLinkSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
-        root.addView(activity.createShareTargetsSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
-        root.addView(activity.createResolverTargetsSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
+        root.addView(activity.createShareResolverSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createMBackNavigationSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createImeToolbarSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));
         root.addView(activity.createImeVerificationCodeSettingsCard(), PageViewUtils.matchWrapWithTop(activity, 8));

@@ -1852,9 +1852,27 @@ public class MainActivity extends AppCompatActivity {
         return addSwitchRow(root, titleText, subtitleText, key, defaultValue, extraListener, true);
     }
 
+    public MaterialSwitch addSwitchRow(LinearLayout root, String titleText, String subtitleText,
+            boolean checked, CompoundButton.OnCheckedChangeListener onToggle) {
+        return buildSwitchRow(root, titleText, subtitleText, checked, onToggle, true);
+    }
+
     private MaterialSwitch addSwitchRow(LinearLayout root, String titleText, String subtitleText,
             String key, boolean defaultValue, CompoundButton.OnCheckedChangeListener extraListener,
             boolean showSubtitle) {
+        return buildSwitchRow(root, titleText, subtitleText,
+                SettingsStore.readBoolean(prefs, key, defaultValue),
+                (buttonView, isChecked) -> {
+                    putBooleanSetting(key, isChecked);
+                    if (extraListener != null) {
+                        extraListener.onCheckedChanged(buttonView, isChecked);
+                    }
+                },
+                showSubtitle);
+    }
+
+    private MaterialSwitch buildSwitchRow(LinearLayout root, String titleText, String subtitleText,
+            boolean checked, CompoundButton.OnCheckedChangeListener onToggle, boolean showSubtitle) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1880,14 +1898,13 @@ public class MainActivity extends AppCompatActivity {
 
         MaterialSwitch toggle = new MaterialSwitch(this);
         styleSwitch(toggle);
-        toggle.setChecked(SettingsStore.readBoolean(prefs, key, defaultValue));
+        toggle.setChecked(checked);
         toggle.setOnCheckedChangeListener((CompoundButton buttonView, boolean isChecked) -> {
             if (buttonView.isPressed()) {
                 performTapHaptic(buttonView);
             }
-            putBooleanSetting(key, isChecked);
-            if (extraListener != null) {
-                extraListener.onCheckedChanged(buttonView, isChecked);
+            if (onToggle != null) {
+                onToggle.onCheckedChanged(buttonView, isChecked);
             }
         });
 
@@ -3931,6 +3948,12 @@ public class MainActivity extends AppCompatActivity {
         return card;
     }
 
+    public LinearLayout buildFlatCard() {
+        LinearLayout card = card(colorSurfaceSoft, 20);
+        card.setPadding(dp(16), dp(4), dp(16), dp(4));
+        return card;
+    }
+
     public TextView chip(String text, int backgroundColor, int textColor) {
         return settingsUiFactory.chip(text, backgroundColor, textColor);
     }
@@ -4106,20 +4129,12 @@ public class MainActivity extends AppCompatActivity {
         return settingsCardFactory.createOneHandedModeSettingsCard();
     }
 
-    public View createWorkspaceLinkSettingsCard() {
-        return settingsCardFactory.createWorkspaceLinkSettingsCard();
+    public View createWorkspaceShortcutsSettingsCard() {
+        return settingsCardFactory.createWorkspaceShortcutsSettingsCard();
     }
 
-    public View createWeltWindowLinkSettingsCard() {
-        return settingsCardFactory.createWeltWindowLinkSettingsCard();
-    }
-
-    public View createShareTargetsSettingsCard() {
-        return settingsCardFactory.createShareTargetsSettingsCard();
-    }
-
-    public View createResolverTargetsSettingsCard() {
-        return settingsCardFactory.createResolverTargetsSettingsCard();
+    public View createShareResolverSettingsCard() {
+        return settingsCardFactory.createShareResolverSettingsCard();
     }
 
     public View createCarLinkSettingsCard() {

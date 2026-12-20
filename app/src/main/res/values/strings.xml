@@ -765,6 +765,8 @@
     <string name="card_one_handed_action_system">System One-Handed Mode</string>
     <string name="card_one_handed_card_title">Bottom Swipe-Down Mode</string>
     <string name="card_one_handed_card_desc">Swipe down at the bottom edge to trigger the selected feature. Saved separately from side gestures.</string>
+    <string name="card_workspace_shortcuts_section_title">Workspace &amp; Docked Shortcuts</string>
+    <string name="card_workspace_shortcuts_section_desc">Manage the Workspace Quick Settings tile, Workspace Intent URL, and Docked Floating Window Intent URL.</string>
     <string name="card_workspace_link_title">Workspace Intent URL</string>
     <string name="card_workspace_tile_title">Workspace Quick Settings Tile</string>
     <string name="card_workspace_tile_desc">Add Multi-App Workspace from the Quick Settings editor.</string>
@@ -776,6 +778,8 @@
     <string name="card_workbench_toolbar_height_title">Top Toolbar Height</string>
     <string name="card_workbench_default_sidebar_title">Expand Side Floating Windows on Entry</string>
     <string name="card_workbench_default_sidebar_desc">Show 3 side Floating Windows when entering the workspace; when off, starts collapsed.</string>
+    <string name="card_share_resolver_section_title">Share Sheet &amp; Open With</string>
+    <string name="card_share_resolver_section_desc">Customize candidate targets in the system Share Sheet and Open With dialogs by content type.</string>
     <string name="card_share_manage_title">Manage Share Sheet</string>
     <string name="card_share_card_title">Share Sheet</string>
     <string name="card_share_card_desc">Hide and reorder share targets by content type. Restart the share process after toggling, or reboot if System Framework scope is enabled.</string>
@@ -858,6 +862,8 @@
     <string name="card_sys_notif_bg_dark_desc">Set notification background color for dark mode in #AARRGGBB format.</string>
     <string name="card_sys_notif_text_follow_title">Notification Text Follows Status Bar</string>
     <string name="card_sys_notif_text_follow_desc">Match notification text to the current status bar icon color. Effective only with blurred notification background.</string>
+    <string name="card_sys_launcher_enhancements_title">Home Screen Appearance &amp; Interaction</string>
+    <string name="card_sys_launcher_enhancements_desc">Manage home screen page indicator scrubbing, return-to-home icon animation, and folder background color.</string>
     <string name="card_sys_pager_title">Home Screen Page Scrubbing</string>
     <string name="card_sys_pager_desc">Drag left or right on the bottom page indicator to quickly switch home screen pages.</string>
     <string name="card_sys_pager_swipe_title">Swipe Page Indicator to Switch Pages</string>

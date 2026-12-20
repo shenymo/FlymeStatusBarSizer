@@ -24,9 +24,12 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import android.widget.TextView;
 
@@ -417,14 +420,90 @@ public final class SettingsCardFactory {
     }
 
     public View createSideGestureSettingsCard() {
-        LinearLayout page = new LinearLayout(activity);
-        page.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(page, I18n.get(R.string.card_side_gesture_entry_title),
-                null, I18n.get(R.string.card_action_settings),
-                () -> activity.openPage(MainActivity.Page.SIDE_GESTURE_SETTINGS));
-        return activity.buildSectionCard(I18n.get(R.string.card_side_gesture_card_title), null,
-                page, false, SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED,
+        MaterialCardView card = new MaterialCardView(activity);
+        card.setCardElevation(0f);
+        card.setStrokeWidth(0);
+        card.setCardBackgroundColor(activity.surfaceSoftColor());
+        card.setRadius(activity.dp(20));
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(activity.dp(64));
+        row.setPadding(activity.dp(16), activity.dp(10), activity.dp(16), activity.dp(10));
+
+        String titleText = I18n.get(R.string.card_side_gesture_card_title);
+        String entryText = I18n.get(R.string.card_side_gesture_entry_title);
+
+        LinearLayout entryArea = new LinearLayout(activity);
+        entryArea.setOrientation(LinearLayout.HORIZONTAL);
+        entryArea.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout textCol = new LinearLayout(activity);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView title = new TextView(activity);
+        title.setText(titleText);
+        title.setTextColor(activity.textColor());
+        title.setTextSize(16);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        textCol.addView(title, PageViewUtils.matchWrap());
+
+        TextView subtitle = new TextView(activity);
+        subtitle.setText(entryText);
+        subtitle.setTextColor(activity.subtextColor());
+        subtitle.setTextSize(12);
+        textCol.addView(subtitle, activity.matchWrapWithTop(2));
+
+        entryArea.addView(textCol, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView chevron = new ImageView(activity);
+        chevron.setImageResource(R.drawable.ic_settings_chevron);
+        chevron.setColorFilter(activity.subtextColor());
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams chevronLp = new LinearLayout.LayoutParams(
+                activity.dp(18), activity.dp(18));
+        chevronLp.leftMargin = activity.dp(8);
+        chevronLp.rightMargin = activity.dp(10);
+        entryArea.addView(chevron, chevronLp);
+
+        activity.setTapClickListener(entryArea,
+                v -> activity.openPage(MainActivity.Page.SIDE_GESTURE_SETTINGS));
+        row.addView(entryArea, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        View divider = new View(activity);
+        divider.setBackgroundColor(activity.surfaceStrongColor());
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
+                activity.dp(1), activity.dp(24));
+        dividerLp.rightMargin = activity.dp(12);
+        row.addView(divider, dividerLp);
+
+        boolean enabled = SettingsStore.readBoolean(activity.prefs(),
+                SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED,
                 SettingsStore.DEFAULT_ASSISTANT_GESTURE_ENABLED);
+        MaterialSwitch toggle = new MaterialSwitch(activity);
+        activity.styleSwitch(toggle);
+        toggle.setChecked(enabled);
+        toggle.setContentDescription(titleText);
+        entryArea.setEnabled(enabled);
+        entryArea.setAlpha(enabled ? 1f : 0.45f);
+        toggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (buttonView.isPressed()) {
+                activity.performTapHaptic(buttonView);
+            }
+            activity.putBooleanSetting(SettingsStore.KEY_ASSISTANT_GESTURE_ENABLED, isChecked);
+            entryArea.setEnabled(isChecked);
+            entryArea.setAlpha(isChecked ? 1f : 0.45f);
+        });
+        row.addView(toggle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        card.addView(row, PageViewUtils.matchWrap());
+        activity.addSearchItem(card, titleText, entryText);
+        return card;
     }
 
     public View createSideBackArrowSettingsPage() {
@@ -743,25 +822,35 @@ public final class SettingsCardFactory {
                 SettingsStore.DEFAULT_ONE_HANDED_MODE_ENABLED);
     }
 
-    public View createWorkspaceLinkSettingsCard() {
-        return createDeepLinkSettingsCard(
+    public View createWorkspaceShortcutsSettingsCard() {
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        activity.addSwitchRow(content, I18n.get(R.string.card_workspace_tile_title),
+                I18n.get(R.string.card_workspace_tile_desc),
+                SettingsStore.KEY_WORKSPACE_TILE_ENABLED,
+                SettingsStore.DEFAULT_WORKSPACE_TILE_ENABLED);
+        activity.addDivider(content);
+        addDeepLinkGroup(content,
                 I18n.get(R.string.card_workspace_link_title), null, OneStepWorkspaceProtocol.URI,
                 SettingsStore.KEY_WORKSPACE_LINK_ENABLED,
                 SettingsStore.DEFAULT_WORKSPACE_LINK_ENABLED);
-    }
-
-    public View createWeltWindowLinkSettingsCard() {
-        return createDeepLinkSettingsCard(
-                I18n.get(R.string.card_welt_link_title), I18n.get(R.string.card_welt_link_desc), ImeWeltWindowProtocol.URI,
+        activity.addDivider(content);
+        addDeepLinkGroup(content,
+                I18n.get(R.string.card_welt_link_title), I18n.get(R.string.card_welt_link_desc),
+                ImeWeltWindowProtocol.URI,
                 SettingsStore.KEY_WELT_WINDOW_LINK_ENABLED,
                 SettingsStore.DEFAULT_WELT_WINDOW_LINK_ENABLED);
+        return activity.buildSectionCard(
+                I18n.get(R.string.card_workspace_shortcuts_section_title),
+                I18n.get(R.string.card_workspace_shortcuts_section_desc),
+                content);
     }
 
-    private View createDeepLinkSettingsCard(String title, String subtitle, String uri,
+    private void addDeepLinkGroup(LinearLayout parent, String title, String subtitle, String uri,
             String switchKey, boolean defaultValue) {
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, uri, null, I18n.get(R.string.card_deep_link_copy_btn), () -> {
+        LinearLayout actionWrap = new LinearLayout(activity);
+        actionWrap.setOrientation(LinearLayout.VERTICAL);
+        activity.addActionButtonRow(actionWrap, uri, null, I18n.get(R.string.card_deep_link_copy_btn), () -> {
             ClipboardManager clipboard = (ClipboardManager)
                     activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard == null) {
@@ -771,8 +860,16 @@ public final class SettingsCardFactory {
             clipboard.setPrimaryClip(ClipData.newPlainText(title, uri));
             activity.showToast(I18n.get(R.string.card_deep_link_copied, title));
         });
-        return activity.buildSectionCard(title, subtitle, content, false,
-                switchKey, defaultValue);
+        MaterialSwitch toggle = activity.addSwitchRow(parent, title, subtitle, switchKey, defaultValue,
+                (buttonView, isChecked) -> {
+                    activity.setEnabledRecursively(actionWrap, isChecked);
+                    actionWrap.setAlpha(isChecked ? 1f : 0.45f);
+                });
+        activity.setEnabledRecursively(actionWrap, toggle.isChecked());
+        actionWrap.setAlpha(toggle.isChecked() ? 1f : 0.45f);
+        LinearLayout.LayoutParams lp = PageViewUtils.matchWrap();
+        lp.leftMargin = activity.dp(12);
+        parent.addView(actionWrap, lp);
     }
 
     private void updateOneHandedWorkbenchVisibility(LinearLayout options, int action) {
@@ -807,28 +904,57 @@ public final class SettingsCardFactory {
         return options;
     }
 
-    public View createShareTargetsSettingsCard() {
+    public View createShareResolverSettingsCard() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, I18n.get(R.string.card_share_manage_title),
+
+        LinearLayout shareManage = new LinearLayout(activity);
+        shareManage.setOrientation(LinearLayout.VERTICAL);
+        activity.addActionButtonRow(shareManage, I18n.get(R.string.card_share_manage_title),
                 I18n.get(R.string.card_share_manage_desc),
                 I18n.get(R.string.card_action_manage), () -> new ShareTargetsEditor(activity).show());
-        return activity.buildSectionCard(I18n.get(R.string.card_share_card_title),
+        MaterialSwitch shareToggle = activity.addSwitchRow(content,
+                I18n.get(R.string.card_share_card_title),
                 I18n.get(R.string.card_share_card_desc),
-                content, false, SettingsStore.KEY_SHARE_TARGETS_ENABLED,
-                SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED);
-    }
+                SettingsStore.KEY_SHARE_TARGETS_ENABLED,
+                SettingsStore.DEFAULT_SHARE_TARGETS_ENABLED,
+                (buttonView, isChecked) -> {
+                    activity.setEnabledRecursively(shareManage, isChecked);
+                    shareManage.setAlpha(isChecked ? 1f : 0.45f);
+                });
+        activity.setEnabledRecursively(shareManage, shareToggle.isChecked());
+        shareManage.setAlpha(shareToggle.isChecked() ? 1f : 0.45f);
+        LinearLayout.LayoutParams shareLp = PageViewUtils.matchWrap();
+        shareLp.leftMargin = activity.dp(12);
+        content.addView(shareManage, shareLp);
 
-    public View createResolverTargetsSettingsCard() {
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        activity.addActionButtonRow(content, I18n.get(R.string.card_resolver_manage_title),
+        activity.addDivider(content);
+
+        LinearLayout resolverManage = new LinearLayout(activity);
+        resolverManage.setOrientation(LinearLayout.VERTICAL);
+        activity.addActionButtonRow(resolverManage, I18n.get(R.string.card_resolver_manage_title),
                 I18n.get(R.string.card_resolver_manage_desc),
                 I18n.get(R.string.card_action_manage), () -> new ResolverTargetsEditor(activity).show());
-        return activity.buildSectionCard(I18n.get(R.string.card_resolver_card_title),
+        boolean resolverEnabled = ResolverTargetsUiApi.getProvider().isEnabled(activity);
+        MaterialSwitch resolverToggle = activity.addSwitchRow(content,
+                I18n.get(R.string.card_resolver_card_title),
                 I18n.get(R.string.card_resolver_card_desc),
-                content, false, ResolverTargetsUiApi.getProvider().isEnabled(activity),
-                (buttonView, isChecked) -> ResolverTargetsUiApi.getProvider().setEnabled(activity, isChecked));
+                resolverEnabled,
+                (buttonView, isChecked) -> {
+                    ResolverTargetsUiApi.getProvider().setEnabled(activity, isChecked);
+                    activity.setEnabledRecursively(resolverManage, isChecked);
+                    resolverManage.setAlpha(isChecked ? 1f : 0.45f);
+                });
+        activity.setEnabledRecursively(resolverManage, resolverToggle.isChecked());
+        resolverManage.setAlpha(resolverToggle.isChecked() ? 1f : 0.45f);
+        LinearLayout.LayoutParams resolverLp = PageViewUtils.matchWrap();
+        resolverLp.leftMargin = activity.dp(12);
+        content.addView(resolverManage, resolverLp);
+
+        return activity.buildSectionCard(
+                I18n.get(R.string.card_share_resolver_section_title),
+                I18n.get(R.string.card_share_resolver_section_desc),
+                content);
     }
 
     public View createCarLinkSettingsCard() {
@@ -1059,17 +1185,25 @@ public final class SettingsCardFactory {
         textColorSwitch.setEnabled(blurOnlySwitch.isChecked());
         blurOnlyOptions.setAlpha(blurOnlySwitch.isChecked() ? 1f : 0.45f);
         content.addView(blurOnlyOptions, blurOnlyOptionsLp);
-        content = addSection(root, I18n.get(R.string.card_sys_pager_title), I18n.get(R.string.card_sys_pager_desc));
+        content = addSection(root, I18n.get(R.string.card_sys_launcher_enhancements_title),
+                I18n.get(R.string.card_sys_launcher_enhancements_desc));
         activity.addSwitchRow(content, I18n.get(R.string.card_sys_pager_swipe_title),
                 I18n.get(R.string.card_sys_pager_swipe_desc),
                 SettingsStore.KEY_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_PAGE_INDICATOR_SWIPE_ENABLED);
-        content = addSection(root, I18n.get(R.string.card_sys_app_close_icon_title),
-                I18n.get(R.string.card_sys_app_close_icon_desc));
+        activity.addDivider(content);
         activity.addSwitchRow(content, I18n.get(R.string.card_sys_app_close_icon_enable_title),
                 I18n.get(R.string.card_sys_app_close_icon_enable_desc),
                 SettingsStore.KEY_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED,
                 SettingsStore.DEFAULT_LAUNCHER_APP_CLOSE_ANY_ICON_ENABLED);
+        activity.addDivider(content);
+        activity.addTextSettingRow(content, I18n.get(R.string.card_sys_folder_bg_title),
+                I18n.get(R.string.card_sys_folder_bg_desc),
+                SettingsStore.KEY_LAUNCHER_FOLDER_BG_COLOR,
+                SettingsStore.DEFAULT_LAUNCHER_FOLDER_BG_COLOR,
+                I18n.get(R.string.card_common_follow_system),
+                "#73FFFFFF",
+                true);
         content = addSection(root, I18n.get(R.string.card_sys_aicy_title), I18n.get(R.string.card_sys_aicy_desc));
         activity.addSwitchRow(content, I18n.get(R.string.card_sys_aicy_enable_title),
                 I18n.get(R.string.card_sys_aicy_enable_desc),
@@ -1092,14 +1226,6 @@ public final class SettingsCardFactory {
         activity.addActionButtonRow(content, I18n.get(R.string.card_sys_aicy_test_title),
                 I18n.get(R.string.card_sys_aicy_test_desc),
                 I18n.get(R.string.card_action_test_now), activity::testLaunchLauncherAicyTarget);
-        content = addSection(root, I18n.get(R.string.card_sys_folder_title), I18n.get(R.string.card_sys_folder_desc));
-        activity.addTextSettingRow(content, I18n.get(R.string.card_sys_folder_bg_title),
-                I18n.get(R.string.card_sys_folder_bg_desc),
-                SettingsStore.KEY_LAUNCHER_FOLDER_BG_COLOR,
-                SettingsStore.DEFAULT_LAUNCHER_FOLDER_BG_COLOR,
-                I18n.get(R.string.card_common_follow_system),
-                "#73FFFFFF",
-                true);
         return root;
     }
 
@@ -1332,16 +1458,12 @@ public final class SettingsCardFactory {
     }
 
     public View createMzSafeOptimizationCard() {
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        activity.addSwitchRow(content, I18n.get(R.string.card_mzsafe_title),
-                I18n.get(R.string.card_mzsafe_desc),
+        LinearLayout card = activity.buildFlatCard();
+        activity.addSwitchRow(card, I18n.get(R.string.card_mzsafe_title),
+                I18n.get(R.string.card_mzsafe_desc) + "\n" + I18n.get(R.string.card_mzsafe_section_desc),
                 SettingsStore.KEY_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED,
                 SettingsStore.DEFAULT_MZ_SAFE_BACKGROUND_OPTIMIZATION_ENABLED);
-        return activity.buildSectionCard(
-                I18n.get(R.string.card_mzsafe_title),
-                I18n.get(R.string.card_mzsafe_section_desc),
-                content);
+        return card;
     }
 
     public View createPositionTuningSettingsCard() {

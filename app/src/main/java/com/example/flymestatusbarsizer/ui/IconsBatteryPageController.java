@@ -70,12 +70,11 @@ public final class IconsBatteryPageController {
     }
 
     private static void addVectorDrawableEditorCard(MainActivity activity, LinearLayout root) {
-        LinearLayout content = new LinearLayout(activity);
-        content.setOrientation(LinearLayout.VERTICAL);
-        VectorIconLibraryController.addSettingsRow(activity, content);
-        root.addView(activity.buildSectionCard(I18n.get(R.string.core_icons_vector_editor_section),
-                I18n.get(R.string.core_icons_vector_editor_summary), content),
-                PageViewUtils.matchWrapWithTop(activity, 8));
+        LinearLayout card = activity.buildFlatCard();
+        VectorIconLibraryController.addSettingsRow(activity, card);
+        activity.addSearchItem(card, I18n.get(R.string.core_icons_vector_editor_section),
+                I18n.get(R.string.core_icons_vector_editor_summary));
+        root.addView(card, PageViewUtils.matchWrapWithTop(activity, 8));
     }
 
     private static void addIconVisibilityCard(MainActivity activity, LinearLayout root) {
