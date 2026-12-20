@@ -500,6 +500,8 @@ public final class ModuleConfig {
     public int imeControlBarIconScalePercent = SettingsStore.DEFAULT_IME_CONTROL_BAR_ICON_SCALE_PERCENT;
     public int imeControlBarIconAlphaPercent = SettingsStore.DEFAULT_IME_CONTROL_BAR_ICON_ALPHA_PERCENT;
     public int imeControlBarYOffsetTenthDp = SettingsStore.DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP * 10;
+    public int imeControlBarLandscapeFloatingMode =
+            SettingsStore.DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE;
     public boolean telephonyDebugEnabled = SettingsStore.DEFAULT_TELEPHONY_DEBUG_ENABLED;
     public boolean wifiPerfLoggingEnabled = SettingsStore.DEFAULT_WIFI_PERF_LOGGING_ENABLED;
     public boolean wifiSharePasswordEnabled = SettingsStore.DEFAULT_WIFI_SHARE_PASSWORD_ENABLED;
@@ -1685,6 +1687,12 @@ public final class ModuleConfig {
                     prefs,
                     SettingsStore.KEY_IME_CONTROL_BAR_Y_OFFSET_DP,
                     SettingsStore.DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP * 10);
+            config.imeControlBarLandscapeFloatingMode =
+                    SettingsStore.normalizeImeControlBarLandscapeFloatingMode(
+                            SettingsStore.readInt(
+                                    prefs,
+                                    SettingsStore.KEY_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE,
+                                    SettingsStore.DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE));
             config.telephonyDebugEnabled = SettingsStore.readBoolean(
                     prefs,
                     SettingsStore.KEY_TELEPHONY_DEBUG_ENABLED,

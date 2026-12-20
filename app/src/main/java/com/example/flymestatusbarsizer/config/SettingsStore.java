@@ -694,6 +694,12 @@ public final class SettingsStore {
     public static final String KEY_IME_CONTROL_BAR_ICON_SCALE_PERCENT = "ime_control_bar_icon_scale_percent";
     public static final String KEY_IME_CONTROL_BAR_ICON_ALPHA_PERCENT = "ime_control_bar_icon_alpha_percent";
     public static final String KEY_IME_CONTROL_BAR_Y_OFFSET_DP = "ime_control_bar_y_offset_dp";
+    public static final String KEY_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE =
+            "ime_control_bar_landscape_floating_mode";
+    public static final int IME_CONTROL_BAR_LANDSCAPE_FLOATING_FOLLOW = 0;
+    public static final int IME_CONTROL_BAR_LANDSCAPE_FLOATING_COMPACT = 1;
+    public static final int IME_CONTROL_BAR_LANDSCAPE_FLOATING_HIDE = 2;
+    public static final int IME_CONTROL_BAR_LANDSCAPE_FLOATING_DEFAULT = 3;
     public static final String KEY_IME_CONTROL_BAR_BUTTON_ORDER = "ime_toolbar_order";
     public static final String KEY_IME_CONTROL_BAR_HIDDEN_BUTTONS = "ime_control_bar_hidden_buttons";
     public static final String KEY_IME_CONTROL_BAR_ALIGNMENT = "ime_control_bar_alignment";
@@ -944,6 +950,8 @@ public final class SettingsStore {
     public static final int DEFAULT_IME_CONTROL_BAR_ICON_SCALE_PERCENT = 100;
     public static final int DEFAULT_IME_CONTROL_BAR_ICON_ALPHA_PERCENT = 100;
     public static final int DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP = 0;
+    public static final int DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE =
+            IME_CONTROL_BAR_LANDSCAPE_FLOATING_FOLLOW;
     public static final boolean DEFAULT_TELEPHONY_DEBUG_ENABLED = false;
     public static final boolean DEFAULT_WIFI_PERF_LOGGING_ENABLED = false;
     public static final boolean DEFAULT_WIFI_SHARE_PASSWORD_ENABLED = false;
@@ -1170,6 +1178,7 @@ public final class SettingsStore {
             KEY_IME_CONTROL_BAR_ICON_SCALE_PERCENT,
             KEY_IME_CONTROL_BAR_ICON_ALPHA_PERCENT,
             KEY_IME_CONTROL_BAR_Y_OFFSET_DP,
+            KEY_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE,
             KEY_TELEPHONY_DEBUG_SIM_COUNT,
             KEY_TELEPHONY_DEBUG_DEFAULT_DATA_SLOT,
             KEY_TELEPHONY_DEBUG_SLOT1_NETWORK_PROFILE,
@@ -1992,6 +2001,8 @@ public final class SettingsStore {
                 return DEFAULT_IME_CONTROL_BAR_ICON_ALPHA_PERCENT;
             case KEY_IME_CONTROL_BAR_Y_OFFSET_DP:
                 return DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP;
+            case KEY_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE:
+                return DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE;
             case KEY_TELEPHONY_DEBUG_SIM_COUNT:
                 return DEFAULT_TELEPHONY_DEBUG_SIM_COUNT;
             case KEY_TELEPHONY_DEBUG_DEFAULT_DATA_SLOT:
@@ -2639,6 +2650,14 @@ public final class SettingsStore {
 
     static int normalizeImeControlBarIconAlphaPercent(int value) {
         return Math.max(10, Math.min(100, value));
+    }
+
+    public static int normalizeImeControlBarLandscapeFloatingMode(int value) {
+        if (value < IME_CONTROL_BAR_LANDSCAPE_FLOATING_FOLLOW
+                || value > IME_CONTROL_BAR_LANDSCAPE_FLOATING_DEFAULT) {
+            return DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE;
+        }
+        return value;
     }
 
     public static int normalizeLauncherStackParameter(String key, int value) {

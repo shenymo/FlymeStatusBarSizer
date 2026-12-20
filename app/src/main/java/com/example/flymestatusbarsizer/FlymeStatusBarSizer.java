@@ -7557,6 +7557,7 @@ public class FlymeStatusBarSizer extends XposedModule {
         public final int imeControlBarIconScalePercent;
         public final int imeControlBarIconAlphaPercent;
         public final int imeControlBarYOffsetTenthDp;
+        public final int imeControlBarLandscapeFloatingMode;
 
         private ImeConfigSnapshot(ModuleConfig config) {
             enabled = config != null && config.enabled;
@@ -7581,6 +7582,9 @@ public class FlymeStatusBarSizer extends XposedModule {
             imeControlBarYOffsetTenthDp = config == null
                     ? SettingsStore.DEFAULT_IME_CONTROL_BAR_Y_OFFSET_DP * 10
                     : config.imeControlBarYOffsetTenthDp;
+            imeControlBarLandscapeFloatingMode = config == null
+                    ? SettingsStore.DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE
+                    : config.imeControlBarLandscapeFloatingMode;
         }
     }
 

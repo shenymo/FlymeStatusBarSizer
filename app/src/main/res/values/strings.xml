@@ -2466,6 +2466,12 @@
     <string name="hk_ime_icon_alpha_desc">Adjust toolbar icon opacity.</string>
     <string name="hk_ime_y_offset">Toolbar vertical position</string>
     <string name="hk_ime_y_offset_desc">Positive moves up, negative moves down.</string>
+    <string name="hk_ime_landscape_floating_mode_title">Landscape / floating keyboard</string>
+    <string name="hk_ime_landscape_floating_mode_desc">Choose how the toolbar behaves in landscape orientation or with a floating keyboard. Follow mode attaches a compact bar to the floating keyboard and falls back to compact centered mode when docked in landscape.</string>
+    <string name="hk_ime_landscape_floating_mode_follow">Follow floating keyboard</string>
+    <string name="hk_ime_landscape_floating_mode_compact">Compact centered</string>
+    <string name="hk_ime_landscape_floating_mode_hide">Auto-hide</string>
+    <string name="hk_ime_landscape_floating_mode_default">Keep default</string>
     <string name="hk_ime_appearance_title">Toolbar appearance</string>
     <string name="hk_ime_appearance_collapsed_desc">Toolbar appearance, collapsed, tap to expand</string>
     <string name="hk_ime_appearance_expanded_desc">Toolbar appearance, expanded, tap to collapse</string>

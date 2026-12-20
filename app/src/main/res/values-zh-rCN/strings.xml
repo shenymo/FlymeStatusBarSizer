@@ -2466,6 +2466,12 @@
     <string name="hk_ime_icon_alpha_desc">调整工具栏图标透明度。</string>
     <string name="hk_ime_y_offset">工具栏上下位置</string>
     <string name="hk_ime_y_offset_desc">正数上移，负数下移。</string>
+    <string name="hk_ime_landscape_floating_mode_title">横屏/悬浮键盘显示方式</string>
+    <string name="hk_ime_landscape_floating_mode_desc">设置横屏或悬浮键盘时工具栏的显示策略。紧贴悬浮键盘会将工具栏收窄并跟随悬浮键盘显示，横屏非悬浮时自动回退为底部紧凑居中。</string>
+    <string name="hk_ime_landscape_floating_mode_follow">紧贴悬浮键盘</string>
+    <string name="hk_ime_landscape_floating_mode_compact">底部紧凑居中</string>
+    <string name="hk_ime_landscape_floating_mode_hide">自动隐藏</string>
+    <string name="hk_ime_landscape_floating_mode_default">保持默认</string>
     <string name="hk_ime_appearance_title">工具栏外观</string>
     <string name="hk_ime_appearance_collapsed_desc">工具栏外观，已收起，点击展开</string>
     <string name="hk_ime_appearance_expanded_desc">工具栏外观，已展开，点击收起</string>

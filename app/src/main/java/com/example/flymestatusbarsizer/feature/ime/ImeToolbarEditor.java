@@ -83,6 +83,24 @@ public final class ImeToolbarEditor {
         activity.addDivider(details);
         LinearLayout appearanceContent = new LinearLayout(activity);
         appearanceContent.setOrientation(LinearLayout.VERTICAL);
+        activity.addChoiceRow(appearanceContent,
+                I18n.get(activity, R.string.hk_ime_landscape_floating_mode_title),
+                I18n.get(activity, R.string.hk_ime_landscape_floating_mode_desc),
+                SettingsStore.KEY_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE,
+                SettingsStore.DEFAULT_IME_CONTROL_BAR_LANDSCAPE_FLOATING_MODE,
+                new int[]{
+                        SettingsStore.IME_CONTROL_BAR_LANDSCAPE_FLOATING_FOLLOW,
+                        SettingsStore.IME_CONTROL_BAR_LANDSCAPE_FLOATING_COMPACT,
+                        SettingsStore.IME_CONTROL_BAR_LANDSCAPE_FLOATING_HIDE,
+                        SettingsStore.IME_CONTROL_BAR_LANDSCAPE_FLOATING_DEFAULT
+                },
+                new String[]{
+                        I18n.get(activity, R.string.hk_ime_landscape_floating_mode_follow),
+                        I18n.get(activity, R.string.hk_ime_landscape_floating_mode_compact),
+                        I18n.get(activity, R.string.hk_ime_landscape_floating_mode_hide),
+                        I18n.get(activity, R.string.hk_ime_landscape_floating_mode_default)
+                });
+        activity.addDivider(appearanceContent);
         activity.addApplySliderRow(appearanceContent, I18n.get(activity, R.string.hk_ime_icon_size),
                 null,
                 SettingsStore.KEY_IME_CONTROL_BAR_ICON_SCALE_PERCENT,
